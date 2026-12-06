@@ -47,10 +47,12 @@ struct FormatRule {
   std::string file_type;
   std::string chunk_type;
   std::string field_name;
-  std::string byte_length;   // e.g. "2", "expr:endoffile", "expr:inherit", "expr:ChunkSize - 4"
-  std::string repeat_count;  // e.g. "1", "31", "expr:until_bytes", "expr:max(root$PatternOrder) + 1"
-  size_t      pad_align;     // e.g. 1 or 2
-  std::string struct_type;   // e.g. "tracker_sample_info", "expr:dispatch_iff(ChunkID)", or ""
+  std::string byte_length;
+  std::string repeat_count;
+  size_t      pad_align;
+  std::string condition;     // optional: skip rule if evaluates to 0
+  std::string seek_offset;   // optional: move cursor_ to resolved offset before reading
+  std::string struct_type;
   std::string var_interpreter;
 };
 
@@ -97,6 +99,21 @@ private:
                   const std::string& parent_path,
                   size_t inherited_size) {
     for (const auto& rule : rules_) {
+      // 1. Evaluate optional condition (skip field/struct if 0)
+      if (!rule.condition.empty()) {
+        auto cond_vals = eval_expr(rule.condition, parent_id, inherited_size);
+        if (cond_vals.empty() || cond_vals[0] == 0) continue;
+      }
+      
+      // 2. Evaluate optional seek_offset (jump cursor_ to pointer target)
+      if (!rule.seek_offset.empty()) {
+        auto off_vals = eval_expr(rule.seek_offset, parent_id, inherited_size);
+        if (off_vals.size() != 1 || off_vals[0] < 0) {
+          throw std::invalid_argument("Invalid seek_offset in rule '" + rule.field_name + "'");
+        }
+        cursor_ = static_cast<size_t>(off_vals[0]);
+      }
+      
       if (rule.file_type != file_type || rule.chunk_type != chunk_type) continue;
       
       if (!rule.struct_type.empty()) {

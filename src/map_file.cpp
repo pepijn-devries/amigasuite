@@ -18,6 +18,8 @@ cpp11::data_frame cpp_map_file(cpp11::raws raw_vec,
   strings b_len   = rules_df["byte_length"];
   strings r_cnt   = rules_df["repeat_count"];
   integers align  = rules_df["pad_align"];
+  strings cond    = rules_df["condition"];
+  strings seek    = rules_df["seek_offset"];
   strings s_type  = rules_df["struct_type"];
   strings interp  = rules_df["var_interpreter"];
   
@@ -32,6 +34,8 @@ cpp11::data_frame cpp_map_file(cpp11::raws raw_vec,
       std::string(b_len[i]),
       std::string(r_cnt[i]),
       static_cast<size_t>(align[i] == NA_INTEGER ? 1 : align[i]),
+      std::string(cond[i]),
+      std::string(seek[i]),
       std::string(s_type[i]),
       std::string(interp[i])
     });
