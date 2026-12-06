@@ -5,6 +5,20 @@
 #include "cpp11/declarations.hpp"
 #include <R_ext/Visibility.h>
 
+// codec_bridge.cpp
+SEXP cpp_decode_chunk(cpp11::raws raw_vec, double offset, double byte_length, std::string var_interpreter, bool is_variable_length);
+extern "C" SEXP _amigasuite_cpp_decode_chunk(SEXP raw_vec, SEXP offset, SEXP byte_length, SEXP var_interpreter, SEXP is_variable_length) {
+  BEGIN_CPP11
+    return cpp11::as_sexp(cpp_decode_chunk(cpp11::as_cpp<cpp11::decay_t<cpp11::raws>>(raw_vec), cpp11::as_cpp<cpp11::decay_t<double>>(offset), cpp11::as_cpp<cpp11::decay_t<double>>(byte_length), cpp11::as_cpp<cpp11::decay_t<std::string>>(var_interpreter), cpp11::as_cpp<cpp11::decay_t<bool>>(is_variable_length)));
+  END_CPP11
+}
+// codec_bridge.cpp
+cpp11::raws cpp_encode_chunk(SEXP val, std::string amiga_type, double byte_length);
+extern "C" SEXP _amigasuite_cpp_encode_chunk(SEXP val, SEXP amiga_type, SEXP byte_length) {
+  BEGIN_CPP11
+    return cpp11::as_sexp(cpp_encode_chunk(cpp11::as_cpp<cpp11::decay_t<SEXP>>(val), cpp11::as_cpp<cpp11::decay_t<std::string>>(amiga_type), cpp11::as_cpp<cpp11::decay_t<double>>(byte_length)));
+  END_CPP11
+}
 // map_file.cpp
 cpp11::data_frame cpp_map_file(cpp11::raws raw_vec, std::string file_type, cpp11::data_frame rules_df);
 extern "C" SEXP _amigasuite_cpp_map_file(SEXP raw_vec, SEXP file_type, SEXP rules_df) {
@@ -15,7 +29,9 @@ extern "C" SEXP _amigasuite_cpp_map_file(SEXP raw_vec, SEXP file_type, SEXP rule
 
 extern "C" {
 static const R_CallMethodDef CallEntries[] = {
-    {"_amigasuite_cpp_map_file", (DL_FUNC) &_amigasuite_cpp_map_file, 3},
+    {"_amigasuite_cpp_decode_chunk", (DL_FUNC) &_amigasuite_cpp_decode_chunk, 5},
+    {"_amigasuite_cpp_encode_chunk", (DL_FUNC) &_amigasuite_cpp_encode_chunk, 3},
+    {"_amigasuite_cpp_map_file",     (DL_FUNC) &_amigasuite_cpp_map_file,     3},
     {NULL, NULL, 0}
 };
 }

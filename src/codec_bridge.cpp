@@ -1,0 +1,220 @@
+#include <cpp11.hpp>
+#include <limits>
+#include "amigasuite/codec.hpp"
+
+using namespace cpp11;
+
+namespace {
+
+// Helper: attaches round-trip metadata attributes to any decoded R SEXP
+SEXP attach_amiga_attrs(SEXP obj, const std::string& amiga_type, size_t byte_len, bool is_variable) {
+  Rf_setAttrib(obj, Rf_install("amiga_type"), Rf_mkString(amiga_type.c_str()));
+  Rf_setAttrib(obj, Rf_install("byte_length"),
+               is_variable ? Rf_ScalarReal(NA_REAL) : Rf_ScalarReal(static_cast<double>(byte_len)));
+  
+  // Prepend "amiga_val" to existing class if present
+  SEXP old_cls = Rf_getAttrib(obj, R_ClassSymbol);
+  if (old_cls == R_NilValue) {
+    Rf_setAttrib(obj, R_ClassSymbol, Rf_mkString("amiga_val"));
+  } else {
+    int n = Rf_length(old_cls);
+    SEXP new_cls = PROTECT(Rf_allocVector(STRSXP, n + 1));
+    SET_STRING_ELT(new_cls, 0, Rf_mkChar("amiga_val"));
+    for (int i = 0; i < n; ++i) SET_STRING_ELT(new_cls, i + 1, STRING_ELT(old_cls, i));
+    Rf_setAttrib(obj, R_ClassSymbol, new_cls);
+    UNPROTECT(1);
+  }
+  return obj;
+}
+
+cpp11::raws to_cpp11_raws(const std::vector<uint8_t>& bytes) {
+  writable::raws out(bytes.size());
+  if (!bytes.empty()) {
+    std::memcpy(RAW(out), bytes.data(), bytes.size());
+  }
+  return out;
+}
+
+template <typename T>
+T check_bounds(int64_t v, int64_t lo, int64_t hi, const char* type_name) {
+  if (v < lo || v > hi) {
+    throw std::out_of_range(std::string("Value ") + std::to_string(v) +
+                            " out of range for " + type_name);
+  }
+  return static_cast<T>(v);
+}
+
+} // namespace
+
+[[cpp11::register]]
+SEXP cpp_decode_chunk(cpp11::raws raw_vec,
+                      double offset,
+                      double byte_length,
+                      std::string var_interpreter,
+                      bool is_variable_length = false) {
+  amigasuite::ByteView view{
+    reinterpret_cast<const uint8_t*>(RAW(raw_vec)),
+    static_cast<size_t>(raw_vec.size())
+  };
+  size_t off = static_cast<size_t>(offset);
+  size_t len = static_cast<size_t>(byte_length);
+  
+  if (var_interpreter == "int8" || var_interpreter == "sample_8svx") {
+    auto v = amigasuite::Codec::decode_i8(view, off, len);
+    writable::integers out(v.begin(), v.end());
+    return attach_amiga_attrs(out, var_interpreter, len, is_variable_length);
+  }
+  if (var_interpreter == "uint8") {
+    auto v = amigasuite::Codec::decode_u8(view, off, len);
+    writable::integers out(v.begin(), v.end());
+    return attach_amiga_attrs(out, var_interpreter, len, is_variable_length);
+  }
+  if (var_interpreter == "int16") {
+    auto v = amigasuite::Codec::decode_i16(view, off, len);
+    writable::integers out(v.begin(), v.end());
+    return attach_amiga_attrs(out, var_interpreter, len, is_variable_length);
+  }
+  if (var_interpreter == "uint16") {
+    auto v = amigasuite::Codec::decode_u16(view, off, len);
+    writable::integers out(v.begin(), v.end());
+    return attach_amiga_attrs(out, var_interpreter, len, is_variable_length);
+  }
+  if (var_interpreter == "int32") {
+    auto v = amigasuite::Codec::decode_i32(view, off, len);
+    writable::integers out(v.begin(), v.end());
+    return attach_amiga_attrs(out, var_interpreter, len, is_variable_length);
+  }
+  if (var_interpreter == "uint32") {
+    auto v = amigasuite::Codec::decode_u32(view, off, len);
+    writable::doubles out(v.begin(), v.end());
+    return attach_amiga_attrs(out, var_interpreter, len, is_variable_length);
+  }
+  if (var_interpreter == "string_ascii") {
+    std::string s = amigasuite::Codec::decode_string_ascii(view, off, len);
+    writable::strings out({s});
+    return attach_amiga_attrs(out, var_interpreter, len, is_variable_length);
+  }
+  if (var_interpreter == "string_null") {
+    std::string s = amigasuite::Codec::decode_string_null(view, off, len);
+    writable::strings out({s});
+    return attach_amiga_attrs(out, var_interpreter, len, is_variable_length);
+  }
+  if (var_interpreter == "string_nullpadded") {
+    std::string s = amigasuite::Codec::decode_string_nullpadded(view, off, len);
+    writable::strings out({s});
+    return attach_amiga_attrs(out, var_interpreter, len, is_variable_length);
+  }
+  if (var_interpreter == "amiga_timeval") {
+    double secs = amigasuite::Codec::decode_timeval(view, off, len);
+    writable::doubles out({secs});
+    return attach_amiga_attrs(out, var_interpreter, len, is_variable_length);
+  }
+  if (var_interpreter == "palette0") {
+    auto hex = amigasuite::Codec::decode_palette0(view, off, len);
+    writable::strings out(hex.begin(), hex.end());
+    return attach_amiga_attrs(out, var_interpreter, len, is_variable_length);
+  }
+  if (var_interpreter == "rgb24") {
+    auto hex = amigasuite::Codec::decode_rgb24(view, off, len);
+    writable::strings out(hex.begin(), hex.end());
+    return attach_amiga_attrs(out, var_interpreter, len, is_variable_length);
+  }
+  
+  // Fallback ("raw", "guess", or custom unimplemented types): return untouched raw slice
+  if (off + len > view.size) throw std::out_of_range("Raw slice exceeds file size");
+  writable::raws out(len);
+  if (len > 0) std::memcpy(RAW(out), view.data + off, len);
+  return attach_amiga_attrs(out, var_interpreter, len, is_variable_length);
+}
+
+[[cpp11::register]]
+cpp11::raws cpp_encode_chunk(SEXP val,
+                             std::string amiga_type = "",
+                             double byte_length = NA_REAL) {
+  // Auto-read attributes from `val` when explicit arguments aren't supplied
+  if (amiga_type.empty()) {
+    SEXP attr_type = Rf_getAttrib(val, Rf_install("amiga_type"));
+    if (attr_type != R_NilValue && TYPEOF(attr_type) == STRSXP && Rf_length(attr_type) > 0) {
+      amiga_type = CHAR(STRING_ELT(attr_type, 0));
+    } else {
+      throw std::invalid_argument("amiga_type must be provided or attached as an attribute");
+    }
+  }
+  if (std::isnan(byte_length)) {
+    SEXP attr_len = Rf_getAttrib(val, Rf_install("byte_length"));
+    if (attr_len != R_NilValue && Rf_length(attr_len) > 0) {
+      byte_length = Rf_asReal(attr_len);
+    }
+  }
+  size_t fixed_len = std::isnan(byte_length) ? 0 : static_cast<size_t>(byte_length);
+  
+  if (amiga_type == "raw" || amiga_type == "guess") {
+    if (TYPEOF(val) != RAWSXP) throw std::invalid_argument("Expected raw vector for type '" + amiga_type + "'");
+    size_t n = static_cast<size_t>(Rf_length(val));
+    if (fixed_len > 0 && n != fixed_len) {
+      throw std::invalid_argument("Raw vector length does not match fixed byte_length");
+    }
+    writable::raws out(n);
+    if (n > 0) std::memcpy(RAW(out), RAW(val), n);
+    return out;
+  }
+  
+  if (amiga_type == "string_ascii" || amiga_type == "string_null" || amiga_type == "string_nullpadded") {
+    if (TYPEOF(val) != STRSXP || Rf_length(val) != 1) {
+      throw std::invalid_argument("Expected scalar character string for '" + amiga_type + "'");
+    }
+    std::string s = CHAR(STRING_ELT(val, 0));
+    bool need_nul = (amiga_type == "string_null");
+    return to_cpp11_raws(amigasuite::Codec::encode_string(s, fixed_len, need_nul));
+  }
+  
+  if (amiga_type == "amiga_timeval") {
+    if (!Rf_isNumeric(val) || Rf_length(val) != 1) {
+      throw std::invalid_argument("Expected scalar numeric seconds for 'amiga_timeval'");
+    }
+    return to_cpp11_raws(amigasuite::Codec::encode_timeval(Rf_asReal(val)));
+  }
+  
+  if (amiga_type == "palette0" || amiga_type == "rgb24") {
+    if (TYPEOF(val) != STRSXP) {
+      throw std::invalid_argument("Expected character hex color vector for '" + amiga_type + "'");
+    }
+    int n = Rf_length(val);
+    std::vector<std::string> hex(n);
+    for (int i = 0; i < n; ++i) hex[i] = CHAR(STRING_ELT(val, i));
+    return to_cpp11_raws(
+      amiga_type == "palette0"
+    ? amigasuite::Codec::encode_palette0(hex)
+      : amigasuite::Codec::encode_rgb24(hex)
+    );
+  }
+  
+  // Integer types: coerce numeric/integer vector to double vector for uniform bounds checking
+  if (Rf_isNumeric(val) || TYPEOF(val) == LGLSXP) {
+    cpp11::doubles nums = cpp11::as_doubles(val);
+    amigasuite::ByteWriter w;
+    for (double d : nums) {
+      if (std::isnan(d)) throw std::invalid_argument("NA values cannot be encoded to binary");
+      int64_t v = static_cast<int64_t>(std::llround(d));
+      
+      if (amiga_type == "int8" || amiga_type == "sample_8svx") {
+        w.write_i8(check_bounds<int8_t>(v, -128, 127, "int8"));
+      } else if (amiga_type == "uint8") {
+        w.write_u8(check_bounds<uint8_t>(v, 0, 255, "uint8"));
+      } else if (amiga_type == "int16") {
+        w.write_i16_be(check_bounds<int16_t>(v, -32768, 32767, "int16"));
+      } else if (amiga_type == "uint16") {
+        w.write_u16_be(check_bounds<uint16_t>(v, 0, 65535, "uint16"));
+      } else if (amiga_type == "int32") {
+        w.write_i32_be(check_bounds<int32_t>(v, -2147483648LL, 2147483647LL, "int32"));
+      } else if (amiga_type == "uint32") {
+        w.write_u32_be(check_bounds<uint32_t>(v, 0, 4294967295LL, "uint32"));
+      } else {
+        throw std::invalid_argument("Unsupported numeric amiga_type: " + amiga_type);
+      }
+    }
+    return to_cpp11_raws(w.buf);
+  }
+  
+  throw std::invalid_argument("Unsupported amiga_type for encoding: " + amiga_type);
+}
