@@ -1,0 +1,103 @@
+file_type,chunk_type,field_name,byte_length,repeat_count,pad_align,struct_type,var_interpreter,interpret_dependencies,size_field,chunk_description,chunk_comments
+unknown,file_body,unknown,expr:endoffile,1,1,,raw,,,,
+guess,file_body,guess,expr:endoffile,1,1,,guess,,,,
+system-configuration,file_body,FontHeight,1,1,1,,int8,,,,
+system-configuration,file_body,PrinterPort,1,1,1,,uint8,table:PrinterPort|mode:singular,,,
+system-configuration,file_body,BaudRate,2,1,1,,uint16,table:BaudRate|mode:singular,,,
+system-configuration,file_body,KeyRptSpeed,8,1,1,,amiga_timeval,,,,
+system-configuration,file_body,KeyRptDelay,8,1,1,,amiga_timeval,,,,
+system-configuration,file_body,DoubleClick,8,1,1,,amiga_timeval,,,,
+system-configuration,file_body,PointerMatrix,72,1,1,,sprite,field:SpriteColors,,,Needs SpriteColors for proper depiction
+system-configuration,file_body,XOffset,1,1,1,,int8,,,,
+system-configuration,file_body,YOffset,1,1,1,,int8,,,,
+system-configuration,file_body,SpriteColors,6,1,1,,palette0,,,,
+system-configuration,file_body,PointerTicks,2,1,1,,uint16,,,,
+system-configuration,file_body,WBColors,8,1,1,,palette0,,,,
+system-configuration,file_body,ViewXOffset,1,1,1,,int8,,,,
+system-configuration,file_body,ViewYOffset,1,1,1,,int8,,,,
+system-configuration,file_body,ViewInitX,2,1,1,,int16,,,,
+system-configuration,file_body,ViewInitY,2,1,1,,int16,,,,
+system-configuration,file_body,EnableCLI,2,1,1,,raw,,,,
+system-configuration,file_body,PrinterType,2,1,1,,uint16,table:PrinterType|mode:singular,,,
+system-configuration,file_body,PrinterFilename,30,1,1,,string_null,,,,
+system-configuration,file_body,PrintPitch,2,1,1,,uint16,table:PrintPitch|mode:singular,,,
+system-configuration,file_body,PrintQuality,2,1,1,,uint16,table:PrintQuality|mode:singular,,,
+system-configuration,file_body,PrintSpacing,2,1,1,,uint16,table:PrintSpacing|mode:singular,,,
+system-configuration,file_body,PrintLeftMargin,2,1,1,,uint16,,,,
+system-configuration,file_body,PrintRightMargin,2,1,1,,uint16,,,,
+system-configuration,file_body,PrintImage,2,1,1,,uint16,table:PrintImage|mode:singular,,,
+system-configuration,file_body,PrintAspect,2,1,1,,uint16,table:PrintAspect|mode:singular,,,
+system-configuration,file_body,PrintShade,2,1,1,,uint16,table:PrintShade|mode:singular,,,
+system-configuration,file_body,PrintThreshold,2,1,1,,int16,,,,
+system-configuration,file_body,PaperSize,2,1,1,,uint16,table:PaperSize|mode:singular,,,
+system-configuration,file_body,PaperLength,2,1,1,,uint16,,,,
+system-configuration,file_body,PaperType,2,1,1,,uint16,table:PaperType|mode:singular,,,
+system-configuration,file_body,SerRWBits,1,1,1,,uint8,table:SerRWBits|mode:flags,,,
+system-configuration,file_body,SerStopBuf,1,1,1,,sys_config_bits,,,,
+system-configuration,file_body,SerParShk,1,1,1,,sys_config_bits,,,,
+system-configuration,file_body,LaceWB,1,1,1,,uint8,table:LaceWB|mode:singular,,,
+system-configuration,file_body,Pad,12,1,1,,raw,,,,
+system-configuration,file_body,PrtDevName,16,1,1,,string_null,,,,
+system-configuration,file_body,DefaultPrtUnit,1,1,1,,int8,,,,
+system-configuration,file_body,DefaultSerUnit,1,1,1,,int8,,,,
+system-configuration,file_body,RowSizeChange,1,1,1,,uint8,,,,
+system-configuration,file_body,ColumnSizeChange,1,1,1,,uint8,,,,
+system-configuration,file_body,PrintFlags,2,1,1,,uint16,table:PrintFlags|mode:multiple,,,
+system-configuration,file_body,PrintMaxWidth,2,1,1,,uint16,,,,
+system-configuration,file_body,PrintMaxHeight,2,1,1,,uint16,,,,
+system-configuration,file_body,PrintDensity,1,1,1,,uint8,,,,
+system-configuration,file_body,PrintXOffset,1,1,1,,uint8,,,,
+system-configuration,file_body,wb_Width,2,1,1,,uint16,,,,
+system-configuration,file_body,wb_Height,2,1,1,,uint16,,,,
+system-configuration,file_body,wb_Depth,1,1,1,,uint8,,,,
+system-configuration,file_body,ext_size,1,1,1,,uint8,,,,
+tracker-module,file_body,ModuleName,20,1,1,,string_nullpadded,,,,
+tracker-module,file_body,SampleInfo,,31,1,tracker_sample_info,struct_list,,,,
+tracker-module,file_body,PatternOrderLength,1,1,1,,uint8,,,,
+tracker-module,file_body,TrackerByte,1,1,1,,raw,,,,
+tracker-module,file_body,PatternOrder,1,128,1,,uint8,,,,
+tracker-module,file_body,TrackerFlag,4,1,1,,string_nullpadded,,,,
+tracker-module,file_body,Patterns,,expr:max(root$PatternOrder) + 1,1,tracker_patterns,struct_list,,,,
+tracker-module,file_body,Samples,expr:root$SampleInfo[]$Length * 2,1,1,tracker_samples,struct_list,,,,
+tracker-module,tracker_sample_info,Name,22,1,1,,string_nullpadded,,,,
+tracker-module,tracker_sample_info,Length,2,1,1,,uint16,,,,
+tracker-module,tracker_sample_info,Finetune,1,1,1,,int8,,,,
+tracker-module,tracker_sample_info,Volume,1,1,1,,uint8,,,,
+tracker-module,tracker_sample_info,Wloopstart,2,1,1,,uint16,,,,
+tracker-module,tracker_sample_info,Wloopend,2,1,1,,uint16,,,,
+tracker-module,tracker_patterns,Pattern,1024,1,1,,tracker_pattern,,,,
+tracker-module,tracker_samples,Sample,expr:inherit,1,1,,sample_8svx,,expr:root$SampleInfo[i]$Length = new_bytes / 2,,
+iff,file_body,ChunkID,4,1,1,,string_ascii,,,,Top-level container ID (FORM/LIST/CAT )
+iff,file_body,ChunkSize,4,1,1,,uint32,,,,Size of container excluding 8-byte header
+iff,file_body,FormType,4,1,1,,string_ascii,,,,IFF form subtype (ILBM/8SVX/PREF/etc.)
+iff,file_body,Chunks,expr:ChunkSize - 4,expr:until_bytes,1,iff_chunk,struct_list,,expr:ChunkSize = new_bytes + 4,Sequence of IFF chunks inside FORM,
+iff,iff_chunk,ChunkID,4,1,1,,string_ascii,,,,4-char chunk identifier
+iff,iff_chunk,ChunkSize,4,1,1,,uint32,,,,Byte length of chunk payload (excludes pad)
+iff,iff_chunk,ChunkData,expr:ChunkSize,1,2,expr:dispatch_iff(ChunkID),struct,,expr:ChunkSize = new_bytes,Chunk payload dispatched by ChunkID,Padded to 2-byte boundary if ChunkSize is odd
+iff,iff_unknown_chunk,Data,expr:inherit,1,1,,raw,,,,Fallback for unrecognized IFF chunks
+iff,BMHD,Width,2,1,1,,uint16,,,,Bitmap width in pixels
+iff,BMHD,Height,2,1,1,,uint16,,,,Bitmap height in pixels
+iff,BMHD,XOrigin,2,1,1,,int16,,,,Horizontal position
+iff,BMHD,YOrigin,2,1,1,,int16,,,,Vertical position
+iff,BMHD,NumPlanes,1,1,1,,uint8,,,,Number of bitplanes
+iff,BMHD,Masking,1,1,1,,uint8,table:ILBMMasking|mode:singular,,,Masking technique
+iff,BMHD,Compression,1,1,1,,uint8,table:ILBMCompression|mode:singular,,,0=None, 1=ByteRun1
+iff,BMHD,Pad1,1,1,1,,raw,,,,Reserved pad byte
+iff,BMHD,TransparentColor,2,1,1,,uint16,,,,Transparent color index
+iff,BMHD,XAspect,1,1,1,,uint8,,,,Pixel width aspect
+iff,BMHD,YAspect,1,1,1,,uint8,,,,Pixel height aspect
+iff,BMHD,PageWidth,2,1,1,,int16,,,,Source page width
+iff,BMHD,PageHeight,2,1,1,,int16,,,,Source page height
+iff,CMAP,Colors,3,expr:inherit / 3,1,,rgb24,,,,RGB triplets (1 byte each for R, G, B)
+iff,CAMG,ViewportMode,4,1,1,,uint32,table:AmigaViewportMode|mode:multiple,,,Amiga display mode flags (HAM, EHB, LACE, HIRES)
+iff,BODY,Data,expr:inherit,1,1,,ilbm_body,field:BMHD|field:CMAP|field:CAMG,,Planar bitmap data (optionally ByteRun1 compressed)
+iff,VHDR,OneShotHiSamples,4,1,1,,uint32,,,,8SVX samples in high octave one-shot part
+iff,VHDR,RepeatHiSamples,4,1,1,,uint32,,,,8SVX samples in high octave repeat part
+iff,VHDR,SamplesPerHiCycle,4,1,1,,uint32,,,,8SVX samples per cycle in high octave
+iff,VHDR,SamplesPerSec,2,1,1,,uint16,,,,Playback sampling rate in Hz
+iff,VHDR,CtOctave,1,1,1,,uint8,,,,Number of octaves of waveforms
+iff,VHDR,SCompression,1,1,1,,uint8,table:8SVXCompression|mode:singular,,,0=None, 1=Fibonacci-delta
+iff,VHDR,Volume,4,1,1,,uint32,,,,Fixed-point playback volume (0x10000 = 1.0)
+iff,NAME,Text,expr:inherit,1,1,,string_ascii,,,,Voice/image name string
+iff,ANNO,Text,expr:inherit,1,1,,string_ascii,,,,Annotation / creator comment string
+iff,(c) ,Text,expr:inherit,1,1,,string_ascii,,,,Copyright notice string (note trailing space)
