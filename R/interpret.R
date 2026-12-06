@@ -1,0 +1,159 @@
+# R/interpret.R
+
+#' Interpret a mapped chunk or field from an amiga_raw object
+#'
+#' @param x An `"amiga_raw"` object.
+#' @param target Character path (e.g. `"root/ModuleName"`), unique field name
+#'   (e.g. `"ModuleName"`), or integer `node_id` from `chunk_map(x)`.
+#' @param simplify Logical; if `TRUE` (default), uniform `struct_list` containers
+#'   (such as ProTracker `SampleInfo[1..31]`) are simplified into a `data.frame`.
+#' @param lookup Logical; if `TRUE` (default), integer codes are translated via
+#'   `.lookup_lib` when `interpret_dependencies` specifies a lookup table.
+#' @return A decoded `"amiga_val"` vector, `data.frame`, or `list`.
+#' @export
+interpret <- function(x, target, simplify = TRUE, lookup = TRUE) {
+  validate_amiga_raw(x)
+  cmap <- attr(x, "chunk_map", exact = TRUE)
+  file_type <- attr(x, "file_type", exact = TRUE)
+  
+  node_row <- resolve_target_node(cmap, target)
+  interpret_node(x, cmap, file_type, node_row, simplify = simplify, lookup = lookup)
+}
+
+# Resolves integer node_id, exact path, or unambiguous field_name to a single chunk_map row
+resolve_target_node <- function(cmap, target) {
+  if (is.numeric(target) && length(target) == 1L) {
+    row <- cmap[cmap$node_id == as.integer(target), , drop = FALSE]
+    if (nrow(row) == 0L) stop("No chunk found with node_id = ", target, call. = FALSE)
+    return(row[1L, ])
+  }
+  
+  if (!is.character(target) || length(target) != 1L || !nzchar(target)) {
+    stop("`target` must be a non-empty character path/field name or integer node_id.", call. = FALSE)
+  }
+  
+  # 1. Exact path match (e.g. "root/ModuleName" or "root/SampleInfo[1]/Name")
+  exact <- cmap[cmap$path == target, , drop = FALSE]
+  if (nrow(exact) == 1L) return(exact[1L, ])
+  
+  # 2. Check if target matches a struct_list group name (e.g. "SampleInfo" or "root/SampleInfo")
+  prefix <- if (grepl("^root/", target)) paste0(target, "[") else paste0("root/", target, "[")
+  list_elems <- cmap[startsWith(cmap$path, prefix) & !grepl("/", substring(cmap$path, nchar(prefix))), , drop = FALSE]
+  if (nrow(list_elems) > 0L) {
+    # Return synthetic descriptor representing the struct_list group
+    return(data.frame(
+      node_id         = NA_integer_,
+      parent_id       = list_elems$parent_id[1L],
+      index           = NA_integer_,
+      path            = sub("\\[$", "", prefix),
+      chunk_type      = list_elems$chunk_type[1L],
+      field_name      = list_elems$field_name[1L],
+      offset          = list_elems$offset[1L],
+      byte_length     = sum(list_elems$byte_length + list_elems$pad_bytes),
+      pad_bytes       = 0,
+      var_interpreter = "struct_list",
+      stringsAsFactors = FALSE
+    ))
+  }
+  
+  # 3. Unambiguous field_name match anywhere in chunk_map (e.g. "ModuleName" or "Width")
+  by_name <- cmap[cmap$field_name == target, , drop = FALSE]
+  if (nrow(by_name) == 1L) return(by_name[1L, ])
+  if (nrow(by_name) > 1L) {
+    stop(
+      "Ambiguous field name '", target, "' matches ", nrow(by_name),
+      " nodes. Specify full path (e.g. '", by_name$path[1L], "').",
+      call. = FALSE
+    )
+  }
+  
+  stop("Chunk or field not found: '", target, "'.", call. = FALSE)
+}
+
+interpret_node <- function(x, cmap, file_type, node_row, simplify = TRUE, lookup = TRUE) {
+  interp_type <- node_row$var_interpreter
+  
+  # Case A: struct_list group (e.g. SampleInfo[1..31] or IFF Chunks[1..N])
+  if (interp_type == "struct_list") {
+    prefix <- paste0(node_row$path, "[")
+    elems <- cmap[
+      cmap$parent_id == node_row$parent_id &
+        cmap$field_name == node_row$field_name &
+        startsWith(cmap$path, prefix),
+      , drop = FALSE
+    ]
+    items <- lapply(seq_len(nrow(elems)), function(i) {
+      interpret_node(x, cmap, file_type, elems[i, ], simplify = simplify, lookup = lookup)
+    })
+    
+    if (simplify && length(items) > 0L && is_uniform_record_list(items)) {
+      return(records_to_df(items))
+    }
+    names(items) <- elems$path
+    return(items)
+  }
+  
+  # Case B: single struct container (e.g. root, SampleInfo[1], ChunkData)
+  if (interp_type == "struct") {
+    children <- cmap[!is.na(cmap$parent_id) & cmap$parent_id == node_row$node_id, , drop = FALSE]
+    out <- lapply(seq_len(nrow(children)), function(i) {
+      interpret_node(x, cmap, file_type, children[i, ], simplify = simplify, lookup = lookup)
+    })
+    names(out) <- children$field_name
+    return(out)
+  }
+  
+  # Case C: leaf field -> decode bytes via C++ codec_bridge
+  rule <- .format_lib[
+    .format_lib$file_type == file_type &
+      .format_lib$chunk_type == node_row$chunk_type &
+      .format_lib$field_name == node_row$field_name,
+    , drop = FALSE
+  ]
+  is_var <- nrow(rule) == 1L && startsWith(rule$byte_length[1L], "expr:")
+  
+  val <- cpp_decode_chunk(
+    raw_vec            = as.raw(x),
+    offset             = node_row$offset,
+    byte_length        = node_row$byte_length,
+    var_interpreter    = interp_type,
+    is_variable_length = is_var
+  )
+  
+  # Apply lookup table if configured in interpret_dependencies
+  if (lookup && nrow(rule) == 1L && nzchar(rule$interpret_dependencies[1L])) {
+    deps <- parse_dependencies(rule$interpret_dependencies[1L])
+    if ("table" %in% names(deps)) {
+      mode <- if ("mode" %in% names(deps)) deps[["mode"]] else "singular"
+      val <- apply_lookup(val, table_name = deps[["table"]], mode = mode)
+    }
+  }
+  
+  attr(val, "node_id") <- node_row$node_id
+  attr(val, "path")    <- node_row$path
+  val
+}
+
+is_uniform_record_list <- function(items) {
+  if (!all(vapply(items, is.list, logical(1L)))) return(FALSE)
+  first_names <- names(items[[1L]])
+  if (is.null(first_names) || length(first_names) == 0L) return(FALSE)
+  
+  all(vapply(items, function(el) {
+    identical(names(el), first_names) &&
+      all(vapply(el, function(col) is.atomic(col) && length(col) == 1L, logical(1L)))
+  }, logical(1L)))
+}
+
+records_to_df <- function(items) {
+  col_names <- names(items[[1L]])
+  cols <- lapply(col_names, function(nm) {
+    vals <- lapply(items, `[[`, nm)
+    vec <- unlist(vals, use.names = FALSE)
+    # Preserve amiga_type attribute on columns for downstream inspection
+    attr(vec, "amiga_type") <- attr(vals[[1L]], "amiga_type", exact = TRUE)
+    vec
+  })
+  names(cols) <- col_names
+  as.data.frame(cols, stringsAsFactors = FALSE)
+}
