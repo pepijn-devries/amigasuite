@@ -4,16 +4,16 @@
 \name{amigasuite-package}
 \alias{amigasuite}
 \alias{amigasuite-package}
-\title{amigasuite: What the Package Does (One Line, Title Case)}
+\title{amigasuite: Tools for Reading and Interpreting Commodore Amiga File Formats}
 \description{
-What the package does (one paragraph).
+Provides a declarative binary file mapper and bidirectional C++ codec for classic Commodore Amiga file formats, including system configurations, ProTracker modules, and Interchange File Format (IFF) containers. Binary files are retained losslessly as raw byte vectors annotated with structural offset maps, allowing fields to be decoded on demand with proper big-endian handling and re-encoded for round-trip editing.
 }
 \author{
-\strong{Maintainer}: First Last \email{first.last@example.com}
+\strong{Maintainer}: Pepijn de Vries \email{pepijn.devries@outlook.com} (\href{https://orcid.org/0000-0002-7961-6646}{ORCID})
 
 Authors:
 \itemize{
-  \item First Last \email{first.last@example.com}
+  \item Pepijn de Vries \email{pepijn.devries@outlook.com} (\href{https://orcid.org/0000-0002-7961-6646}{ORCID})
 }
 
 }

@@ -1,13 +1,29 @@
 Package: amigasuite
-Title: What the Package Does (One Line, Title Case)
+Title: Tools for Reading and Interpreting Commodore Amiga File Formats
 Version: 0.0.0.9000
 Authors@R: 
-    person("First", "Last", , "first.last@example.com", role = c("aut", "cre"))
-Description: What the package does (one paragraph).
-License: `use_mit_license()`, `use_gpl3_license()` or friends to pick a
-    license
+    c(
+      person(
+        "Pepijn", "de Vries",
+        role = c("aut", "cre"),
+        email = "pepijn.devries@outlook.com",
+        comment = c(ORCID = "0000-0002-7961-6646")
+      )
+    )
+Description: Provides a declarative binary file mapper and bidirectional C++
+    codec for classic Commodore Amiga file formats, including system
+    configurations, ProTracker modules, and Interchange File Format (IFF)
+    containers. Binary files are retained losslessly as raw byte vectors
+    annotated with structural offset maps, allowing fields to be decoded on
+    demand with proper big-endian handling and re-encoded for round-trip
+    editing.
+Depends:
+    R (>= 4.1.0)
+SystemRequirements: C++17
+License: GPL (>= 3)
 Encoding: UTF-8
+Language: en-GB
 Roxygen: list(markdown = TRUE)
-LinkingTo: 
+LinkingTo:
     cpp11
 Config/roxygen2/version: 8.1.0

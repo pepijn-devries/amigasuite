@@ -4,7 +4,17 @@
 \alias{read_amiga_raw}
 \title{TODO}
 \usage{
-read_amiga_raw(path, file_type)
+read_amiga_raw(path, file_type, ...)
+}
+\arguments{
+\item{path}{TODO}
+
+\item{file_type}{TODO}
+
+\item{...}{TODO}
+}
+\value{
+TODO
 }
 \description{
 TODO
