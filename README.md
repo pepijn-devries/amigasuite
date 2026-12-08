@@ -8,6 +8,8 @@
 [![Lifecycle:
 experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
 [![R-CMD-check](https://github.com/pepijn-devries/amigasuite/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/pepijn-devries/amigasuite/actions/workflows/R-CMD-check.yaml)
+[![Codecov test
+coverage](https://codecov.io/gh/pepijn-devries/amigasuite/graph/badge.svg)](https://app.codecov.io/gh/pepijn-devries/amigasuite)
 <!-- badges: end -->
 
 The `amigasuite` a declarative binary file mapper and bidirectional C++

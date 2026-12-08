@@ -8,3 +8,4 @@
 ^src/.*\.dll$
 ^\.github$
 ^tests/testthat/fixtures$
+^codecov\.yml$
