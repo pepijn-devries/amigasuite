@@ -48,3 +48,7 @@ jobs:
         with:
           upload-snapshots: true
           build_args: 'c("--no-manual","--compact-vignettes=gs+qpdf")'
+
+      - name: Run full fixture test suite
+        run: |
+          Rscript -e 'devtools::test(stop_on_failure = TRUE)'
