@@ -31,3 +31,9 @@ names.amiga_raw <- function(x) {
   if (!is.data.frame(cmap)) return(character(0))
   unique(cmap$field_name[!is.na(cmap$parent_id) & cmap$parent_id == 1L])
 }
+
+#' @importFrom utils .DollarNames
+#' @export
+.DollarNames.amiga_raw <- function(x, pattern = "") {
+  grep(pattern, names(x), value = TRUE)
+}

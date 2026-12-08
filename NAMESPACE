@@ -2,6 +2,7 @@
 
 S3method("$",amiga_raw)
 S3method("[[",amiga_raw)
+S3method(.DollarNames,amiga_raw)
 S3method(names,amiga_raw)
 S3method(print,amiga_raw)
 S3method(print,amiga_val)
@@ -10,4 +11,5 @@ export(interpret)
 export(read_amiga_raw)
 export(validate_amiga_raw)
 export(write_amiga_raw)
+importFrom(utils,.DollarNames)
 useDynLib(amigasuite, .registration = TRUE)
