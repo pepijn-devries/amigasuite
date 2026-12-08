@@ -53,5 +53,6 @@ jobs:
         run: |
           Rscript -e '
             install.packages(list.files("check", pattern = "\\.tar\\.gz$", full.names = TRUE), repos = NULL, type = "source")
+            library(amigasuite)
             testthat::test_dir("tests/testthat", stop_on_failure = TRUE)
           '
