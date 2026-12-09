@@ -270,6 +270,15 @@ private:
     } else if (m.var_interpreter == "uint32") {
       for (size_t off = 0; off < m.byte_length; off += 4)
         out.push_back(view_.read_u32_be(m.offset + off));
+    } else if (m.var_interpreter == "int8") {
+      for (size_t off = 0; off < m.byte_length; off += 1)
+        out.push_back(static_cast<int8_t>(view_.read_u8(m.offset + off)));
+    } else if (m.var_interpreter == "int16") {
+      for (size_t off = 0; off < m.byte_length; off += 2)
+        out.push_back(static_cast<int16_t>(view_.read_u16_be(m.offset + off)));
+    } else if (m.var_interpreter == "int32") {
+      for (size_t off = 0; off < m.byte_length; off += 4)
+        out.push_back(static_cast<int32_t>(view_.read_u32_be(m.offset + off)));
     }
   }
   // Evaluates path queries with parent_id scoping for unqualified sibling names
@@ -286,6 +295,11 @@ private:
       size_t prev_dollar = path_expr.rfind('$', bracket_pos);
       size_t start = (prev_dollar == std::string::npos) ? 0 : prev_dollar + 1;
       parent_filter = path_expr.substr(start, bracket_pos - start);
+    } else if (last_dollar != std::string::npos && last_dollar > 0) {
+      size_t prev_dollar = path_expr.rfind('$', last_dollar - 1);
+      size_t start = (prev_dollar == std::string::npos) ? 0 : prev_dollar + 1;
+      std::string candidate = path_expr.substr(start, last_dollar - start);
+      if (candidate != "root") parent_filter = candidate;
     }
     std::vector<int64_t> out;
     // 1. If unqualified (no "root$" and no "[]"), check immediate siblings under active_parent_id first

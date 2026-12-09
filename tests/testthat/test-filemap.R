@@ -4,10 +4,10 @@ test_that("All test files are fully mapped", {
     data.frame(
       filename = c("system-configuration", "mod.intro", "demo.bas",
                    "r_logo.shp", "ilbm8lores.iff", "AmigaFFH.font",
-                   file.path("AmigaFFH", "8")),
+                   file.path("AmigaFFH", "8"), "disk.info"),
       format = c("system-configuration", "tracker-module", "amiga-basic",
                  "amiga-basic-shape", "iff", "font-contents",
-                 "diskfont")
+                 "diskfont", "workbench-icon")
     )
   test_files$filename <- test_path(file.path("fixtures", test_files$filename))
   skip_if(any(!file.exists(test_files$filename)), "Fixture missing")

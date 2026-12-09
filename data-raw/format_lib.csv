@@ -243,3 +243,48 @@ amiga-basic-bmap,file_body,Terminator,1,1,1,,,,uint8,,,,Zero byte (0x00) marking
 amiga-basic-bmap,bmap_entry,FunctionName,expr:until_zero,1,1,,,,string_null,,,,Null-terminated AmigaOS library function name
 amiga-basic-bmap,bmap_entry,LibraryVectorOffset,2,1,1,,,,int16,,,,Negative 16-bit library vector offset (LVO)
 amiga-basic-bmap,bmap_entry,Registers,expr:until_zero,1,1,,,,uint8,table:AmigaBMAPRegister|mode:multiple,,,"Null-terminated list of 68k argument register codes (1..8=D0..D7, 9..16=A0..A7)"
+workbench-icon,file_body,Magic,2,1,1,,,,uint16,,,,Workbench icon magic number (0xE310)
+workbench-icon,file_body,Version,2,1,1,,,,uint16,,,,Workbench icon format version (1)
+workbench-icon,file_body,Gadget,44,1,1,,,wb_gadget,struct,,,Embedded Intuition Gadget structure
+workbench-icon,file_body,Type,1,1,1,,,,uint8,table:WBIconType|mode:singular,,,"Icon type (1=Disk, 2=Drawer, 3=Tool, 4=Project, 5=Garbage, 6=Device, 7=Kick, 8=AppIcon)"
+workbench-icon,file_body,Pad1,1,1,1,,,,raw,,,,Alignment pad byte
+workbench-icon,file_body,DefaultToolPtr,4,1,1,,,,uint32,,,,Non-zero if DefaultTool string follows
+workbench-icon,file_body,ToolTypesPtr,4,1,1,,,,uint32,,,,Non-zero if ToolTypes string array follows
+workbench-icon,file_body,CurrentX,4,1,1,,,,int32,,,,Saved X icon position on Workbench
+workbench-icon,file_body,CurrentY,4,1,1,,,,int32,,,,Saved Y icon position on Workbench
+workbench-icon,file_body,DrawerDataPtr,4,1,1,,,,uint32,,,,Non-zero if DrawerData window state follows
+workbench-icon,file_body,ToolWindowPtr,4,1,1,,,,uint32,,,,Non-zero if ToolWindow string follows
+workbench-icon,file_body,StackSize,4,1,1,,,,uint32,,,,Default stack size in bytes for Tool execution
+workbench-icon,file_body,DrawerData,56,1,1,expr:DrawerDataPtr,,wb_drawer_data,struct,,,Drawer window dimensions and scroll state (when DrawerDataPtr != 0)
+workbench-icon,file_body,FirstImage,20,1,1,expr:root$Gadget$GadgetRenderPtr,,amiga_image,struct,,,Normal state Intuition Image header
+workbench-icon,file_body,FirstImageData,expr:((root$FirstImage$Width + 15) / 16) * 2 * root$FirstImage$Height * root$FirstImage$Depth,1,1,expr:root$Gadget$GadgetRenderPtr,,,ilbm_body,field:FirstImage,,Normal state planar bitmap data
+workbench-icon,file_body,SecondImage,20,1,1,expr:root$Gadget$SelectRenderPtr,,amiga_image,struct,,,Selected state Intuition Image header
+workbench-icon,file_body,SecondImageData,expr:((root$SecondImage$Width + 15) / 16) * 2 * root$SecondImage$Height * root$SecondImage$Depth,1,1,expr:root$Gadget$SelectRenderPtr,,,ilbm_body,field:SecondImage,,Selected state planar bitmap data
+workbench-icon,file_body,DefaultTool,,1,1,expr:DefaultToolPtr,,wb_long_string,struct,,,Default tool path string (when DefaultToolPtr != 0)
+workbench-icon,file_body,ToolTypes,,1,1,expr:ToolTypesPtr,,wb_tooltypes,struct,,,ToolTypes array (when ToolTypesPtr != 0)
+workbench-icon,file_body,ToolWindow,,1,1,expr:ToolWindowPtr,,wb_long_string,struct,,,ToolWindow specification string (when ToolWindowPtr != 0)
+workbench-icon,file_body,DrawerData2,6,1,1,expr:DrawerDataPtr * (root$Gadget$UserData - (root$Gadget$UserData / 256) * 256),,,wb_drawer_data2,struct,,,OS 2.0+ DrawerData extension (Flags + ViewModes when revision >= 1)
+workbench-icon,wb_gadget,NextGadget,4,1,1,,,,uint32,,,,Runtime pointer (0 on disk)
+workbench-icon,wb_gadget,LeftEdge,2,1,1,,,,int16,,,,Gadget left edge
+workbench-icon,wb_gadget,TopEdge,2,1,1,,,,int16,,,,Gadget top edge
+workbench-icon,wb_gadget,Width,2,1,1,,,,int16,,,,Gadget hit-box width
+workbench-icon,wb_gadget,Height,2,1,1,,,,int16,,,,Gadget hit-box height
+workbench-icon,wb_gadget,Flags,2,1,1,,,,uint16,table:GadgetFlags|mode:multiple,,,Gadget flags (highlight mode)
+workbench-icon,wb_gadget,Activation,2,1,1,,,,uint16,table:GadgetActivation|mode:multiple,,,Gadget activation flags
+workbench-icon,wb_gadget,GadgetType,2,1,1,,,,uint16,,,,Gadget type
+workbench-icon,wb_gadget,GadgetRenderPtr,4,1,1,,,,uint32,,,,Non-zero if FirstImage follows
+workbench-icon,wb_gadget,SelectRenderPtr,4,1,1,,,,uint32,,,,Non-zero if SecondImage follows
+workbench-icon,wb_gadget,GadgetText,4,1,1,,,,uint32,,,,Runtime IntuiText pointer (0 on disk)
+workbench-icon,wb_gadget,MutualExclude,4,1,1,,,,uint32,,,,Mutual exclude mask
+workbench-icon,wb_gadget,SpecialInfo,4,1,1,,,,uint32,,,,SpecialInfo pointer (0 on disk)
+workbench-icon,wb_gadget,GadgetID,2,1,1,,,,uint16,,,,Gadget ID
+workbench-icon,wb_gadget,UserData,4,1,1,,,,uint32,,,,"Icon revision in low byte (0 = OS 1.x, 1 = OS 2.0+)"
+workbench-icon,wb_drawer_data,NewWindow,48,1,1,,,,raw,,,,Intuition NewWindow struct (48 bytes)
+workbench-icon,wb_drawer_data,CurrentX,4,1,1,,,,int32,,,,Horizontal drawer scroll offset
+workbench-icon,wb_drawer_data,CurrentY,4,1,1,,,,int32,,,,Vertical drawer scroll offset
+workbench-icon,wb_drawer_data2,Flags,4,1,1,,,,uint32,,,,OS 2.0+ drawer flags (all files vs icons only)
+workbench-icon,wb_drawer_data2,ViewModes,2,1,1,,,,uint16,,,,"OS 2.0+ drawer view mode (icon, name, date, size)"
+workbench-icon,wb_long_string,Length,4,1,1,,,,uint32,,,,Byte length of string including trailing null
+workbench-icon,wb_long_string,Text,expr:Length,1,1,,,,string_null,,,,Null-terminated ASCII string
+workbench-icon,wb_tooltypes,TableSize,4,1,1,,,,uint32,,,,Byte size of pointer table ((num_entries + 1) * 4)
+workbench-icon,wb_tooltypes,Entries,,expr:(TableSize / 4) - 1,1,,,wb_long_string,struct_list,,,Individual ToolType strings
