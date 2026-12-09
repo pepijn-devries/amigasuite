@@ -224,6 +224,8 @@ amiga-basic,file_body,Magic,2,1,1,,,,raw,,,,File header (0xF5 0x00 = tokenized; 
 amiga-basic,file_body,Lines,,expr:until_zero,1,,,amiga_basic_line,struct_list,,,Tokenized program lines ending at 0x00 terminator
 amiga-basic,file_body,Terminator,1,1,1,,,,uint8,,,,Zero byte (0x00) marking end of tokenized code section
 amiga-basic,file_body,SymbolTable,expr:endoffile,1,1,,,,raw,,,,Variable and label name table at end of file
+amiga-basic-protected,file_body,Magic,2,1,1,,,,raw,,,,Protected AmigaBASIC header (0xF4 0x42)
+amiga-basic-protected,file_body,ProtectedData,expr:endoffile,1,1,,,,amiga_basic_protected,,,,Encrypted tokenized program lines and symbol table
 amiga-basic,amiga_basic_line,LineLength,1,1,1,,,,uint8,,,,Total byte length of this BASIC line record
 amiga-basic,amiga_basic_line,Tokens,expr:LineLength - 1,1,1,,,,amiga_basic_tokens,,field:SymbolTable,,Encoded AmigaBASIC keywords and operands
 amiga-basic-shape,file_body,Reserved1,4,1,1,,,,uint32,,,,Reserved / initial X offset (0 in saved shape file)
@@ -236,3 +238,8 @@ amiga-basic-shape,file_body,PlanePick,2,1,1,,,,uint16,,,,Bitplane pick mask
 amiga-basic-shape,file_body,PlaneOnOff,2,1,1,,,,uint16,,,,Bitplane on/off mask
 amiga-basic-shape,file_body,SpriteData,expr:endoffile,1,1,expr:Flags - (Flags / 2) * 2,,amiga_hw_sprite,struct,,,Hardware sprite data when fVSprite bit (bit 0) is set
 amiga-basic-shape,file_body,BobData,expr:endoffile,1,1,expr:1 - (Flags - (Flags / 2) * 2),,,amiga_basic_bob,field:Width|field:Height|field:Depth,,Planar Blitter Object bitmap data when fVSprite bit is 0
+amiga-basic-bmap,file_body,Entries,,expr:until_zero,1,,,bmap_entry,struct_list,,,Library function vector entries ending at 0x00 terminator
+amiga-basic-bmap,file_body,Terminator,1,1,1,,,,uint8,,,,Zero byte (0x00) marking end of BMAP file
+amiga-basic-bmap,bmap_entry,FunctionName,expr:until_zero,1,1,,,,string_null,,,,Null-terminated AmigaOS library function name
+amiga-basic-bmap,bmap_entry,LibraryVectorOffset,2,1,1,,,,int16,,,,Negative 16-bit library vector offset (LVO)
+amiga-basic-bmap,bmap_entry,Registers,expr:until_zero,1,1,,,,uint8,table:AmigaBMAPRegister|mode:multiple,,,"Null-terminated list of 68k argument register codes (1..8=D0..D7, 9..16=A0..A7)"

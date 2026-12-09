@@ -372,6 +372,16 @@ private:
     if (expr == "expr:inherit") {
       return inherited_size;
     }
+    if (expr == "expr:until_zero") {
+      size_t pos = cursor_;
+      while (pos < view_.size && view_.read_u8(pos) != 0) {
+        ++pos;
+      }
+      if (pos >= view_.size) {
+        throw std::out_of_range("Unexpected EOF while scanning for null terminator");
+      }
+      return (pos - cursor_) + 1; // includes trailing 0x00 byte
+    }
     auto vals = eval_expr(expr, parent_id);
     if (vals.size() != 1) {
       throw std::invalid_argument("Scalar field byte_length must evaluate to 1 value: " + expr);
