@@ -83,7 +83,7 @@ private:
   // Grammar: primary := '(' add_sub ')' | number | func '(' add_sub ')' | path
   std::vector<int64_t> parse_primary() {
     skip_ws();
-    if (match('(')) {
+    if (match('(')) { 
       auto val = parse_add_sub();
       if (!match(')')) throw std::invalid_argument("Missing closing ')' in expression");
       return val;
@@ -111,11 +111,15 @@ private:
     std::string ident = src_.substr(start, pos_ - start);
     
     if (match('(')) {
-      auto arg = parse_add_sub();
+      auto arg1 = parse_add_sub();
+      if (match(',')) {
+        auto arg2 = parse_add_sub();
+        if (!match(')')) throw std::invalid_argument("Missing ')' after function '" + ident + "'");
+        return apply_func2(ident, arg1, arg2);
+      }
       if (!match(')')) throw std::invalid_argument("Missing ')' after function '" + ident + "'");
-      return apply_func(ident, arg);
-    }
-    
+      return apply_func(ident, arg1);
+    }    
     return resolver_(ident);
   }
   
@@ -135,6 +139,19 @@ private:
       return {static_cast<int64_t>(v.size())};
     }
     throw std::invalid_argument("Unknown function in expression: " + fn);
+  }
+  
+  static std::vector<int64_t> apply_func2(const std::string& fn,
+                                          const std::vector<int64_t>& v1,
+                                          const std::vector<int64_t>& v2) {
+    if (fn == "head") {
+      if (v2.size() != 1 || v2[0] < 0) {
+        throw std::invalid_argument("head() length must be a non-negative scalar");
+      }
+      size_t n = std::min(v1.size(), static_cast<size_t>(v2[0]));
+      return std::vector<int64_t>(v1.begin(), v1.begin() + n);
+    }
+    throw std::invalid_argument("Unknown 2-argument function in expression: " + fn);
   }
   
   template <typename Op>

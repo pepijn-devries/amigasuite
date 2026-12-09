@@ -52,13 +52,13 @@ system-configuration,file_body,wb_Height,2,1,1,,,,uint16,,,,
 system-configuration,file_body,wb_Depth,1,1,1,,,,uint8,,,,
 system-configuration,file_body,ext_size,1,1,1,,,,uint8,,,,
 tracker-module,file_body,ModuleName,20,1,1,,,,string_nullpadded,,,,
-tracker-module,file_body,SampleInfo,,31,1,,,tracker_sample_info,struct_list,,,,
+tracker-module,file_body,SampleInfo,,"expr:15 + 16 * has_tracker_flag",1,,,tracker_sample_info,struct_list,,,,
 tracker-module,file_body,PatternOrderLength,1,1,1,,,,uint8,,,,
 tracker-module,file_body,TrackerByte,1,1,1,,,,raw,,,,
 tracker-module,file_body,PatternOrder,1,128,1,,,,uint8,,,,
-tracker-module,file_body,TrackerFlag,4,1,1,,,,string_nullpadded,,,,
-tracker-module,file_body,Patterns,,expr:max(root$PatternOrder) + 1,1,,,tracker_patterns,struct_list,,,,
-tracker-module,file_body,Samples,expr:root$SampleInfo[]$Length * 2,1,1,,,tracker_samples,struct_list,,,,
+tracker-module,file_body,TrackerFlag,4,1,1,expr:has_tracker_flag,,,string_nullpadded,,,,
+tracker-module,file_body,Patterns,,"expr:max(head(root$PatternOrder, root$PatternOrderLength)) + 1",1,,,tracker_patterns,struct_list,,,,
+tracker-module,file_body,Samples,"expr:root$SampleInfo[]$Length * 2",1,1,,,tracker_samples,struct_list,,,,
 tracker-module,tracker_sample_info,Name,22,1,1,,,,string_nullpadded,,,,
 tracker-module,tracker_sample_info,Length,2,1,1,,,,uint16,,,,
 tracker-module,tracker_sample_info,Finetune,1,1,1,,,,int8,,,,
@@ -75,6 +75,10 @@ iff,iff_chunk,ChunkID,4,1,1,,,,string_ascii,,,,4-char chunk identifier
 iff,iff_chunk,ChunkSize,4,1,1,,,,uint32,,,,Byte length of chunk payload (excludes pad)
 iff,iff_chunk,ChunkData,expr:ChunkSize,1,2,,,expr:dispatch_iff(ChunkID),struct,,expr:ChunkSize = new_bytes,Chunk payload dispatched by ChunkID,Padded to 2-byte boundary if ChunkSize is odd
 iff,iff_unknown_chunk,Data,expr:inherit,1,1,,,,raw,,,,Fallback for unrecognized IFF chunks
+iff,FORM,FormType,4,1,1,,,,string_ascii,,,,Nested IFF form subtype (e.g. ILBM inside ANIM/LIST)
+iff,FORM,Chunks,"expr:inherit - 4","expr:until_bytes",1,,,iff_chunk,struct_list,,,Nested sequence of IFF chunks
+iff,LIST,FormType,4,1,1,,,,string_ascii,,,,Shared property subtype for LIST container
+iff,LIST,Chunks,"expr:inherit - 4","expr:until_bytes",1,,,iff_chunk,struct_list,,,Sequence of PROP and FORM chunks inside LIST
 iff,BMHD,Width,2,1,1,,,,uint16,,,,Bitmap width in pixels
 iff,BMHD,Height,2,1,1,,,,uint16,,,,Bitmap height in pixels
 iff,BMHD,XOrigin,2,1,1,,,,int16,,,,Horizontal position
@@ -101,6 +105,62 @@ iff,VHDR,Volume,4,1,1,,,,uint32,,,,Fixed-point playback volume (0x10000 = 1.0)
 iff,NAME,Text,expr:inherit,1,1,,,,string_ascii,,,,Voice/image name string
 iff,ANNO,Text,expr:inherit,1,1,,,,string_ascii,,,,Annotation / creator comment string
 iff,(c) ,Text,expr:inherit,1,1,,,,string_ascii,,,,Copyright notice string (note trailing space)
+iff,PROP,FormType,4,1,1,,,,string_ascii,,,,Subtype to which shared properties apply
+iff,PROP,Chunks,expr:inherit - 4,expr:until_bytes,1,,,iff_chunk,struct_list,,,Shared property chunks (e.g. BMHD/CMAP)
+iff,AUTH,Text,expr:inherit,1,1,,,,string_ascii,,,,Author name string
+iff,FVER,Text,expr:inherit,1,1,,,,string_ascii,,,,AmigaOS version string ($VER: ...)
+iff,ANHD,Operation,1,1,1,,,,uint8,table:ANIMOperation|mode:singular,,,"ANIM compression method (0=set, 1=XOR, 5=ByteVertical, 7=Short/LongVertical, 8=Short/LongVertical2)"
+iff,ANHD,Mask,1,1,1,,,,uint8,,,,Plane mask for XOR mode
+iff,ANHD,W,2,1,1,,,,uint16,,,,Delta width in pixels
+iff,ANHD,H,2,1,1,,,,uint16,,,,Delta height in pixels
+iff,ANHD,X,2,1,1,,,,int16,,,,Delta X offset
+iff,ANHD,Y,2,1,1,,,,int16,,,,Delta Y offset
+iff,ANHD,AbsTime,4,1,1,,,,uint32,,,,Absolute display time (jiffies)
+iff,ANHD,RelTime,4,1,1,,,,uint32,,,,Relative display time since previous frame (jiffies)
+iff,ANHD,Interleave,1,1,1,,,,uint8,,,,"Frame interleave count (0=2 frames back, 1=1 frame back)"
+iff,ANHD,Pad0,1,1,1,,,,raw,,,,Reserved pad byte
+iff,ANHD,Bits,4,1,1,,,,uint32,table:ANIMBits|mode:multiple,,,ANIM option flags
+iff,ANHD,Pad,16,1,1,,,,raw,,,,Reserved 16-byte pad
+iff,DLTA,Data,expr:inherit,1,1,,,,anim_dlta,field:BMHD|field:ANHD,,Delta-compressed animation frame data
+iff,DPAN,Version,2,1,1,,,,uint16,,,,Deluxe Paint animation version
+iff,DPAN,NumFrames,2,1,1,,,,uint16,,,,Total number of animation frames
+iff,DPAN,Flags,4,1,1,,,,uint32,,,,Deluxe Paint animation flags
+iff,CHAN,ChannelMask,4,1,1,,,,uint32,table:8SVXChannel|mode:singular,,,"8SVX stereo channel assignment (2=Left, 4=Right, 6=Stereo)"
+iff,PAN ,Pan,4,1,1,,,,uint32,,,,"8SVX stereo pan position (0=Right, 0x10000=Left)"
+iff,ATAK,Points,8,expr:inherit / 8,1,,,8svx_egpoint,struct_list,,,8SVX attack envelope generator points (Duration u16 + Dest fixed32 + 2 pad)
+iff,RLSE,Points,8,expr:inherit / 8,1,,,8svx_egpoint,struct_list,,,8SVX release envelope generator points
+iff,8svx_egpoint,Duration,2,1,1,,,,uint16,,,,Envelope segment duration in milliseconds
+iff,8svx_egpoint,Dest,4,1,1,,,,uint32,,,,Target volume factor (fixed-point 0x10000 = 1.0)
+iff,8svx_egpoint,Pad,2,1,1,,,,raw,,,,2-byte padding to match 8-byte EGPoint alignment
+iff,GRAB,X,2,1,1,,,,int16,,,,ILBM hotspot X coordinate
+iff,GRAB,Y,2,1,1,,,,int16,,,,ILBM hotspot Y coordinate
+iff,DEST,Depth,1,1,1,,,,uint8,,,,ILBM destination bitplane depth
+iff,DEST,Pad1,1,1,1,,,,raw,,,,Reserved pad byte
+iff,DEST,PlanePick,2,1,1,,,,uint16,,,,Bitplane pick mask
+iff,DEST,PlaneOnOff,2,1,1,,,,uint16,,,,Bitplane on/off mask
+iff,DEST,PlaneMask,2,1,1,,,,uint16,,,,Bitplane write mask
+iff,SPRT,Precedence,2,1,1,,,,uint16,,,,ILBM sprite precedence
+iff,CRNG,Pad1,2,1,1,,,,raw,,,,Color range padding
+iff,CRNG,Rate,2,1,1,,,,int16,,,,Color cycling rate (16384 = 60 steps/sec)
+iff,CRNG,Flags,2,1,1,,,,uint16,table:ILBMCRNGFlags|mode:multiple,,,"Color cycling flags (1=active, 2=reverse)"
+iff,CRNG,Low,1,1,1,,,,uint8,,,,Lowest color register in cycle range
+iff,CRNG,High,1,1,1,,,,uint8,,,,Highest color register in cycle range
+iff,DRNG,Min,1,1,1,,,,uint8,,,,DPaint IV DRange lowest color index
+iff,DRNG,Max,1,1,1,,,,uint8,,,,DPaint IV DRange highest color index
+iff,DRNG,Rate,2,1,1,,,,int16,,,,DPaint IV color cycling rate
+iff,DRNG,Flags,2,1,1,,,,uint16,,,,DPaint IV cycling flags
+iff,DRNG,NTrue,1,1,1,,,,uint8,,,,Number of true-color entries
+iff,DRNG,NRegs,1,1,1,,,,uint8,,,,Number of palette register entries
+iff,DRNG,Data,expr:inherit - 8,1,1,,,,raw,,,,DPaint IV color range entries
+iff,SHDR,Tempo,2,1,1,,,,uint16,,,,SMUS tempo (1/128th quarter notes per minute)
+iff,SHDR,Volume,1,1,1,,,,uint8,,,,SMUS overall playback volume (0..127)
+iff,SHDR,CtTrack,1,1,1,,,,uint8,,,,SMUS number of tracks
+iff,TRAK,Events,2,expr:inherit / 2,1,,,,smus_event,struct_list,,,SMUS 16-bit SEvent stream (sID byte + data byte)
+iff,CHRS,Text,expr:inherit,1,1,,,,string_ascii,,,,FTXT formatted character stream
+iff,PRHD,XAspect,1,1,1,,,,uint8,,,,PREF header X aspect
+iff,PRHD,YAspect,1,1,1,,,,uint8,,,,PREF header Y aspect
+iff,PRHD,PageWidth,2,1,1,,,,uint16,,,,PREF page width
+iff,PRHD,PageHeight,2,1,1,,,,uint16,,,,PREF page height
 font-contents,file_body,fch_FileID,2,1,1,,,,uint16,table:FontFileID|mode:singular,,,0x0F00 = FontContents
 font-contents,file_body,fch_NumEntries,2,1,1,,,,uint16,,,,Number of FontContents records following header
 font-contents,file_body,Entries,260,expr:fch_NumEntries,1,,,font_contents_entry,struct_list,,,,Array of FontContents entries

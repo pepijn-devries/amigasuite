@@ -99,6 +99,7 @@ private:
                   const std::string& parent_path,
                   size_t inherited_size) {
     for (const auto& rule : rules_) {
+      if (rule.file_type != file_type || rule.chunk_type != chunk_type) continue;
       // 1. Evaluate optional condition (skip field/struct if 0)
       if (!rule.condition.empty()) {
         auto cond_vals = eval_expr(rule.condition, parent_id, inherited_size);
@@ -113,8 +114,6 @@ private:
         }
         cursor_ = static_cast<size_t>(off_vals[0]);
       }
-      
-      if (rule.file_type != file_type || rule.chunk_type != chunk_type) continue;
       
       if (!rule.struct_type.empty()) {
         std::string target_struct = resolve_struct_type(rule.struct_type, file_type, parent_id);
@@ -298,6 +297,17 @@ private:
     ExprEvaluator evaluator(body, [this, active_parent_id, inherited_size](const std::string& path) -> std::vector<int64_t> {
       if (path == "inherit") {
         return {static_cast<int64_t>(inherited_size)};
+      }
+      if (path == "has_tracker_flag") {
+        if (view_.size < 1084) return {0};
+        std::string sig = view_.read_ascii(1080, 4);
+        bool ok = (sig == "M.K." || sig == "M!K!" || sig == "FLT4" || sig == "FLT8" ||
+                   sig == "CD81" || sig == "OCTA") ||
+                   (sig[1] == 'C' && sig[2] == 'H' && sig[3] == 'N' &&
+                   sig[0] >= '1' && sig[0] <= '9') ||
+                   (sig[2] == 'C' && sig[3] == 'H' &&
+                   sig[0] >= '1' && sig[0] <= '3' && sig[1] >= '0' && sig[1] <= '9');
+        return {ok ? 1 : 0};
       }
       return this->eval_path_query(path, active_parent_id);
     });
