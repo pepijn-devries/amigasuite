@@ -81,7 +81,9 @@ print_chunk_tree <- function(cmap, parent_id, depth, max_depth) {
 print.amiga_val <- function(x, ...) {
   amiga_type <- attr(x, "amiga_type", exact = TRUE)
   clean <- x
-  attributes(clean) <- NULL
+  attr_keep <- attributes(clean)[c("names", "levels")]
+  if (inherits(clean, "factor")) attr_keep$class <- "factor"
+  attributes(clean) <- attr_keep
   if (!is.null(amiga_type)) {
     cat(sprintf("<amiga_val:%s>\n", amiga_type))
   }
