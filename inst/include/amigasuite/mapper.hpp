@@ -156,6 +156,17 @@ private:
                   std::to_string(cursor_ - budget_start) + " vs " + std::to_string(budget) + ")"
             );
           }
+        } else if (rule.repeat_count == "expr:until_zero") {
+          int idx = 0;
+          while (cursor_ < view_.size && view_.read_u8(cursor_) != 0) {
+            ++idx;
+            int node_id = static_cast<int>(map_.size() + 1);
+            size_t start_offset = cursor_;
+            std::string elem_path = parent_path + "/" + rule.field_name + "[" + std::to_string(idx) + "]";
+            map_.push_back({node_id, parent_id, idx, elem_path, target_struct, rule.field_name, start_offset, 0, 0, "struct"});
+            map_struct(file_type, target_struct, node_id, elem_path, 0);
+            map_[node_id - 1].byte_length = cursor_ - start_offset;
+          }
         } else {
           // Count-based or vectorized-size struct / struct_list
           std::vector<size_t> elem_sizes = resolve_struct_sizes(rule, inherited_size, parent_id);

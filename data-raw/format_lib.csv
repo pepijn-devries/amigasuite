@@ -202,3 +202,9 @@ diskfont,file_body,CharSpace,2,expr:tf_HiChar - tf_LoChar + 2,1,expr:tf_CharSpac
 diskfont,file_body,CharKern,2,expr:tf_HiChar - tf_LoChar + 2,1,expr:tf_CharKern,expr:32 + tf_CharKern,,int16,,,,Character kerning offsets
 diskfont,file_body,CharData,expr:tf_Modulo * tf_YSize,1,1,,expr:32 + tf_CharData,,raw,,,,1-bit planar glyph strike bitmap
 diskfont,file_body,HunkTail,expr:endoffile,1,1,,expr:32 + CodeLongwords * 4,,raw,,,,HUNK_RELOC32 and HUNK_END blocks
+amiga-basic,file_body,Magic,2,1,1,,,,raw,,,,File header (0xF5 0x00 = tokenized; 0xF4 0xC2 = protected)
+amiga-basic,file_body,Lines,,expr:until_zero,1,,,amiga_basic_line,struct_list,,,Tokenized program lines ending at 0x00 terminator
+amiga-basic,file_body,Terminator,1,1,1,,,,uint8,,,,Zero byte (0x00) marking end of tokenized code section
+amiga-basic,file_body,SymbolTable,expr:endoffile,1,1,,,,raw,,,,Variable and label name table at end of file
+amiga-basic,amiga_basic_line,LineLength,1,1,1,,,,uint8,,,,Total byte length of this BASIC line record
+amiga-basic,amiga_basic_line,Tokens,expr:LineLength - 1,1,1,,,,amiga_basic_tokens,,field:SymbolTable,,Encoded AmigaBASIC keywords and operands
