@@ -1,12 +1,26 @@
-test_that("System configuration is fully mapped", {
+test_that("All test files are fully mapped", {
   skip_on_cran()
-  name <- "system-configuration"
-  path <- test_path("fixtures", name)
-  skip_if_not(file.exists(path), paste("Fixture missing:", name))
+  test_files <-
+    data.frame(
+      filename = c("system-configuration", "mod.intro", "demo.bas",
+                   "r_logo.shp", "ilbm8lores.iff", "AmigaFFH.font",
+                   file.path("AmigaFFH", "8")),
+      format = c("system-configuration", "tracker-module", "amiga-basic",
+                 "amiga-basic-shape", "iff", "font-contents",
+                 "diskfont")
+    )
+  test_files$filename <- test_path(file.path("fixtures", test_files$filename))
+  skip_if(any(!file.exists(test_files$filename)), "Fixture missing")
   expect_true({
-    sysconf <- read_amiga_raw(path, "system-configuration")
-    map <- attr(sysconf, "chunk_map")
-    mapped_bytes <- max(map$offset + map$byte_length)
-    mapped_bytes == length(sysconf)
+    result <- TRUE
+    for (i in seq_len(nrow(test_files))) {
+      af <- read_amiga_raw(test_files$filename[[i]],
+                           test_files$format[[i]])
+      map <- attr(af, "chunk_map")
+      mapped_bytes <- max(map$offset + map$byte_length)
+      result <- result && mapped_bytes == length(af)
+      if (!result) break
+    }
+    result
   })
 })

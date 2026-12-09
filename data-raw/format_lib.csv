@@ -226,11 +226,13 @@ amiga-basic,file_body,Terminator,1,1,1,,,,uint8,,,,Zero byte (0x00) marking end 
 amiga-basic,file_body,SymbolTable,expr:endoffile,1,1,,,,raw,,,,Variable and label name table at end of file
 amiga-basic,amiga_basic_line,LineLength,1,1,1,,,,uint8,,,,Total byte length of this BASIC line record
 amiga-basic,amiga_basic_line,Tokens,expr:LineLength - 1,1,1,,,,amiga_basic_tokens,,field:SymbolTable,,Encoded AmigaBASIC keywords and operands
-amiga-basic-shape,file_body,ShapeType,2,1,1,,,,uint16,,,,0 = Bob (planar bitmap); 1 = Hardware Sprite
-amiga-basic-shape,file_body,Width,2,1,1,,,,uint16,,,,Shape width in pixels (16 for sprites)
-amiga-basic-shape,file_body,Height,2,1,1,,,,uint16,,,,Shape height in scanlines
-amiga-basic-shape,file_body,Depth,2,1,1,,,,uint16,,,,Number of bitplanes (2 for hardware sprites)
-amiga-basic-shape,file_body,Flags,2,1,1,,,,uint16,,,,Object editor flags
-amiga-basic-shape,file_body,Colors,16,1,1,,,,palette0,,,,8 RGB4 palette entries (16 bytes)
-amiga-basic-shape,file_body,SpriteData,expr:endoffile,1,1,expr:ShapeType,,amiga_hw_sprite,struct,,,Hardware sprite data when ShapeType == 1
-amiga-basic-shape,file_body,BobData,expr:endoffile,1,1,expr:1 - ShapeType,,raw,,,,Planar Bob image + mask data when ShapeType == 0
+amiga-basic-shape,file_body,Reserved1,4,1,1,,,,uint32,,,,Reserved / initial X offset (0 in saved shape file)
+amiga-basic-shape,file_body,Reserved2,4,1,1,,,,uint32,,,,Reserved / initial Y offset (0 in saved shape file)
+amiga-basic-shape,file_body,Depth,4,1,1,,,,uint32,,,,Number of bitplanes
+amiga-basic-shape,file_body,Width,4,1,1,,,,uint32,,,,Shape width in pixels (16 for hardware sprites)
+amiga-basic-shape,file_body,Height,4,1,1,,,,uint32,,,,Shape height in scanlines
+amiga-basic-shape,file_body,Flags,2,1,1,,,,uint16,table:AmigaBasicShapeFlags|mode:multiple,,,"VSprite/Bob flags (bit 0: 1=fVSprite, 0=Bob; 0x0008=Overlay; 0x0010=SaveBack)"
+amiga-basic-shape,file_body,PlanePick,2,1,1,,,,uint16,,,,Bitplane pick mask
+amiga-basic-shape,file_body,PlaneOnOff,2,1,1,,,,uint16,,,,Bitplane on/off mask
+amiga-basic-shape,file_body,SpriteData,expr:endoffile,1,1,expr:Flags - (Flags / 2) * 2,,amiga_hw_sprite,struct,,,Hardware sprite data when fVSprite bit (bit 0) is set
+amiga-basic-shape,file_body,BobData,expr:endoffile,1,1,expr:1 - (Flags - (Flags / 2) * 2),,,amiga_basic_bob,field:Width|field:Height|field:Depth,,Planar Blitter Object bitmap data when fVSprite bit is 0
