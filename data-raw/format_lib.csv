@@ -6,7 +6,7 @@ common,amiga_timeval,Microseconds,4,1,1,,,,uint32,,,,Elapsed microseconds (struc
 common,amiga_sprite_row,Plane0,2,1,1,,,,uint16,,,,Bitplane 0 word (16 pixels)
 common,amiga_sprite_row,Plane1,2,1,1,,,,uint16,,,,Bitplane 1 word (16 pixels)
 common,amiga_hw_sprite,PosCtl,4,1,1,,,,raw,,,,Sprite position and control words (VStart/HStart/VStop)
-common,amiga_hw_sprite,Rows,,expr:(inherit - 8) / 4,1,,,amiga_sprite_row,struct_list,,,Interleaved 16-bit bitplane word pairs
+common,amiga_hw_sprite,Rows,,expr:(inherit - 8) / 4,1,,,amiga_sprite_row,struct_list,,,Interleaved 16-bit bitplane word pairs,
 common,amiga_hw_sprite,EndMarker,4,1,1,,,,uint32,,,,Zero terminator words (0x00000000)
 common,amiga_image,LeftEdge,2,1,1,,,,int16,,,,Horizontal offset relative to gadget/window
 common,amiga_image,TopEdge,2,1,1,,,,int16,,,,Vertical offset relative to gadget/window
@@ -22,10 +22,10 @@ common,amiga_bstr,Text,expr:Length,1,1,,,,string_ascii,,,,BCPL string characters
 system-configuration,file_body,FontHeight,1,1,1,,,,int8,,,,
 system-configuration,file_body,PrinterPort,1,1,1,,,,uint8,table:PrinterPort|mode:singular,,,
 system-configuration,file_body,BaudRate,2,1,1,,,,uint16,table:BaudRate|mode:singular,,,
-system-configuration,file_body,KeyRptSpeed,8,1,1,,,amiga_timeval,struct,,,Keyboard repeat speed (Seconds + Microseconds)
-system-configuration,file_body,KeyRptDelay,8,1,1,,,amiga_timeval,struct,,,Keyboard initial repeat delay (Seconds + Microseconds)
-system-configuration,file_body,DoubleClick,8,1,1,,,amiga_timeval,struct,,,Mouse double-click threshold (Seconds + Microseconds)
-system-configuration,file_body,PointerMatrix,72,1,1,,,amiga_hw_sprite,struct,,,16x16x2-bitplane hardware mouse pointer sprite (PosCtl + 16 rows + EndMarker)
+system-configuration,file_body,KeyRptSpeed,8,1,1,,,amiga_timeval,struct,,,Keyboard repeat speed (Seconds + Microseconds),
+system-configuration,file_body,KeyRptDelay,8,1,1,,,amiga_timeval,struct,,,Keyboard initial repeat delay (Seconds + Microseconds),
+system-configuration,file_body,DoubleClick,8,1,1,,,amiga_timeval,struct,,,Mouse double-click threshold (Seconds + Microseconds),
+system-configuration,file_body,PointerMatrix,72,1,1,,,amiga_hw_sprite,struct,,,16x16x2-bitplane hardware mouse pointer sprite (PosCtl + 16 rows + EndMarker),
 system-configuration,file_body,XOffset,1,1,1,,,,int8,,,,
 system-configuration,file_body,YOffset,1,1,1,,,,int8,,,,
 system-configuration,file_body,SpriteColors,6,1,1,,,,palette0,,,,
@@ -70,13 +70,13 @@ system-configuration,file_body,wb_Height,2,1,1,,,,uint16,,,,
 system-configuration,file_body,wb_Depth,1,1,1,,,,uint8,,,,
 system-configuration,file_body,ext_size,1,1,1,,,,uint8,,,,
 tracker-module,file_body,ModuleName,20,1,1,,,,string_nullpadded,,,,
-tracker-module,file_body,SampleInfo,,"expr:15 + 16 * has_tracker_flag",1,,,tracker_sample_info,struct_list,,,,
+tracker-module,file_body,SampleInfo,,expr:15 + 16 * has_tracker_flag,1,,,tracker_sample_info,struct_list,,,,
 tracker-module,file_body,PatternOrderLength,1,1,1,,,,uint8,,,,
 tracker-module,file_body,TrackerByte,1,1,1,,,,raw,,,,
 tracker-module,file_body,PatternOrder,1,128,1,,,,uint8,,,,
 tracker-module,file_body,TrackerFlag,4,1,1,expr:has_tracker_flag,,,string_nullpadded,,,,
 tracker-module,file_body,Patterns,,"expr:max(head(root$PatternOrder, root$PatternOrderLength)) + 1",1,,,tracker_patterns,struct_list,,,,
-tracker-module,file_body,Samples,"expr:root$SampleInfo[]$Length * 2",1,1,,,tracker_samples,struct_list,,,,
+tracker-module,file_body,Samples,expr:root$SampleInfo[]$Length * 2,1,1,,,tracker_samples,struct_list,,,,
 tracker-module,tracker_sample_info,Name,22,1,1,,,,string_nullpadded,,,,
 tracker-module,tracker_sample_info,Length,2,1,1,,,,uint16,,,,
 tracker-module,tracker_sample_info,Finetune,1,1,1,,,,int8,,,,
@@ -93,10 +93,10 @@ iff,iff_chunk,ChunkID,4,1,1,,,,string_ascii,,,,4-char chunk identifier
 iff,iff_chunk,ChunkSize,4,1,1,,,,uint32,,,,Byte length of chunk payload (excludes pad)
 iff,iff_chunk,ChunkData,expr:ChunkSize,1,2,,,expr:dispatch_iff(ChunkID),struct,,expr:ChunkSize = new_bytes,Chunk payload dispatched by ChunkID,Padded to 2-byte boundary if ChunkSize is odd
 iff,iff_unknown_chunk,Data,expr:inherit,1,1,,,,raw,,,,Fallback for unrecognized IFF chunks
-iff,FORM,FormType,4,1,1,,,,string_ascii,,,,"Nested IFF form subtype (e.g. ILBM inside ANIM/LIST)"
-iff,FORM,Chunks,"expr:inherit - 4","expr:until_bytes",1,,,iff_chunk,struct_list,,,Nested sequence of IFF chunks
+iff,FORM,FormType,4,1,1,,,,string_ascii,,,,Nested IFF form subtype (e.g. ILBM inside ANIM/LIST)
+iff,FORM,Chunks,expr:inherit - 4,expr:until_bytes,1,,,iff_chunk,struct_list,,,Nested sequence of IFF chunks,
 iff,LIST,FormType,4,1,1,,,,string_ascii,,,,Shared property subtype for LIST container
-iff,LIST,Chunks,"expr:inherit - 4","expr:until_bytes",1,,,iff_chunk,struct_list,,,Sequence of PROP and FORM chunks inside LIST
+iff,LIST,Chunks,expr:inherit - 4,expr:until_bytes,1,,,iff_chunk,struct_list,,,Sequence of PROP and FORM chunks inside LIST,
 iff,BMHD,Width,2,1,1,,,,uint16,,,,Bitmap width in pixels
 iff,BMHD,Height,2,1,1,,,,uint16,,,,Bitmap height in pixels
 iff,BMHD,XOrigin,2,1,1,,,,int16,,,,Horizontal position
@@ -124,7 +124,7 @@ iff,NAME,Text,expr:inherit,1,1,,,,string_ascii,,,,Voice/image name string
 iff,ANNO,Text,expr:inherit,1,1,,,,string_ascii,,,,Annotation / creator comment string
 iff,(c) ,Text,expr:inherit,1,1,,,,string_ascii,,,,Copyright notice string (note trailing space)
 iff,PROP,FormType,4,1,1,,,,string_ascii,,,,Subtype to which shared properties apply
-iff,PROP,Chunks,expr:inherit - 4,expr:until_bytes,1,,,iff_chunk,struct_list,,,Shared property chunks (e.g. BMHD/CMAP)
+iff,PROP,Chunks,expr:inherit - 4,expr:until_bytes,1,,,iff_chunk,struct_list,,,Shared property chunks (e.g. BMHD/CMAP),
 iff,AUTH,Text,expr:inherit,1,1,,,,string_ascii,,,,Author name string
 iff,FVER,Text,expr:inherit,1,1,,,,string_ascii,,,,AmigaOS version string ($VER: ...)
 iff,ANHD,Operation,1,1,1,,,,uint8,table:ANIMOperation|mode:singular,,,"ANIM compression method (0=set, 1=XOR, 5=ByteVertical, 7=Short/LongVertical, 8=Short/LongVertical2)"
@@ -139,14 +139,14 @@ iff,ANHD,Interleave,1,1,1,,,,uint8,,,,"Frame interleave count (0=2 frames back, 
 iff,ANHD,Pad0,1,1,1,,,,raw,,,,Reserved pad byte
 iff,ANHD,Bits,4,1,1,,,,uint32,table:ANIMBits|mode:multiple,,,ANIM option flags
 iff,ANHD,Pad,16,1,1,,,,raw,,,,Reserved 16-byte pad
-iff,DLTA,Data,expr:inherit,1,1,,,,anim_dlta,field:BMHD|field:ANHD,,Delta-compressed animation frame data
+iff,DLTA,Data,expr:inherit,1,1,,,,anim_dlta,field:BMHD|field:ANHD,,Delta-compressed animation frame data,
 iff,DPAN,Version,2,1,1,,,,uint16,,,,Deluxe Paint animation version
 iff,DPAN,NumFrames,2,1,1,,,,uint16,,,,Total number of animation frames
 iff,DPAN,Flags,4,1,1,,,,uint32,,,,Deluxe Paint animation flags
 iff,CHAN,ChannelMask,4,1,1,,,,uint32,table:8SVXChannel|mode:singular,,,"8SVX stereo channel assignment (2=Left, 4=Right, 6=Stereo)"
 iff,PAN ,Pan,4,1,1,,,,uint32,,,,"8SVX stereo pan position (0=Right, 0x10000=Left)"
-iff,ATAK,Points,8,expr:inherit / 8,1,,,8svx_egpoint,struct_list,,,8SVX attack envelope generator points (Duration u16 + Dest fixed32 + 2 pad)
-iff,RLSE,Points,8,expr:inherit / 8,1,,,8svx_egpoint,struct_list,,,8SVX release envelope generator points
+iff,ATAK,Points,8,expr:inherit / 8,1,,,8svx_egpoint,struct_list,,,8SVX attack envelope generator points (Duration u16 + Dest fixed32 + 2 pad),
+iff,RLSE,Points,8,expr:inherit / 8,1,,,8svx_egpoint,struct_list,,,8SVX release envelope generator points,
 iff,8svx_egpoint,Duration,2,1,1,,,,uint16,,,,Envelope segment duration in milliseconds
 iff,8svx_egpoint,Dest,4,1,1,,,,uint32,,,,Target volume factor (fixed-point 0x10000 = 1.0)
 iff,8svx_egpoint,Pad,2,1,1,,,,raw,,,,2-byte padding to match 8-byte EGPoint alignment
@@ -221,7 +221,7 @@ diskfont,file_body,CharKern,2,expr:tf_HiChar - tf_LoChar + 2,1,expr:tf_CharKern,
 diskfont,file_body,CharData,expr:tf_Modulo * tf_YSize,1,1,,expr:32 + tf_CharData,,raw,,,,1-bit planar glyph strike bitmap
 diskfont,file_body,HunkTail,expr:endoffile,1,1,,expr:32 + CodeLongwords * 4,,raw,,,,HUNK_RELOC32 and HUNK_END blocks
 amiga-basic,file_body,Magic,2,1,1,,,,raw,,,,File header (0xF5 0x00 = tokenized; 0xF4 0xC2 = protected)
-amiga-basic,file_body,Lines,,expr:until_zero,1,,,amiga_basic_line,struct_list,,,Tokenized program lines ending at 0x00 terminator
+amiga-basic,file_body,Lines,,expr:until_zero,1,,,amiga_basic_line,struct_list,,,Tokenized program lines ending at 0x00 terminator,
 amiga-basic,file_body,Terminator,1,1,1,,,,uint8,,,,Zero byte (0x00) marking end of tokenized code section
 amiga-basic,file_body,SymbolTable,expr:endoffile,1,1,,,,raw,,,,Variable and label name table at end of file
 amiga-basic-protected,file_body,Magic,2,1,1,,,,raw,,,,Protected AmigaBASIC header (0xF4 0x42)
@@ -236,16 +236,16 @@ amiga-basic-shape,file_body,Height,4,1,1,,,,uint32,,,,Shape height in scanlines
 amiga-basic-shape,file_body,Flags,2,1,1,,,,uint16,table:AmigaBasicShapeFlags|mode:multiple,,,"VSprite/Bob flags (bit 0: 1=fVSprite, 0=Bob; 0x0008=Overlay; 0x0010=SaveBack)"
 amiga-basic-shape,file_body,PlanePick,2,1,1,,,,uint16,,,,Bitplane pick mask
 amiga-basic-shape,file_body,PlaneOnOff,2,1,1,,,,uint16,,,,Bitplane on/off mask
-amiga-basic-shape,file_body,SpriteData,expr:endoffile,1,1,expr:Flags - (Flags / 2) * 2,,amiga_hw_sprite,struct,,,Hardware sprite data when fVSprite bit (bit 0) is set
-amiga-basic-shape,file_body,BobData,expr:endoffile,1,1,expr:1 - (Flags - (Flags / 2) * 2),,,amiga_basic_bob,field:Width|field:Height|field:Depth,,Planar Blitter Object bitmap data when fVSprite bit is 0
-amiga-basic-bmap,file_body,Entries,,expr:until_zero,1,,,bmap_entry,struct_list,,,Library function vector entries ending at 0x00 terminator
+amiga-basic-shape,file_body,SpriteData,expr:endoffile,1,1,expr:Flags - (Flags / 2) * 2,,amiga_hw_sprite,struct,,,Hardware sprite data when fVSprite bit (bit 0) is set,
+amiga-basic-shape,file_body,BobData,expr:endoffile,1,1,expr:1 - (Flags - (Flags / 2) * 2),,,amiga_basic_bob,field:Width|field:Height|field:Depth,,Planar Blitter Object bitmap data when fVSprite bit is 0,
+amiga-basic-bmap,file_body,Entries,,expr:until_zero,1,,,bmap_entry,struct_list,,,Library function vector entries ending at 0x00 terminator,
 amiga-basic-bmap,file_body,Terminator,1,1,1,,,,uint8,,,,Zero byte (0x00) marking end of BMAP file
 amiga-basic-bmap,bmap_entry,FunctionName,expr:until_zero,1,1,,,,string_null,,,,Null-terminated AmigaOS library function name
 amiga-basic-bmap,bmap_entry,LibraryVectorOffset,2,1,1,,,,int16,,,,Negative 16-bit library vector offset (LVO)
 amiga-basic-bmap,bmap_entry,Registers,expr:until_zero,1,1,,,,uint8,table:AmigaBMAPRegister|mode:multiple,,,"Null-terminated list of 68k argument register codes (1..8=D0..D7, 9..16=A0..A7)"
 workbench-icon,file_body,Magic,2,1,1,,,,uint16,,,,Workbench icon magic number (0xE310)
 workbench-icon,file_body,Version,2,1,1,,,,uint16,,,,Workbench icon format version (1)
-workbench-icon,file_body,Gadget,44,1,1,,,wb_gadget,struct,,,Embedded Intuition Gadget structure
+workbench-icon,file_body,Gadget,44,1,1,,,wb_gadget,struct,,,Embedded Intuition Gadget structure,
 workbench-icon,file_body,Type,1,1,1,,,,uint8,table:WBIconType|mode:singular,,,"Icon type (1=Disk, 2=Drawer, 3=Tool, 4=Project, 5=Garbage, 6=Device, 7=Kick, 8=AppIcon)"
 workbench-icon,file_body,Pad1,1,1,1,,,,raw,,,,Alignment pad byte
 workbench-icon,file_body,DefaultToolPtr,4,1,1,,,,uint32,,,,Non-zero if DefaultTool string follows
@@ -255,14 +255,14 @@ workbench-icon,file_body,CurrentY,4,1,1,,,,int32,,,,Saved Y icon position on Wor
 workbench-icon,file_body,DrawerDataPtr,4,1,1,,,,uint32,,,,Non-zero if DrawerData window state follows
 workbench-icon,file_body,ToolWindowPtr,4,1,1,,,,uint32,,,,Non-zero if ToolWindow string follows
 workbench-icon,file_body,StackSize,4,1,1,,,,uint32,,,,Default stack size in bytes for Tool execution
-workbench-icon,file_body,DrawerData,56,1,1,expr:DrawerDataPtr,,wb_drawer_data,struct,,,Drawer window dimensions and scroll state (when DrawerDataPtr != 0)
-workbench-icon,file_body,FirstImage,20,1,1,expr:root$Gadget$GadgetRenderPtr,,amiga_image,struct,,,Normal state Intuition Image header
-workbench-icon,file_body,FirstImageData,expr:((root$FirstImage$Width + 15) / 16) * 2 * root$FirstImage$Height * root$FirstImage$Depth,1,1,expr:root$Gadget$GadgetRenderPtr,,,ilbm_body,field:FirstImage,,Normal state planar bitmap data
-workbench-icon,file_body,SecondImage,20,1,1,expr:root$Gadget$SelectRenderPtr,,amiga_image,struct,,,Selected state Intuition Image header
-workbench-icon,file_body,SecondImageData,expr:((root$SecondImage$Width + 15) / 16) * 2 * root$SecondImage$Height * root$SecondImage$Depth,1,1,expr:root$Gadget$SelectRenderPtr,,,ilbm_body,field:SecondImage,,Selected state planar bitmap data
-workbench-icon,file_body,DefaultTool,,1,1,expr:DefaultToolPtr,,wb_long_string,struct,,,Default tool path string (when DefaultToolPtr != 0)
-workbench-icon,file_body,ToolTypes,,1,1,expr:ToolTypesPtr,,wb_tooltypes,struct,,,ToolTypes array (when ToolTypesPtr != 0)
-workbench-icon,file_body,ToolWindow,,1,1,expr:ToolWindowPtr,,wb_long_string,struct,,,ToolWindow specification string (when ToolWindowPtr != 0)
+workbench-icon,file_body,DrawerData,56,1,1,expr:DrawerDataPtr,,wb_drawer_data,struct,,,Drawer window dimensions and scroll state (when DrawerDataPtr != 0),
+workbench-icon,file_body,FirstImage,20,1,1,expr:root$Gadget$GadgetRenderPtr,,amiga_image,struct,,,Normal state Intuition Image header,
+workbench-icon,file_body,FirstImageData,expr:((root$FirstImage$Width + 15) / 16) * 2 * root$FirstImage$Height * root$FirstImage$Depth,1,1,expr:root$Gadget$GadgetRenderPtr,,,ilbm_body,field:FirstImage,,Normal state planar bitmap data,
+workbench-icon,file_body,SecondImage,20,1,1,expr:root$Gadget$SelectRenderPtr,,amiga_image,struct,,,Selected state Intuition Image header,
+workbench-icon,file_body,SecondImageData,expr:((root$SecondImage$Width + 15) / 16) * 2 * root$SecondImage$Height * root$SecondImage$Depth,1,1,expr:root$Gadget$SelectRenderPtr,,,ilbm_body,field:SecondImage,,Selected state planar bitmap data,
+workbench-icon,file_body,DefaultTool,,1,1,expr:DefaultToolPtr,,wb_long_string,struct,,,Default tool path string (when DefaultToolPtr != 0),
+workbench-icon,file_body,ToolTypes,,1,1,expr:ToolTypesPtr,,wb_tooltypes,struct,,,ToolTypes array (when ToolTypesPtr != 0),
+workbench-icon,file_body,ToolWindow,,1,1,expr:ToolWindowPtr,,wb_long_string,struct,,,ToolWindow specification string (when ToolWindowPtr != 0),
 workbench-icon,file_body,DrawerData2,6,1,1,expr:DrawerDataPtr * (root$Gadget$UserData - (root$Gadget$UserData / 256) * 256),,,wb_drawer_data2,struct,,,OS 2.0+ DrawerData extension (Flags + ViewModes when revision >= 1)
 workbench-icon,wb_gadget,NextGadget,4,1,1,,,,uint32,,,,Runtime pointer (0 on disk)
 workbench-icon,wb_gadget,LeftEdge,2,1,1,,,,int16,,,,Gadget left edge
@@ -287,4 +287,4 @@ workbench-icon,wb_drawer_data2,ViewModes,2,1,1,,,,uint16,,,,"OS 2.0+ drawer view
 workbench-icon,wb_long_string,Length,4,1,1,,,,uint32,,,,Byte length of string including trailing null
 workbench-icon,wb_long_string,Text,expr:Length,1,1,,,,string_null,,,,Null-terminated ASCII string
 workbench-icon,wb_tooltypes,TableSize,4,1,1,,,,uint32,,,,Byte size of pointer table ((num_entries + 1) * 4)
-workbench-icon,wb_tooltypes,Entries,,expr:(TableSize / 4) - 1,1,,,wb_long_string,struct_list,,,Individual ToolType strings
+workbench-icon,wb_tooltypes,Entries,,expr:(TableSize / 4) - 1,1,,,wb_long_string,struct_list,,,Individual ToolType strings,
