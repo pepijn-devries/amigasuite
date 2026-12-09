@@ -99,7 +99,11 @@ private:
                   const std::string& parent_path,
                   size_t inherited_size) {
     for (const auto& rule : rules_) {
-      if (rule.file_type != file_type || rule.chunk_type != chunk_type) continue;
+      bool matches_type = (rule.file_type == file_type) ||
+        (rule.file_type == "common" && chunk_type != "file_body");
+      if (!matches_type || rule.chunk_type != chunk_type) continue;
+      
+      // 1. Evaluate optional condition (skip field/struct if 0)
       // 1. Evaluate optional condition (skip field/struct if 0)
       if (!rule.condition.empty()) {
         auto cond_vals = eval_expr(rule.condition, parent_id, inherited_size);
@@ -228,7 +232,9 @@ private:
   
   bool has_chunk_type(const std::string& file_type, const std::string& chunk_type) const {
     for (const auto& r : rules_) {
-      if (r.file_type == file_type && r.chunk_type == chunk_type) return true;
+      bool matches_type = (r.file_type == file_type) ||
+        (r.file_type == "common" && chunk_type != "file_body");
+      if (matches_type && r.chunk_type == chunk_type) return true;
     }
     return false;
   }
@@ -328,8 +334,13 @@ private:
                                            size_t inherited_size,
                                            int parent_id) const {
     if (rule.byte_length == "expr:inherit") {
-      size_t n = resolve_count(rule.repeat_count, parent_id);
+      size_t n = resolve_count(rule.repeat_count, parent_id, inherited_size);
       return std::vector<size_t>(n, inherited_size);
+    }
+    if (rule.byte_length == "expr:endoffile") {
+      size_t n = resolve_count(rule.repeat_count, parent_id, inherited_size);
+      size_t rem = (view_.size - cursor_) / (n > 0 ? n : 1);
+      return std::vector<size_t>(n, rem);
     }
     if (rule.byte_length.rfind("expr:", 0) == 0) {
       auto vals = eval_expr(rule.byte_length, parent_id);
@@ -338,15 +349,15 @@ private:
       for (int64_t v : vals) sizes.push_back(static_cast<size_t>(v));
       return sizes;
     }
-    size_t n = resolve_count(rule.repeat_count, parent_id);
+    size_t n = resolve_count(rule.repeat_count, parent_id, inherited_size);
     size_t fixed_len = rule.byte_length.empty() ? 0 : static_cast<size_t>(std::stoul(rule.byte_length));
     return std::vector<size_t>(n, fixed_len);
   }
   size_t resolve_count(const std::string& expr, int parent_id, size_t inherited_size = 0) const {
     if (expr.empty()) return 1;
     auto vals = eval_expr(expr, parent_id, inherited_size);
-    if (vals.size() != 1) {
-      throw std::invalid_argument("repeat_count must evaluate to a scalar: " + expr);
+    if (vals.size() != 1 || vals[0] < 0) {
+      throw std::invalid_argument("repeat_count must evaluate to a non-negative scalar: " + expr);
     }
     return static_cast<size_t>(vals[0]);
   }

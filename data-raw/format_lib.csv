@@ -1,13 +1,31 @@
 file_type,chunk_type,field_name,byte_length,repeat_count,pad_align,condition,seek_offset,struct_type,var_interpreter,interpret_dependencies,size_field,chunk_description,chunk_comments
 unknown,file_body,unknown,expr:endoffile,1,1,,,,raw,,,,
 guess,file_body,guess,expr:endoffile,1,1,,,,guess,,,,
+common,amiga_timeval,Seconds,4,1,1,,,,uint32,,,,Elapsed seconds (struct timeval.tv_secs)
+common,amiga_timeval,Microseconds,4,1,1,,,,uint32,,,,Elapsed microseconds (struct timeval.tv_micro)
+common,amiga_sprite_row,Plane0,2,1,1,,,,uint16,,,,Bitplane 0 word (16 pixels)
+common,amiga_sprite_row,Plane1,2,1,1,,,,uint16,,,,Bitplane 1 word (16 pixels)
+common,amiga_hw_sprite,PosCtl,4,1,1,,,,raw,,,,Sprite position and control words (VStart/HStart/VStop)
+common,amiga_hw_sprite,Rows,,expr:(inherit - 8) / 4,1,,,amiga_sprite_row,struct_list,,,Interleaved 16-bit bitplane word pairs
+common,amiga_hw_sprite,EndMarker,4,1,1,,,,uint32,,,,Zero terminator words (0x00000000)
+common,amiga_image,LeftEdge,2,1,1,,,,int16,,,,Horizontal offset relative to gadget/window
+common,amiga_image,TopEdge,2,1,1,,,,int16,,,,Vertical offset relative to gadget/window
+common,amiga_image,Width,2,1,1,,,,int16,,,,Image width in pixels
+common,amiga_image,Height,2,1,1,,,,int16,,,,Image height in pixels
+common,amiga_image,Depth,2,1,1,,,,int16,,,,Number of bitplanes
+common,amiga_image,ImageDataPtr,4,1,1,,,,uint32,,,,Runtime pointer to planar bitmap data (non-zero if present in file)
+common,amiga_image,PlanePick,1,1,1,,,,uint8,,,,Bitplanes affected by ImageData
+common,amiga_image,PlaneOnOff,1,1,1,,,,uint8,,,,Default bitplane state when PlanePick bit is 0
+common,amiga_image,NextImagePtr,4,1,1,,,,uint32,,,,Runtime pointer to next chained Image struct
+common,amiga_bstr,Length,1,1,1,,,,uint8,,,,BCPL string length in bytes
+common,amiga_bstr,Text,expr:Length,1,1,,,,string_ascii,,,,BCPL string characters (not null-terminated)
 system-configuration,file_body,FontHeight,1,1,1,,,,int8,,,,
 system-configuration,file_body,PrinterPort,1,1,1,,,,uint8,table:PrinterPort|mode:singular,,,
 system-configuration,file_body,BaudRate,2,1,1,,,,uint16,table:BaudRate|mode:singular,,,
-system-configuration,file_body,KeyRptSpeed,8,1,1,,,,amiga_timeval,,,,
-system-configuration,file_body,KeyRptDelay,8,1,1,,,,amiga_timeval,,,,
-system-configuration,file_body,DoubleClick,8,1,1,,,,amiga_timeval,,,,
-system-configuration,file_body,PointerMatrix,72,1,1,,,,sprite,field:SpriteColors,,,Needs SpriteColors for proper depiction
+system-configuration,file_body,KeyRptSpeed,8,1,1,,,amiga_timeval,struct,,,Keyboard repeat speed (Seconds + Microseconds)
+system-configuration,file_body,KeyRptDelay,8,1,1,,,amiga_timeval,struct,,,Keyboard initial repeat delay (Seconds + Microseconds)
+system-configuration,file_body,DoubleClick,8,1,1,,,amiga_timeval,struct,,,Mouse double-click threshold (Seconds + Microseconds)
+system-configuration,file_body,PointerMatrix,72,1,1,,,amiga_hw_sprite,struct,,,16x16x2-bitplane hardware mouse pointer sprite (PosCtl + 16 rows + EndMarker)
 system-configuration,file_body,XOffset,1,1,1,,,,int8,,,,
 system-configuration,file_body,YOffset,1,1,1,,,,int8,,,,
 system-configuration,file_body,SpriteColors,6,1,1,,,,palette0,,,,
@@ -75,7 +93,7 @@ iff,iff_chunk,ChunkID,4,1,1,,,,string_ascii,,,,4-char chunk identifier
 iff,iff_chunk,ChunkSize,4,1,1,,,,uint32,,,,Byte length of chunk payload (excludes pad)
 iff,iff_chunk,ChunkData,expr:ChunkSize,1,2,,,expr:dispatch_iff(ChunkID),struct,,expr:ChunkSize = new_bytes,Chunk payload dispatched by ChunkID,Padded to 2-byte boundary if ChunkSize is odd
 iff,iff_unknown_chunk,Data,expr:inherit,1,1,,,,raw,,,,Fallback for unrecognized IFF chunks
-iff,FORM,FormType,4,1,1,,,,string_ascii,,,,Nested IFF form subtype (e.g. ILBM inside ANIM/LIST)
+iff,FORM,FormType,4,1,1,,,,string_ascii,,,,"Nested IFF form subtype (e.g. ILBM inside ANIM/LIST)"
 iff,FORM,Chunks,"expr:inherit - 4","expr:until_bytes",1,,,iff_chunk,struct_list,,,Nested sequence of IFF chunks
 iff,LIST,FormType,4,1,1,,,,string_ascii,,,,Shared property subtype for LIST container
 iff,LIST,Chunks,"expr:inherit - 4","expr:until_bytes",1,,,iff_chunk,struct_list,,,Sequence of PROP and FORM chunks inside LIST
@@ -208,3 +226,11 @@ amiga-basic,file_body,Terminator,1,1,1,,,,uint8,,,,Zero byte (0x00) marking end 
 amiga-basic,file_body,SymbolTable,expr:endoffile,1,1,,,,raw,,,,Variable and label name table at end of file
 amiga-basic,amiga_basic_line,LineLength,1,1,1,,,,uint8,,,,Total byte length of this BASIC line record
 amiga-basic,amiga_basic_line,Tokens,expr:LineLength - 1,1,1,,,,amiga_basic_tokens,,field:SymbolTable,,Encoded AmigaBASIC keywords and operands
+amiga-basic-shape,file_body,ShapeType,2,1,1,,,,uint16,,,,0 = Bob (planar bitmap); 1 = Hardware Sprite
+amiga-basic-shape,file_body,Width,2,1,1,,,,uint16,,,,Shape width in pixels (16 for sprites)
+amiga-basic-shape,file_body,Height,2,1,1,,,,uint16,,,,Shape height in scanlines
+amiga-basic-shape,file_body,Depth,2,1,1,,,,uint16,,,,Number of bitplanes (2 for hardware sprites)
+amiga-basic-shape,file_body,Flags,2,1,1,,,,uint16,,,,Object editor flags
+amiga-basic-shape,file_body,Colors,16,1,1,,,,palette0,,,,8 RGB4 palette entries (16 bytes)
+amiga-basic-shape,file_body,SpriteData,expr:endoffile,1,1,expr:ShapeType,,amiga_hw_sprite,struct,,,Hardware sprite data when ShapeType == 1
+amiga-basic-shape,file_body,BobData,expr:endoffile,1,1,expr:1 - ShapeType,,raw,,,,Planar Bob image + mask data when ShapeType == 0

@@ -98,7 +98,8 @@ read_amiga_raw <- function(path, file_type) {
   file_size <- file.info(path)$size
   raw_data <- readBin(path, what = "raw", n = file_size)
   
-  rules <- .format_lib[.format_lib$file_type == file_type, , drop = FALSE]
+  rules <- .format_lib[
+    .format_lib$file_type %in% c(file_type, "common"), , drop = FALSE]
   if (nrow(rules) == 0L) {
     stop("Unknown file_type: '", file_type, "'.", call. = FALSE)
   }
