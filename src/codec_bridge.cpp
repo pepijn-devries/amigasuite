@@ -6,6 +6,90 @@ using namespace cpp11;
 
 namespace {
 
+SEXP get_list_element(SEXP list, const char* name) {
+  if (list == R_NilValue || TYPEOF(list) != VECSXP) return R_NilValue;
+  SEXP names = Rf_getAttrib(list, R_NamesSymbol);
+  if (names == R_NilValue) return R_NilValue;
+  R_xlen_t n = Rf_xlength(list);
+  for (R_xlen_t i = 0; i < n; ++i) {
+    if (std::strcmp(CHAR(STRING_ELT(names, i)), name) == 0) {
+      return VECTOR_ELT(list, i);
+    }
+  }
+  return R_NilValue;
+}
+
+amigasuite::BasicTokenTable unpack_token_table(SEXP lookup_codes,
+                                               SEXP lookup_words) {
+  if (lookup_codes == R_NilValue || lookup_words == R_NilValue) {
+    throw std::invalid_argument(
+        "lookup_codes and lookup_words are required for 'amiga_basic_tokens'");
+  }
+  if (!Rf_isNumeric(lookup_codes) || TYPEOF(lookup_words) != STRSXP) {
+    throw std::invalid_argument(
+        "lookup_codes must be numeric and lookup_words must be character");
+  }
+  R_xlen_t n_codes = Rf_xlength(lookup_codes);
+  R_xlen_t n_words = Rf_xlength(lookup_words);
+  if (n_codes != n_words) {
+    throw std::invalid_argument(
+        "lookup_codes and lookup_words must have the same length");
+  }
+  
+  cpp11::doubles num_codes = cpp11::as_doubles(lookup_codes);
+  std::vector<uint32_t> codes;
+  std::vector<std::string> words;
+  codes.reserve(static_cast<size_t>(n_codes));
+  words.reserve(static_cast<size_t>(n_words));
+  
+  for (R_xlen_t i = 0; i < n_codes; ++i) {
+    if (std::isnan(num_codes[i])) {
+      throw std::invalid_argument("lookup_codes cannot contain NA");
+    }
+    codes.push_back(static_cast<uint32_t>(std::llround(num_codes[i])));
+    words.emplace_back(CHAR(STRING_ELT(lookup_words, i)));
+  }
+  return amigasuite::BasicTokenTable::from_lookup(codes, words);
+}
+
+amigasuite::BasicTokenTable token_table_from_context(SEXP context) {
+  SEXP df = get_list_element(context, "lookup");
+  if (df == R_NilValue || TYPEOF(df) != VECSXP) {
+    throw std::invalid_argument("context$lookup data.frame is required");
+  }
+  SEXP codes_sexp = get_list_element(df, "lookup_value");
+  SEXP words_sexp = get_list_element(df, "result");
+  return unpack_token_table(codes_sexp, words_sexp);
+}
+
+std::vector<std::string> unpack_symbol_table(SEXP symbol_table) {
+  if (symbol_table == R_NilValue) {
+    return {};
+  }
+  if (TYPEOF(symbol_table) == RAWSXP) {
+    return amigasuite::parse_basic_symbols(
+      reinterpret_cast<const uint8_t*>(RAW(symbol_table)),
+      static_cast<size_t>(Rf_xlength(symbol_table)));
+  }
+  if (TYPEOF(symbol_table) == STRSXP) {
+    R_xlen_t n = Rf_xlength(symbol_table);
+    std::vector<std::string> symbols;
+    symbols.reserve(static_cast<size_t>(n));
+    for (R_xlen_t i = 0; i < n; ++i) {
+      symbols.emplace_back(CHAR(STRING_ELT(symbol_table, i)));
+    }
+    return symbols;
+  }
+  throw std::invalid_argument(
+      "symbol_table must be raw, character, or NULL");
+}
+
+std::vector<std::string> symbols_from_context(SEXP context) {
+  SEXP fields = get_list_element(context, "fields");
+  SEXP sym_sexp = get_list_element(fields, "SymbolTable");
+  return unpack_symbol_table(sym_sexp);
+}
+
 // Helper: attaches round-trip metadata attributes to any decoded R SEXP
 SEXP attach_amiga_attrs(SEXP obj, const std::string& amiga_type, size_t byte_len, bool is_variable) {
   Rf_setAttrib(obj, Rf_install("amiga_type"), Rf_mkString(amiga_type.c_str()));
@@ -51,7 +135,8 @@ SEXP cpp_decode_chunk(cpp11::raws raw_vec,
                       double offset,
                       double byte_length,
                       std::string var_interpreter,
-                      bool is_variable_length = false) {
+                      bool is_variable_length = false,
+                      SEXP context = R_NilValue) {
   amigasuite::ByteView view{
     reinterpret_cast<const uint8_t*>(RAW(raw_vec)),
     static_cast<size_t>(raw_vec.size())
@@ -119,6 +204,18 @@ SEXP cpp_decode_chunk(cpp11::raws raw_vec,
     writable::strings out(hex.begin(), hex.end());
     return attach_amiga_attrs(out, var_interpreter, len, is_variable_length);
   }
+  if (var_interpreter == "amiga_basic_tokens") {
+    if (off + len > view.size) {
+      throw std::out_of_range("Raw slice exceeds file size");
+    }
+    auto table = token_table_from_context(context);
+    auto symbols = symbols_from_context(context);
+    std::string line = amigasuite::decode_amiga_basic_tokens(
+      view.data + off, len, table, symbols);
+    writable::strings out(1);
+    out[0] = line;
+    return attach_amiga_attrs(out, var_interpreter, len, is_variable_length);
+  }
   
   // Fallback ("raw", "guess", or custom unimplemented types): return untouched raw slice
   if (off + len > view.size) throw std::out_of_range("Raw slice exceeds file size");
@@ -130,7 +227,9 @@ SEXP cpp_decode_chunk(cpp11::raws raw_vec,
 [[cpp11::register]]
 cpp11::raws cpp_encode_chunk(SEXP val,
                              std::string amiga_type = "",
-                             double byte_length = NA_REAL) {
+                             double byte_length = NA_REAL,
+                             SEXP context = R_NilValue) {
+  
   // Auto-read attributes from `val` when explicit arguments aren't supplied
   if (amiga_type.empty()) {
     SEXP attr_type = Rf_getAttrib(val, Rf_install("amiga_type"));
@@ -157,6 +256,18 @@ cpp11::raws cpp_encode_chunk(SEXP val,
     writable::raws out(n);
     if (n > 0) std::memcpy(RAW(out), RAW(val), n);
     return out;
+  }
+  
+  if (amiga_type == "amiga_basic_tokens") {
+    if (TYPEOF(val) != STRSXP || Rf_length(val) != 1) {
+      throw std::invalid_argument(
+          "Expected scalar character string for 'amiga_basic_tokens'");
+    }
+    auto table = token_table_from_context(context);
+    auto symbols = symbols_from_context(context);
+    std::string line = CHAR(STRING_ELT(val, 0));
+    return to_cpp11_raws(
+      amigasuite::encode_amiga_basic_tokens(line, table, symbols));
   }
   
   if (amiga_type == "string_ascii" || amiga_type == "string_null" || amiga_type == "string_nullpadded") {

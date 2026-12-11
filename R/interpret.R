@@ -112,26 +112,77 @@ interpret_node <- function(x, cmap, file_type, node_row, simplify = TRUE, lookup
   ]
   is_var <- nrow(rule) == 1L && startsWith(rule$byte_length[1L], "expr:")
   
+  deps <- if (nrow(rule) == 1L && nzchar(rule$interpret_dependencies[1L])) {
+    parse_dependencies(rule$interpret_dependencies[1L])
+  } else {
+    character(0)
+  }
+  stage <- if ("stage" %in% names(deps)) deps[["stage"]] else "post"
+  
+  ctx <- if (identical(stage, "pre")) {
+    build_decode_context(x, cmap, node_row, rule, deps)
+  } else {
+    NULL
+  }
+  
   val <- cpp_decode_chunk(
     raw_vec            = as.raw(x),
     offset             = node_row$offset,
     byte_length        = node_row$byte_length,
     var_interpreter    = interp_type,
-    is_variable_length = is_var
+    is_variable_length = is_var,
+    context            = ctx
   )
   
-  # Apply lookup table if configured in interpret_dependencies
-  if (lookup && nrow(rule) == 1L && nzchar(rule$interpret_dependencies[1L])) {
-    deps <- parse_dependencies(rule$interpret_dependencies[1L])
-    if ("table" %in% names(deps)) {
-      mode <- if ("mode" %in% names(deps)) deps[["mode"]] else "singular"
-      val <- apply_lookup(val, table_name = deps[["table"]], mode = mode)
-    }
+  # Apply lookup table after C++ decode when configured as stage=post
+  if (lookup && identical(stage, "post") && "table" %in% names(deps)) {
+    mode <- if ("mode" %in% names(deps)) deps[["mode"]] else "singular"
+    val <- apply_lookup(val, table_name = deps[["table"]], mode = mode)
   }
   
   attr(val, "node_id") <- node_row$node_id
   attr(val, "path")    <- node_row$path
   val
+}
+
+build_decode_context <- function(x, cmap, node_row, rule, deps) {
+  if (nrow(rule) != 1L) return(NULL)
+  ctx <- list()
+  
+  if ("table" %in% names(deps)) {
+    tbl_key <- deps[["table"]]
+    if (grepl(":", tbl_key, fixed = TRUE)) {
+      parts <- strsplit(tbl_key, ":", fixed = TRUE)[[1L]]
+      sub <- .lookup_lib[
+        .lookup_lib$chunk_type == parts[1L] &
+          .lookup_lib$field_name == parts[2L],
+        , drop = FALSE
+      ]
+    } else {
+      sub <- .lookup_lib[
+        .lookup_lib$field_name == tbl_key,
+        , drop = FALSE
+      ]
+    }
+    ctx$lookup <- sub
+  }
+  
+  wanted <- unname(deps[names(deps) == "field"])
+  if (length(wanted) > 0L) {
+    raw_bytes <- as.raw(x)
+    fields <- stats::setNames(vector("list", length(wanted)), wanted)
+    for (fname in wanted) {
+      f_row <- cmap[cmap$field_name == fname, , drop = FALSE]
+      if (nrow(f_row) == 1L && f_row$byte_length > 0L) {
+        s <- f_row$offset + 1L
+        e <- f_row$offset + f_row$byte_length
+        fields[[fname]] <- raw_bytes[s:e]
+      }
+    }
+    ctx$fields <- fields
+  }
+  
+  if (length(ctx) == 0L) NULL else ctx
 }
 
 is_uniform_record_list <- function(items) {
