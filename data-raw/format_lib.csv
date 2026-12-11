@@ -223,7 +223,7 @@ diskfont,file_body,HunkTail,expr:endoffile,1,1,,expr:32 + CodeLongwords * 4,,raw
 amiga-basic,file_body,Magic,2,1,1,,,,raw,,,,File header (0xF5 0x00 = tokenized; 0xF4 0xC2 = protected)
 amiga-basic,file_body,Lines,,expr:until_zero,1,,,amiga_basic_line,struct_list,,,Tokenized program lines ending at 0x00 terminator,
 amiga-basic,file_body,Terminator,1,1,2,,,,uint8,,,,Zero byte (0x00) marking end of tokenized code section,
-amiga-basic,file_body,SymbolTable,expr:endoffile,1,1,,,,raw,,,,Variable and label name table at end of file
+amiga-basic,file_body,SymbolTable,expr:endoffile,1,1,,,,string_pascal,,,,Variable and label name table at end of file,
 amiga-basic-protected,file_body,Magic,2,1,1,,,,raw,,,,Protected AmigaBASIC header (0xF4 0x42)
 amiga-basic-protected,file_body,ProtectedData,expr:endoffile,1,1,,,,amiga_basic_protected,,,,Encrypted tokenized program lines and symbol table
 amiga-basic,amiga_basic_line,LineLength,1,1,1,,,,uint8,,,,Total byte length of this BASIC line record

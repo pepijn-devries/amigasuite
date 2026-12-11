@@ -189,6 +189,14 @@ SEXP cpp_decode_chunk(cpp11::raws raw_vec,
     writable::strings out({s});
     return attach_amiga_attrs(out, var_interpreter, len, is_variable_length);
   }
+  if (var_interpreter == "string_pascal") {
+    auto syms = amigasuite::Codec::decode_string_pascal(view, off, len);
+    writable::strings out(syms.size());
+    for (size_t i = 0; i < syms.size(); ++i) {
+      out[i] = syms[i];
+    }
+    return attach_amiga_attrs(out, var_interpreter, len, is_variable_length);
+  }
   if (var_interpreter == "amiga_timeval") {
     double secs = amigasuite::Codec::decode_timeval(view, off, len);
     writable::doubles out({secs});
@@ -270,13 +278,23 @@ cpp11::raws cpp_encode_chunk(SEXP val,
       amigasuite::encode_amiga_basic_tokens(line, table, symbols));
   }
   
-  if (amiga_type == "string_ascii" || amiga_type == "string_null" || amiga_type == "string_nullpadded") {
+  if (amiga_type == "string_ascii" || amiga_type == "string_null" || amiga_type == "string_nullpadded" ||
+      amiga_type == "string_pascal") {
     if (TYPEOF(val) != STRSXP || Rf_length(val) != 1) {
       throw std::invalid_argument("Expected scalar character string for '" + amiga_type + "'");
     }
     std::string s = CHAR(STRING_ELT(val, 0));
     bool need_nul = (amiga_type == "string_null");
-    return to_cpp11_raws(amigasuite::Codec::encode_string(s, fixed_len, need_nul));
+    if (amiga_type == "string_pascal") {
+      int n = Rf_length(val);
+      std::vector<std::string> syms(n);
+      for (int i = 0; i < n; ++i) {
+        syms[i] = CHAR(STRING_ELT(val, i));
+      }
+      return to_cpp11_raws(amigasuite::Codec::encode_string_pascal(syms));
+    } else {
+      return to_cpp11_raws(amigasuite::Codec::encode_string(s, fixed_len, need_nul));
+    }
   }
   
   if (amiga_type == "amiga_timeval") {

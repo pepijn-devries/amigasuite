@@ -134,6 +134,38 @@ public:
     return raw;
   }
   
+  static std::vector<std::string> decode_string_pascal(ByteView view,
+                                                       size_t offset,
+                                                       size_t byte_length) {
+    if (offset + byte_length > view.size) {
+      throw std::out_of_range("Raw slice exceeds file size");
+    }
+    const uint8_t* p = view.data + offset;
+    std::vector<std::string> out;
+    size_t i = 0;
+    while (i < byte_length) {
+      const uint8_t n = p[i++];
+      if (n == 0 || i + n > byte_length) break;
+      out.emplace_back(reinterpret_cast<const char*>(p + i), n);
+      i += n;
+    }
+    return out;
+  }
+  
+  static std::vector<uint8_t> encode_string_pascal(
+      const std::vector<std::string>& strings) {
+    std::vector<uint8_t> out;
+    for (const auto& s : strings) {
+      if (s.size() > 255) {
+        throw std::invalid_argument(
+            "Pascal string exceeds 255-byte length prefix");
+      }
+      out.push_back(static_cast<uint8_t>(s.size()));
+      out.insert(out.end(), s.begin(), s.end());
+    }
+    return out;
+  }
+  
   static std::vector<uint8_t> encode_string(const std::string& s,
                                             size_t fixed_len,
                                             bool require_null_terminator) {
