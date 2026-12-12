@@ -69,3 +69,48 @@ apply_lookup <- function(val, table_name, mode = "singular", group1 = NULL, grou
   class(out) <- unique(c("amiga_lookup", "amiga_val", class(out)))
   out
 }
+
+reverse_lookup <- function(val, table_name, mode = "singular") {
+  # Allow callers to pass raw numeric/integer values directly without labels
+  if (is.numeric(val) || is.integer(val)) {
+    return(val)
+  }
+  if (!is.character(val)) {
+    stop("Expected character labels or numeric values for lookup field '", table_name, "'.", call. = FALSE)
+  }
+  
+  sub <- .lookup_lib[.lookup_lib$field_name == table_name, , drop = FALSE]
+  if (nrow(sub) == 0L) {
+    stop("Unknown lookup table: '", table_name, "'.", call. = FALSE)
+  }
+  
+  val_norm <- tolower(trimws(val))
+  res_norm <- tolower(trimws(as.character(sub$result)))
+  lut_norm <- tolower(trimws(as.character(sub$lookup_value)))
+  
+  # Match case-insensitively against result labels first, then against lookup_value strings
+  idx <- match(val_norm, res_norm)
+  unmatched <- is.na(idx)
+  if (any(unmatched)) {
+    idx[unmatched] <- match(val_norm[unmatched], lut_norm)
+  }
+  
+  if (anyNA(idx)) {
+    bad <- unique(val[is.na(idx)])
+    stop(
+      sprintf("Unknown label(s) for '%s': %s", table_name, paste(bad, collapse = ", ")),
+      call. = FALSE
+    )
+  }
+  
+  if (identical(mode, "flags")) {
+    masks <- ifelse(is.na(sub$bitmask), sub$lookup_value, sub$bitmask)
+    return(Reduce(bitwOr, as.integer(masks[idx]), init = 0L))
+  }
+  
+  out <- sub$lookup_value[idx]
+  if (identical(mode, "singular") && length(out) != 1L) {
+    stop(sprintf("Expected a single value for '%s', got %d.", table_name, length(out)), call. = FALSE)
+  }
+  out
+}
