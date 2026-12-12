@@ -16,15 +16,18 @@ propagate_ancestor_sizes <- function(buf, cmap, parent_id, delta) {
     size_sib <- siblings[siblings$field_name %in% c("LineLength", "ChunkSize"), , drop = FALSE]
     if (nrow(size_sib) == 1L) {
       old_val <- cpp_decode_chunk(
-        raw_vec         = buf,
-        offset          = size_sib$offset[1L],
-        byte_length     = size_sib$byte_length[1L],
-        var_interpreter = size_sib$var_interpreter[1L]
+        raw_vec            = buf,
+        offset             = size_sib$offset[1L],
+        byte_length        = size_sib$byte_length[1L],
+        var_interpreter    = size_sib$var_interpreter[1L],
+        is_variable_length = FALSE,
+        context            = NULL
       )
       new_raw <- cpp_encode_chunk(
         val         = as.numeric(old_val) + delta,
         amiga_type  = size_sib$var_interpreter[1L],
-        byte_length = size_sib$byte_length[1L]
+        byte_length = size_sib$byte_length[1L],
+        context     = NULL
       )
       buf <- splice_bytes(buf, size_sib$offset[1L], size_sib$byte_length[1L], new_raw)
     }

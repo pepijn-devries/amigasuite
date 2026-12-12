@@ -8,6 +8,15 @@
 \description{
 Provides a declarative binary file mapper and bidirectional C++ codec for classic Commodore Amiga file formats, including system configurations, ProTracker modules, and Interchange File Format (IFF) containers. Binary files are retained losslessly as raw byte vectors annotated with structural offset maps, allowing fields to be decoded on demand with proper big-endian handling and re-encoded for round-trip editing.
 }
+\seealso{
+Useful links:
+\itemize{
+  \item \url{https://pepijn-devries.github.io/amigasuite/}
+  \item \url{https://github.com/pepijn-devries/amigasuite/}
+  \item Report bugs at \url{https://pepijn-devries.github.io/amigasuite/issues}
+}
+
+}
 \author{
 \strong{Maintainer}: Pepijn de Vries \email{pepijn.devries@outlook.com} (\href{https://orcid.org/0000-0002-7961-6646}{ORCID})
 
