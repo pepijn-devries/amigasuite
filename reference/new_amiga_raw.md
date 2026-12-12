@@ -1,0 +1,33 @@
+# Low-level constructor for amiga_raw objects
+
+Low-level constructor for amiga_raw objects
+
+## Usage
+
+``` r
+new_amiga_raw(x, chunk_map, file_type, source_path = NA_character_)
+```
+
+## Arguments
+
+- x:
+
+  A `raw` vector containing the untouched file bytes.
+
+- chunk_map:
+
+  A `data.frame` of byte offsets and lengths produced by
+  `cpp_map_file()`.
+
+- file_type:
+
+  Character scalar identifying the format (e.g. `"iff"`,
+  `"tracker-module"`).
+
+- source_path:
+
+  Optional character scalar recording the origin file path.
+
+## Value
+
+An S3 object of class `c("amiga_<type>", "amiga_raw")`.
