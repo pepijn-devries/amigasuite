@@ -233,10 +233,10 @@ SEXP cpp_decode_chunk(cpp11::raws raw_vec,
 }
 
 [[cpp11::register]]
-cpp11::raws cpp_encode_chunk(SEXP val,
-                             std::string amiga_type = "",
-                             double byte_length = NA_REAL,
-                             SEXP context = R_NilValue) {
+SEXP cpp_encode_chunk(SEXP val,
+                      std::string amiga_type = "",
+                      double byte_length = NA_REAL,
+                      SEXP context = R_NilValue) {
   
   // Auto-read attributes from `val` when explicit arguments aren't supplied
   if (amiga_type.empty()) {
@@ -267,15 +267,13 @@ cpp11::raws cpp_encode_chunk(SEXP val,
   }
   
   if (amiga_type == "amiga_basic_tokens") {
-    if (TYPEOF(val) != STRSXP || Rf_length(val) != 1) {
-      throw std::invalid_argument(
-          "Expected scalar character string for 'amiga_basic_tokens'");
-    }
-    auto table = token_table_from_context(context);
-    auto symbols = symbols_from_context(context);
-    std::string line = CHAR(STRING_ELT(val, 0));
-    return to_cpp11_raws(
-      amigasuite::encode_amiga_basic_tokens(line, table, symbols));
+    auto tbl = token_table_from_context(context);
+    auto syms = symbols_from_context(context);
+    R_xlen_t count = Rf_length(val);
+    cpp11::writable::list encoded(count);
+    for (R_xlen_t k = 0; k < count; ++k)
+      encoded[k] = to_cpp11_raws(amigasuite::encode_amiga_basic_tokens(CHAR(STRING_ELT(val, k)), tbl, syms));
+    return cpp11::writable::list({"value"_nm = encoded, "SymbolTable"_nm = to_cpp11_raws(amigasuite::encode_basic_symbols(syms))});
   }
   
   if (amiga_type == "string_ascii" || amiga_type == "string_null" || amiga_type == "string_nullpadded" ||

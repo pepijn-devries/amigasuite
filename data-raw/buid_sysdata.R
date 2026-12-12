@@ -16,7 +16,8 @@ format_col_classes <- c(
   interpret_dependencies = "character",
   size_field             = "character",
   chunk_description      = "character",
-  chunk_comments         = "character"
+  chunk_comments         = "character",
+  mutability             = "character"
 )
 
 .format_lib <- read.csv(

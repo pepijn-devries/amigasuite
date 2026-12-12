@@ -13,7 +13,7 @@ extern "C" SEXP _amigasuite_cpp_decode_chunk(SEXP raw_vec, SEXP offset, SEXP byt
   END_CPP11
 }
 // codec_bridge.cpp
-cpp11::raws cpp_encode_chunk(SEXP val, std::string amiga_type, double byte_length, SEXP context);
+SEXP cpp_encode_chunk(SEXP val, std::string amiga_type, double byte_length, SEXP context);
 extern "C" SEXP _amigasuite_cpp_encode_chunk(SEXP val, SEXP amiga_type, SEXP byte_length, SEXP context) {
   BEGIN_CPP11
     return cpp11::as_sexp(cpp_encode_chunk(cpp11::as_cpp<cpp11::decay_t<SEXP>>(val), cpp11::as_cpp<cpp11::decay_t<std::string>>(amiga_type), cpp11::as_cpp<cpp11::decay_t<double>>(byte_length), cpp11::as_cpp<cpp11::decay_t<SEXP>>(context)));

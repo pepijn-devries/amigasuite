@@ -97,21 +97,7 @@ read_amiga_raw <- function(path, file_type) {
   }
   file_size <- file.info(path)$size
   raw_data <- readBin(path, what = "raw", n = file_size)
-  
-  rules <- .format_lib[
-    .format_lib$file_type %in% c(file_type, "common"), , drop = FALSE]
-  if (nrow(rules) == 0L) {
-    stop("Unknown file_type: '", file_type, "'.", call. = FALSE)
-  }
-  
-  cmap <- cpp_map_file(raw_data, file_type, rules)
-  obj <- new_amiga_raw(
-    x           = raw_data,
-    chunk_map   = cmap,
-    file_type   = file_type,
-    source_path = normalizePath(path, mustWork = FALSE)
-  )
-  validate_amiga_raw(obj)
+  map_raw_data(raw_data, file_type, normalizePath(path, mustWork = FALSE))
 }
 
 #' Write an amiga_raw object back to disk losslessly
@@ -134,4 +120,21 @@ write_amiga_raw <- function(x, path) {
 chunk_map <- function(x) {
   validate_amiga_raw(x)
   attr(x, "chunk_map", exact = TRUE)
+}
+
+map_raw_data <- function(raw_data, file_type, path, ...) {
+  rules <- .format_lib[
+    .format_lib$file_type %in% c(file_type, "common"), , drop = FALSE]
+  if (nrow(rules) == 0L) {
+    stop("Unknown file_type: '", file_type, "'.", call. = FALSE)
+  }
+  
+  cmap <- cpp_map_file(raw_data, file_type, rules)
+  obj <- new_amiga_raw(
+    x           = raw_data,
+    chunk_map   = cmap,
+    file_type   = file_type,
+    source_path = path
+  )
+  validate_amiga_raw(obj)
 }
