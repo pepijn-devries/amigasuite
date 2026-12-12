@@ -9,3 +9,6 @@
 ^\.github$
 ^tests/testthat/fixtures$
 ^codecov\.yml$
+^_pkgdown\.yml$
+^docs$
+^pkgdown$
