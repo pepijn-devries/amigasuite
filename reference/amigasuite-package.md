@@ -8,6 +8,16 @@ annotated with structural offset maps, allowing fields to be decoded on
 demand with proper big-endian handling and re-encoded for round-trip
 editing.
 
+## See also
+
+Useful links:
+
+- <https://pepijn-devries.github.io/amigasuite/>
+
+- <https://github.com/pepijn-devries/amigasuite/>
+
+- Report bugs at <https://pepijn-devries.github.io/amigasuite/issues>
+
 ## Author
 
 **Maintainer**: Pepijn de Vries <pepijn.devries@outlook.com>
