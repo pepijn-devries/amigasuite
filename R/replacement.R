@@ -97,7 +97,11 @@ update_amiga_node <- function(x, target_rows, value) {
   # 5. Unpack side-effects (e.g., list(value = list(raw...), SymbolTable = raw))
   side_effects <- list()
   if (is.list(encoded) && !is.raw(encoded)) {
-    side_effects <- encoded[setdiff(names(encoded), "value")]
+    if ("value_node_ids" %in% names(encoded)) {
+      v_ids <- encoded[["value_node_ids"]]
+      target_rows <- cmap[match(v_ids, cmap$node_id), , drop = FALSE]
+    }
+    side_effects <- encoded[setdiff(names(encoded), c("value", "value_node_ids"))]
     byte_chunks <- encoded[["value"]]
   } else {
     byte_chunks <- list(encoded)

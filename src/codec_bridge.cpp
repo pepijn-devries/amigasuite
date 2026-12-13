@@ -267,12 +267,13 @@ SEXP cpp_encode_chunk(SEXP val,
   }
   
   if (amiga_type == "amiga_basic_tokens") {
+    
     if (TYPEOF(val) != STRSXP) {
       throw std::invalid_argument("Expected character vector for 'amiga_basic_tokens'");
     }
     auto tbl = token_table_from_context(context);
     auto syms = symbols_from_context(context);
-    
+
     // 1. Load all existing raw token lines from context$fields$Tokens (if provided)
     SEXP fields = get_list_element(context, "fields");
     SEXP all_tok_sexp = get_list_element(fields, "Tokens");
@@ -316,21 +317,60 @@ SEXP cpp_encode_chunk(SEXP val,
     }
     
     // 3. Compact `syms` across all program lines and remap indices in place
-    amigasuite::compact_basic_symbols(all_lines, syms, tbl);
-    
-    // 4. Return all lines if symbol compaction shifted indices on other lines,
-    //    or just the modified lines if symbol indices didn't shift
-    cpp11::writable::list encoded(modified_positions.size());
-    for (size_t k = 0; k < modified_positions.size(); ++k) {
-      encoded[k] = to_cpp11_raws(all_lines[modified_positions[k]]);
+    bool symbols_compacted = amigasuite::compact_basic_symbols(all_lines, syms, tbl);
+
+    // 4. Pack modified token slices and serialized SymbolTable safely
+    bool return_all = symbols_compacted && !all_lines.empty();
+    size_t out_count = return_all ? all_lines.size() : modified_positions.size();
+    cpp11::writable::list encoded(out_count);
+    for (size_t k = 0; k < out_count; ++k) {
+      const auto& line_bytes = return_all ? all_lines[k] : all_lines[modified_positions[k]];
+      SEXP line_sexp = PROTECT(Rf_allocVector(RAWSXP, static_cast<R_xlen_t>(line_bytes.size())));
+      if (!line_bytes.empty()) {
+        std::memcpy(RAW(line_sexp), line_bytes.data(), line_bytes.size());
+      }
+      encoded[k] = line_sexp;
+      UNPROTECT(1);
     }
     
-    return cpp11::writable::list({
-      "value"_nm = encoded,
-        "SymbolTable"_nm = to_cpp11_raws(amigasuite::encode_basic_symbols(syms))
-    });
-  }
-  
+    // --- REPLACE auto sym_bytes / SEXP sym_sexp WITH THIS ---
+    size_t total_sym_bytes = 0;
+    for (const auto& s : syms) {
+      total_sym_bytes += 1 + (s.size() > 255 ? 255 : s.size());
+    }
+    SEXP sym_sexp = PROTECT(Rf_allocVector(RAWSXP, static_cast<R_xlen_t>(total_sym_bytes)));
+    uint8_t* dst = reinterpret_cast<uint8_t*>(RAW(sym_sexp));
+    size_t pos = 0;
+    for (const auto& s : syms) {
+      uint8_t n = static_cast<uint8_t>(s.size() > 255 ? 255 : s.size());
+      dst[pos++] = n;
+      if (n > 0) {
+        std::memcpy(dst + pos, s.data(), n);
+        pos += n;
+      }
+    }
+    // -------------------------------------------------------
+    
+    SEXP all_ids_sexp = (all_tok_sexp != R_NilValue)
+      ? Rf_getAttrib(all_tok_sexp, Rf_install("node_ids"))
+        : R_NilValue;
+    bool has_all_ids = return_all && all_ids_sexp != R_NilValue && TYPEOF(all_ids_sexp) == INTSXP;
+    
+    int n_out = has_all_ids ? 3 : 2;
+    SEXP res = PROTECT(Rf_allocVector(VECSXP, n_out));
+    SET_VECTOR_ELT(res, 0, encoded);
+    SET_VECTOR_ELT(res, 1, sym_sexp);
+    if (has_all_ids) SET_VECTOR_ELT(res, 2, all_ids_sexp);
+    
+    SEXP nms = PROTECT(Rf_allocVector(STRSXP, n_out));
+    SET_STRING_ELT(nms, 0, Rf_mkChar("value"));
+    SET_STRING_ELT(nms, 1, Rf_mkChar("SymbolTable"));
+    if (has_all_ids) SET_STRING_ELT(nms, 2, Rf_mkChar("value_node_ids"));
+    Rf_setAttrib(res, R_NamesSymbol, nms);
+    
+    UNPROTECT(3);
+    return res;
+  }  
   if (amiga_type == "amiga_timeval") {
     if (!Rf_isNumeric(val) || Rf_length(val) != 1) {
       throw std::invalid_argument("Expected scalar numeric seconds for 'amiga_timeval'");

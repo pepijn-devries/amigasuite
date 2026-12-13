@@ -2,14 +2,18 @@ test_that("All test files are fully mapped", {
   skip_on_cran()
   test_files <-
     data.frame(
+      path = test_path(file.path("fixtures")),
       filename = c("system-configuration", "mod.intro", "demo.bas",
-                   "r_logo.shp", "ilbm8lores.iff", "AmigaFFH.font",
+                   "ball.shp", "r_logo.shp", "ilbm8lores.iff", "AmigaFFH.font",
                    file.path("AmigaFFH", "8"), "disk.info"),
       format = c("system-configuration", "tracker-module", "amiga-basic",
-                 "amiga-basic-shape", "iff", "font-contents",
-                 "diskfont", "workbench-icon")
+                 "amiga-basic-shape", "amiga-basic-shape", "iff",
+                 "font-contents", "diskfont", "workbench-icon")
     )
-  test_files$filename <- test_path(file.path("fixtures", test_files$filename))
+  test_files$path[grepl("\\.shp$|\\.bas", test_files$filename)] <-
+    system.file("example-files", package = "amigasuite")
+  test_files$filename <- file.path(test_files$path,
+                                   test_files$filename)
   skip_if(any(!file.exists(test_files$filename)), "Fixture missing")
   expect_true({
     result <- TRUE

@@ -224,10 +224,10 @@ amiga-basic,file_body,Magic,2,1,1,,,,raw,,,,File header (0xF5 0x00 = tokenized; 
 amiga-basic,file_body,Lines,,expr:until_zero,1,,,amiga_basic_line,struct_list,,,Tokenized program lines ending at 0x00 terminator,,editable
 amiga-basic,file_body,Terminator,1,1,2,,,,uint8,,,,Zero byte (0x00) marking end of tokenized code section,derived
 amiga-basic,file_body,SymbolTable,expr:endoffile,1,1,,,,string_pascal,,,,Variable and label name table at end of file,derived
+amiga-basic,amiga_basic_line,LineLength,1,1,1,,,,uint8,,,Total byte length of encoded BASIC line including this byte,,derived
+amiga-basic,amiga_basic_line,Tokens,expr:LineLength - 1,1,1,,,,amiga_basic_tokens,table:BasicCode|field:SymbolTable|field:Tokens|stage:pre,,Encoded AmigaBASIC keywords and operands,editable
 amiga-basic-protected,file_body,Magic,2,1,1,,,,raw,,,,Protected AmigaBASIC header (0xF4 0x42),immutable
 amiga-basic-protected,file_body,ProtectedData,expr:endoffile,1,1,,,,amiga_basic_protected,,,,Encrypted tokenized program lines and symbol table,editable
-amiga-basic,amiga_basic_line,LineLength,1,1,1,,,,uint8,,,,Total byte length of this BASIC line record,derived
-amiga-basic,amiga_basic_line,Tokens,expr:LineLength - 1,1,1,,,,amiga_basic_tokens,table:BasicCode|field:SymbolTable|stage:pre,,Encoded AmigaBASIC keywords and operands,,editable
 amiga-basic-shape,file_body,Reserved1,4,1,1,,,,uint32,,,,Reserved / initial X offset (0 in saved shape file),immutable
 amiga-basic-shape,file_body,Reserved2,4,1,1,,,,uint32,,,,Reserved / initial Y offset (0 in saved shape file),immutable
 amiga-basic-shape,file_body,Depth,4,1,1,,,,uint32,,,,Number of bitplanes,editable
@@ -236,7 +236,9 @@ amiga-basic-shape,file_body,Height,4,1,1,,,,uint32,,,,Shape height in scanlines,
 amiga-basic-shape,file_body,Flags,2,1,1,,,,uint16,table:AmigaBasicShapeFlags|mode:multiple,,,"VSprite/Bob flags (bit 0: 1=fVSprite, 0=Bob; 0x0008=Overlay; 0x0010=SaveBack)",editable
 amiga-basic-shape,file_body,PlanePick,2,1,1,,,,uint16,,,,Bitplane pick mask,editable
 amiga-basic-shape,file_body,PlaneOnOff,2,1,1,,,,uint16,,,,Bitplane on/off mask,editable
-amiga-basic-shape,file_body,SpriteData,expr:endoffile,1,1,expr:Flags - (Flags / 2) * 2,,amiga_hw_sprite,struct,,,Hardware sprite data when fVSprite bit (bit 0) is set,,editable
+amiga-basic-shape,file_body,SpriteData,expr:endoffile,1,1,expr:Flags - (Flags / 2) * 2,,amiga_basic_vsprite,struct,,,Hardware VSprite bitmap and palette when fVSprite bit (bit 0) is set,,editable
+amiga-basic-shape,amiga_basic_vsprite,Rows,,expr:Height,1,,,amiga_sprite_row,struct_list,,,Interleaved 16-bit bitplane word pairs (Height rows),,editable
+amiga-basic-shape,amiga_basic_vsprite,Palette,6,1,1,,,,palette0,,,3 Amiga RGB4 sprite colors (COLOR17-COLOR19),,editable
 amiga-basic-shape,file_body,BobData,expr:endoffile,1,1,expr:1 - (Flags - (Flags / 2) * 2),,,amiga_basic_bob,field:Width|field:Height|field:Depth,,Planar Blitter Object bitmap data when fVSprite bit is 0,,editable
 amiga-basic-bmap,file_body,Entries,,expr:until_zero,1,,,bmap_entry,struct_list,,,Library function vector entries ending at 0x00 terminator,,editable
 amiga-basic-bmap,file_body,Terminator,1,1,1,,,,uint8,,,,Zero byte (0x00) marking end of BMAP file,derived
