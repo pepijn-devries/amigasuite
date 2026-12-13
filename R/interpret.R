@@ -172,11 +172,20 @@ build_decode_context <- function(x, cmap, node_row, rule, deps) {
     raw_bytes <- as.raw(x)
     fields <- stats::setNames(vector("list", length(wanted)), wanted)
     for (fname in wanted) {
-      f_row <- cmap[cmap$field_name == fname, , drop = FALSE]
-      if (nrow(f_row) == 1L && f_row$byte_length > 0L) {
-        s <- f_row$offset + 1L
-        e <- f_row$offset + f_row$byte_length
+      f_rows <- cmap[cmap$field_name == fname & cmap$byte_length > 0L, , drop = FALSE]
+      f_rows <- f_rows[order(f_rows$offset), , drop = FALSE]
+      if (nrow(f_rows) == 1L) {
+        s <- f_rows$offset[1L] + 1L
+        e <- f_rows$offset[1L] + f_rows$byte_length[1L]
         fields[[fname]] <- raw_bytes[s:e]
+      } else if (nrow(f_rows) > 1L) {
+        slices <- lapply(seq_len(nrow(f_rows)), function(r) {
+          s <- f_rows$offset[r] + 1L
+          e <- f_rows$offset[r] + f_rows$byte_length[r]
+          raw_bytes[s:e]
+        })
+        attr(slices, "node_ids") <- f_rows$node_id
+        fields[[fname]] <- slices
       }
     }
     ctx$fields <- fields

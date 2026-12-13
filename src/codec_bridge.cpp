@@ -267,32 +267,68 @@ SEXP cpp_encode_chunk(SEXP val,
   }
   
   if (amiga_type == "amiga_basic_tokens") {
+    if (TYPEOF(val) != STRSXP) {
+      throw std::invalid_argument("Expected character vector for 'amiga_basic_tokens'");
+    }
     auto tbl = token_table_from_context(context);
     auto syms = symbols_from_context(context);
-    R_xlen_t count = Rf_length(val);
-    cpp11::writable::list encoded(count);
-    for (R_xlen_t k = 0; k < count; ++k)
-      encoded[k] = to_cpp11_raws(amigasuite::encode_amiga_basic_tokens(CHAR(STRING_ELT(val, k)), tbl, syms));
-    return cpp11::writable::list({"value"_nm = encoded, "SymbolTable"_nm = to_cpp11_raws(amigasuite::encode_basic_symbols(syms))});
-  }
-  
-  if (amiga_type == "string_ascii" || amiga_type == "string_null" || amiga_type == "string_nullpadded" ||
-      amiga_type == "string_pascal") {
-    if (TYPEOF(val) != STRSXP || Rf_length(val) != 1) {
-      throw std::invalid_argument("Expected scalar character string for '" + amiga_type + "'");
-    }
-    std::string s = CHAR(STRING_ELT(val, 0));
-    bool need_nul = (amiga_type == "string_null");
-    if (amiga_type == "string_pascal") {
-      int n = Rf_length(val);
-      std::vector<std::string> syms(n);
-      for (int i = 0; i < n; ++i) {
-        syms[i] = CHAR(STRING_ELT(val, i));
+    
+    // 1. Load all existing raw token lines from context$fields$Tokens (if provided)
+    SEXP fields = get_list_element(context, "fields");
+    SEXP all_tok_sexp = get_list_element(fields, "Tokens");
+    SEXP target_ids_sexp = get_list_element(context, "target_node_ids");
+    
+    std::vector<std::vector<uint8_t>> all_lines;
+    std::unordered_map<int, size_t> id_to_pos;
+    if (all_tok_sexp != R_NilValue && TYPEOF(all_tok_sexp) == VECSXP) {
+      R_xlen_t n_all = Rf_xlength(all_tok_sexp);
+      all_lines.resize(static_cast<size_t>(n_all));
+      SEXP all_ids_sexp = Rf_getAttrib(all_tok_sexp, Rf_install("node_ids"));
+      for (R_xlen_t i = 0; i < n_all; ++i) {
+        cpp11::raws r(VECTOR_ELT(all_tok_sexp, i));
+        all_lines[static_cast<size_t>(i)].assign(r.begin(), r.end());
+        if (all_ids_sexp != R_NilValue && TYPEOF(all_ids_sexp) == INTSXP) {
+          id_to_pos[INTEGER(all_ids_sexp)[i]] = static_cast<size_t>(i);
+        }
       }
-      return to_cpp11_raws(amigasuite::Codec::encode_string_pascal(syms));
-    } else {
-      return to_cpp11_raws(amigasuite::Codec::encode_string(s, fixed_len, need_nul));
     }
+    
+    // 2. Encode the modified line(s) and substitute them into `all_lines`
+    R_xlen_t count = Rf_length(val);
+    std::vector<size_t> modified_positions;
+    modified_positions.reserve(static_cast<size_t>(count));
+    
+    for (R_xlen_t k = 0; k < count; ++k) {
+      auto enc = amigasuite::encode_amiga_basic_tokens(
+        CHAR(STRING_ELT(val, k)), tbl, syms);
+      if (!all_lines.empty() && target_ids_sexp != R_NilValue &&
+          TYPEOF(target_ids_sexp) == INTSXP && k < Rf_length(target_ids_sexp)) {
+        int nid = INTEGER(target_ids_sexp)[k];
+        auto it = id_to_pos.find(nid);
+        if (it != id_to_pos.end()) {
+          all_lines[it->second] = std::move(enc);
+          modified_positions.push_back(it->second);
+          continue;
+        }
+      }
+      modified_positions.push_back(all_lines.size());
+      all_lines.push_back(std::move(enc));
+    }
+    
+    // 3. Compact `syms` across all program lines and remap indices in place
+    amigasuite::compact_basic_symbols(all_lines, syms, tbl);
+    
+    // 4. Return all lines if symbol compaction shifted indices on other lines,
+    //    or just the modified lines if symbol indices didn't shift
+    cpp11::writable::list encoded(modified_positions.size());
+    for (size_t k = 0; k < modified_positions.size(); ++k) {
+      encoded[k] = to_cpp11_raws(all_lines[modified_positions[k]]);
+    }
+    
+    return cpp11::writable::list({
+      "value"_nm = encoded,
+        "SymbolTable"_nm = to_cpp11_raws(amigasuite::encode_basic_symbols(syms))
+    });
   }
   
   if (amiga_type == "amiga_timeval") {

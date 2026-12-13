@@ -73,7 +73,10 @@ update_amiga_node <- function(x, target_rows, value) {
   } else {
     NULL
   }
-  
+  if (!is.null(ctx)) {
+    ctx$target_node_ids <- as.integer(target_rows$node_id)
+  }
+
   # Reverse-lookup in R for stage=post fields before encoding
   if (identical(stage, "post") && "table" %in% names(deps)) {
     mode <- if ("mode" %in% names(deps)) deps[["mode"]] else "singular"
