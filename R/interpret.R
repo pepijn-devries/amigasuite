@@ -184,13 +184,13 @@ build_decode_context <- function(x, cmap, node_row, rule, deps) {
           e <- f_rows$offset[r] + f_rows$byte_length[r]
           raw_bytes[s:e]
         })
-        attr(slices, "node_ids") <- f_rows$node_id
+        attr(slices, "node_ids") <- as.integer(f_rows$node_id)
         fields[[fname]] <- slices
       }
     }
     ctx$fields <- fields
   }
-  
+
   if (length(ctx) == 0L) NULL else ctx
 }
 

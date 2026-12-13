@@ -192,10 +192,13 @@ inline std::vector<std::string> parse_basic_symbols(const uint8_t* data,
 inline std::vector<uint8_t> encode_basic_symbols(
     const std::vector<std::string>& symbols) {
   std::vector<uint8_t> out;
-  for (const auto& s : symbols) {
-    const size_t n = std::min<size_t>(s.size(), 255);
-    out.push_back(static_cast<uint8_t>(n));
-    out.insert(out.end(), s.begin(), s.begin() + static_cast<std::ptrdiff_t>(n));
+  for (size_t k = 0; k < symbols.size(); ++k) {
+    const std::string& s = symbols[k];
+    const size_t n = s.size() > 255 ? 255 : s.size();
+    out.push_back(uint8_t(n));
+    for (size_t j = 0; j < n; ++j) {
+      out.push_back(uint8_t(s[j]));
+    }
   }
   return out;
 }
@@ -667,10 +670,10 @@ inline std::vector<uint8_t> encode_amiga_basic_tokens(
   return out;
 }
 // Scan encoded token lines, drop unused symbols from symbols, and remap 0x01/0x02/0x03 indices in place
-inline void compact_basic_symbols(std::vector<std::vector<uint8_t>>& encoded_lines,
+inline bool compact_basic_symbols(std::vector<std::vector<uint8_t>>& encoded_lines,
                                   std::vector<std::string>& symbols,
                                   const BasicTokenTable& table) {
-  if (symbols.empty()) return;
+  if (symbols.empty()) return false;
   std::vector<bool> used(symbols.size(), false);
   auto scan_line = [&](std::vector<uint8_t>& line, bool remap,
                        const std::vector<uint16_t>& old_to_new) {
@@ -738,19 +741,27 @@ inline void compact_basic_symbols(std::vector<std::vector<uint8_t>>& encoded_lin
   };
   std::vector<uint16_t> empty_map;
   for (auto& ln : encoded_lines) scan_line(ln, false, empty_map);
+  
+  bool any_removed = false;
+  for (size_t k = 0; k < symbols.size(); ++k) {
+    if (!used[k]) {
+      any_removed = true;
+      break;
+    }
+  }
+  if (!any_removed) return false;
+  
   std::vector<std::string> compacted;
   std::vector<uint16_t> old_to_new(symbols.size(), 0);
-  bool any_removed = false;
   for (size_t k = 0; k < symbols.size(); ++k) {
     if (used[k]) {
       old_to_new[k] = static_cast<uint16_t>(compacted.size());
       compacted.push_back(std::move(symbols[k]));
-    } else {
-      any_removed = true;
     }
   }
-  if (!any_removed) return;
+  
   for (auto& ln : encoded_lines) scan_line(ln, true, old_to_new);
   symbols = std::move(compacted);
+  return true;
 }
 }  // namespace amigasuite
