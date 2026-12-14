@@ -165,11 +165,6 @@ build_decode_context <- function(x, cmap, node_row, rule, deps) {
       ]
     }
     
-    extra_keys <- setdiff(names(deps), c("table", "field", "stage", "mode"))
-    for (k in extra_keys) {
-      ctx[[k]] <- deps[[k]]
-    }
-    
     ctx$lookup <- sub
   }
   
@@ -197,6 +192,11 @@ build_decode_context <- function(x, cmap, node_row, rule, deps) {
     ctx$fields <- fields
   }
 
+  extra_keys <- setdiff(names(deps), c("table", "field", "stage", "mode"))
+  for (k in extra_keys) {
+    ctx[[k]] <- deps[[k]]
+  }
+  
   if (length(ctx) == 0L) NULL else ctx
 }
 

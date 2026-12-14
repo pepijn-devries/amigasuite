@@ -69,6 +69,23 @@ AmigaImageHeader parse_image_header_from_context(SEXP context) {
   throw std::invalid_argument("Unsupported image header format in context$fields");
 }
 
+double pixel_aspect_from_context(SEXP context) {
+  SEXP pa = get_list_element(context, "pixel_aspect");
+  if (pa == R_NilValue) {
+    SEXP opts = get_list_element(context, "options");
+    if (opts != R_NilValue) pa = get_list_element(opts, "pixel_aspect");
+  }
+  if (pa != R_NilValue) {
+    if (Rf_isNumeric(pa) && Rf_length(pa) > 0) {
+      return Rf_asReal(pa);
+    }
+    if (TYPEOF(pa) == STRSXP && Rf_length(pa) > 0) {
+      return std::stod(std::string(CHAR(STRING_ELT(pa, 0))));
+    }
+  }
+  return 1.0;
+}
+
 std::string layout_from_context(SEXP context) {
   SEXP lay = get_list_element(context, "layout");
   if (lay == R_NilValue) {
@@ -291,7 +308,8 @@ SEXP cpp_decode_chunk(cpp11::raws raw_vec,
       throw std::out_of_range("Raw slice exceeds file size");
     }
     AmigaImageHeader hdr = parse_image_header_from_context(context);
-    std::string layout = layout_from_context(context);
+    std::string layout  = layout_from_context(context);
+    double pixel_aspect = pixel_aspect_from_context(context);
     
     writable::raws slice(len);
     if (len > 0) std::memcpy(RAW(slice), view.data + off, len);
@@ -305,6 +323,7 @@ SEXP cpp_decode_chunk(cpp11::raws raw_vec,
       mat,
       cpp11::named_arg("depth")        = hdr.depth,
       cpp11::named_arg("mode")         = "indexed",
+      cpp11::named_arg("pixel_aspect") = pixel_aspect,
       cpp11::named_arg("plane_pick")   = hdr.plane_pick,
       cpp11::named_arg("plane_on_off") = hdr.plane_on_off
     ));

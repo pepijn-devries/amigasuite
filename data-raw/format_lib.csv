@@ -259,9 +259,9 @@ workbench-icon,file_body,ToolWindowPtr,4,1,1,,,,uint32,,,,Non-zero if ToolWindow
 workbench-icon,file_body,StackSize,4,1,1,,,,uint32,,,,Default stack size in bytes for Tool execution,editable
 workbench-icon,file_body,DrawerData,56,1,1,expr:DrawerDataPtr,,wb_drawer_data,struct,,,Drawer window dimensions and scroll state (when DrawerDataPtr != 0),,editable
 workbench-icon,file_body,FirstImage,20,1,1,expr:root$Gadget$GadgetRenderPtr,,amiga_image,struct,,,Normal state Intuition Image header,,editable
-workbench-icon,file_body,FirstImageData,expr:((root$FirstImage$Width + 15) / 16) * 2 * root$FirstImage$Height * root$FirstImage$Depth,1,1,expr:root$Gadget$GadgetRenderPtr,,,amiga_bitmap,field:FirstImage|layout:sequential|compression:none|stage:pre,,Normal state planar bitmap data,,editable
+workbench-icon,file_body,FirstImageData,expr:((root$FirstImage$Width + 15) / 16) * 2 * root$FirstImage$Height * root$FirstImage$Depth,1,1,expr:root$Gadget$GadgetRenderPtr,,,amiga_bitmap,field:FirstImage|layout:sequential|compression:none|pixel_aspect:2|stage:pre,,Normal state planar bitmap data,,editable
 workbench-icon,file_body,SecondImage,20,1,1,expr:root$Gadget$SelectRenderPtr,,amiga_image,struct,,,Selected state Intuition Image header,,editable
-workbench-icon,file_body,SecondImageData,expr:((root$SecondImage$Width + 15) / 16) * 2 * root$SecondImage$Height * root$SecondImage$Depth,1,1,expr:root$Gadget$SelectRenderPtr,,,amiga_bitmap,field:SecondImage|layout:sequential|compression:none|stage:pre,,Selected state planar bitmap data,,editable
+workbench-icon,file_body,SecondImageData,expr:((root$SecondImage$Width + 15) / 16) * 2 * root$SecondImage$Height * root$SecondImage$Depth,1,1,expr:root$Gadget$SelectRenderPtr,,,amiga_bitmap,field:SecondImage|layout:sequential|compression:none|pixel_aspect:2|stage:pre,,Selected state planar bitmap data,,editable
 workbench-icon,file_body,DefaultTool,,1,1,expr:DefaultToolPtr,,wb_long_string,struct,,,Default tool path string (when DefaultToolPtr != 0),,editable
 workbench-icon,file_body,ToolTypes,,1,1,expr:ToolTypesPtr,,wb_tooltypes,struct,,,ToolTypes array (when ToolTypesPtr != 0),,editable
 workbench-icon,file_body,ToolWindow,,1,1,expr:ToolWindowPtr,,wb_long_string,struct,,,ToolWindow specification string (when ToolWindowPtr != 0),,editable
