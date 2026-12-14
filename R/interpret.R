@@ -164,6 +164,12 @@ build_decode_context <- function(x, cmap, node_row, rule, deps) {
         , drop = FALSE
       ]
     }
+    
+    extra_keys <- setdiff(names(deps), c("table", "field", "stage", "mode"))
+    for (k in extra_keys) {
+      ctx[[k]] <- deps[[k]]
+    }
+    
     ctx$lookup <- sub
   }
   

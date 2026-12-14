@@ -1,6 +1,7 @@
 #include <cpp11.hpp>
 #include <limits>
-#include "amigasuite/codec.hpp"
+#include <amigasuite/codec.hpp>
+#include <amigasuite/amiga_bitmap.hpp>
 
 using namespace cpp11;
 
@@ -17,6 +18,67 @@ SEXP get_list_element(SEXP list, const char* name) {
     }
   }
   return R_NilValue;
+}
+
+struct AmigaImageHeader {
+  int width;
+  int height;
+  int depth;
+  int plane_pick;
+  int plane_on_off;
+};
+
+AmigaImageHeader parse_image_header_from_context(SEXP context) {
+  SEXP fields = get_list_element(context, "fields");
+  if (fields == R_NilValue || TYPEOF(fields) != VECSXP || Rf_xlength(fields) == 0) {
+    throw std::invalid_argument("context$fields is required for 'amiga_bitmap'");
+  }
+  SEXP hdr = VECTOR_ELT(fields, 0);
+  
+  // Case 1: Raw 20-byte Intuition struct Image (from build_decode_context)
+  if (TYPEOF(hdr) == RAWSXP) {
+    if (Rf_xlength(hdr) < 16) {
+      throw std::invalid_argument("Raw amiga_image header must be at least 16 bytes");
+    }
+    const uint8_t* p = reinterpret_cast<const uint8_t*>(RAW(hdr));
+    auto read_i16 = [](const uint8_t* b) -> int {
+      return static_cast<int16_t>((static_cast<uint16_t>(b[0]) << 8) | b[1]);
+    };
+    return AmigaImageHeader{
+      read_i16(p + 4),               // Width
+      read_i16(p + 6),               // Height
+      read_i16(p + 8),               // Depth
+      static_cast<int>(p[14]),       // PlanePick
+      static_cast<int>(p[15])        // PlaneOnOff
+    };
+  }
+  
+  // Case 2: Already-decoded R list (e.g., FirstImage or ILBM BMHD)
+  if (TYPEOF(hdr) == VECSXP) {
+    SEXP pp_sexp  = get_list_element(hdr, "PlanePick");
+    SEXP poo_sexp = get_list_element(hdr, "PlaneOnOff");
+    return AmigaImageHeader{
+      Rf_asInteger(get_list_element(hdr, "Width")),
+      Rf_asInteger(get_list_element(hdr, "Height")),
+      Rf_asInteger(get_list_element(hdr, "Depth")),
+      (pp_sexp  != R_NilValue) ? Rf_asInteger(pp_sexp)  : 0,
+      (poo_sexp != R_NilValue) ? Rf_asInteger(poo_sexp) : 0
+    };
+  }
+  
+  throw std::invalid_argument("Unsupported image header format in context$fields");
+}
+
+std::string layout_from_context(SEXP context) {
+  SEXP lay = get_list_element(context, "layout");
+  if (lay == R_NilValue) {
+    SEXP opts = get_list_element(context, "options");
+    if (opts != R_NilValue) lay = get_list_element(opts, "layout");
+  }
+  if (lay != R_NilValue && TYPEOF(lay) == STRSXP && Rf_length(lay) > 0) {
+    return std::string(CHAR(STRING_ELT(lay, 0)));
+  }
+  return "sequential";
 }
 
 amigasuite::BasicTokenTable unpack_token_table(SEXP lookup_codes,
@@ -224,6 +286,32 @@ SEXP cpp_decode_chunk(cpp11::raws raw_vec,
     out[0] = line;
     return attach_amiga_attrs(out, var_interpreter, len, is_variable_length);
   }
+  if (var_interpreter == "amiga_bitmap") {
+    if (off + len > view.size) {
+      throw std::out_of_range("Raw slice exceeds file size");
+    }
+    AmigaImageHeader hdr = parse_image_header_from_context(context);
+    std::string layout = layout_from_context(context);
+    
+    writable::raws slice(len);
+    if (len > 0) std::memcpy(RAW(slice), view.data + off, len);
+    
+    SEXP mat = PROTECT(cpp11::as_sexp(amigasuite::decode_planar(
+      slice, hdr.width, hdr.height, hdr.depth, layout,
+      hdr.plane_pick, hdr.plane_on_off)));
+    
+    cpp11::function new_bitmap = cpp11::package("amigasuite")["new_amiga_bitmap"];
+    SEXP bmp = PROTECT(new_bitmap(
+      mat,
+      cpp11::named_arg("depth")        = hdr.depth,
+      cpp11::named_arg("mode")         = "indexed",
+      cpp11::named_arg("plane_pick")   = hdr.plane_pick,
+      cpp11::named_arg("plane_on_off") = hdr.plane_on_off
+    ));
+    SEXP res = attach_amiga_attrs(bmp, var_interpreter, len, is_variable_length);
+    UNPROTECT(2);
+    return res;
+  }
   
   // Fallback ("raw", "guess", or custom unimplemented types): return untouched raw slice
   if (off + len > view.size) throw std::out_of_range("Raw slice exceeds file size");
@@ -370,7 +458,24 @@ SEXP cpp_encode_chunk(SEXP val,
     
     UNPROTECT(3);
     return res;
-  }  
+  }
+  if (amiga_type == "amiga_bitmap") {
+    if (!Rf_isMatrix(val) || TYPEOF(val) != INTSXP) {
+      throw std::invalid_argument("Expected integer matrix for 'amiga_bitmap'");
+    }
+    SEXP depth_attr = Rf_getAttrib(val, Rf_install("depth"));
+    if (depth_attr == R_NilValue) {
+      throw std::invalid_argument("'amiga_bitmap' object is missing 'depth' attribute");
+    }
+    int depth = Rf_asInteger(depth_attr);
+    SEXP pp_attr = Rf_getAttrib(val, Rf_install("plane_pick"));
+    int plane_pick = (pp_attr != R_NilValue) ? Rf_asInteger(pp_attr) : 0;
+    std::string layout = layout_from_context(context);
+    
+    cpp11::integers_matrix<> mat(val);
+    return cpp11::as_sexp(amigasuite::encode_planar(mat, depth, layout, plane_pick));
+  }
+  
   if (amiga_type == "amiga_timeval") {
     if (!Rf_isNumeric(val) || Rf_length(val) != 1) {
       throw std::invalid_argument("Expected scalar numeric seconds for 'amiga_timeval'");

@@ -5,6 +5,20 @@
 #include "cpp11/declarations.hpp"
 #include <R_ext/Visibility.h>
 
+// bitmap.cpp
+SEXP cpp_decode_planar(cpp11::raws data, int width, int height, int depth, std::string layout, int plane_pick, int plane_on_off);
+extern "C" SEXP _amigasuite_cpp_decode_planar(SEXP data, SEXP width, SEXP height, SEXP depth, SEXP layout, SEXP plane_pick, SEXP plane_on_off) {
+  BEGIN_CPP11
+    return cpp11::as_sexp(cpp_decode_planar(cpp11::as_cpp<cpp11::decay_t<cpp11::raws>>(data), cpp11::as_cpp<cpp11::decay_t<int>>(width), cpp11::as_cpp<cpp11::decay_t<int>>(height), cpp11::as_cpp<cpp11::decay_t<int>>(depth), cpp11::as_cpp<cpp11::decay_t<std::string>>(layout), cpp11::as_cpp<cpp11::decay_t<int>>(plane_pick), cpp11::as_cpp<cpp11::decay_t<int>>(plane_on_off)));
+  END_CPP11
+}
+// bitmap.cpp
+SEXP cpp_encode_planar(cpp11::integers_matrix<> mat, int depth, std::string layout, int plane_pick);
+extern "C" SEXP _amigasuite_cpp_encode_planar(SEXP mat, SEXP depth, SEXP layout, SEXP plane_pick) {
+  BEGIN_CPP11
+    return cpp11::as_sexp(cpp_encode_planar(cpp11::as_cpp<cpp11::decay_t<cpp11::integers_matrix<>>>(mat), cpp11::as_cpp<cpp11::decay_t<int>>(depth), cpp11::as_cpp<cpp11::decay_t<std::string>>(layout), cpp11::as_cpp<cpp11::decay_t<int>>(plane_pick)));
+  END_CPP11
+}
 // codec_bridge.cpp
 SEXP cpp_decode_chunk(cpp11::raws raw_vec, double offset, double byte_length, std::string var_interpreter, bool is_variable_length, SEXP context);
 extern "C" SEXP _amigasuite_cpp_decode_chunk(SEXP raw_vec, SEXP offset, SEXP byte_length, SEXP var_interpreter, SEXP is_variable_length, SEXP context) {
@@ -29,9 +43,11 @@ extern "C" SEXP _amigasuite_cpp_map_file(SEXP raw_vec, SEXP file_type, SEXP rule
 
 extern "C" {
 static const R_CallMethodDef CallEntries[] = {
-    {"_amigasuite_cpp_decode_chunk", (DL_FUNC) &_amigasuite_cpp_decode_chunk, 6},
-    {"_amigasuite_cpp_encode_chunk", (DL_FUNC) &_amigasuite_cpp_encode_chunk, 4},
-    {"_amigasuite_cpp_map_file",     (DL_FUNC) &_amigasuite_cpp_map_file,     3},
+    {"_amigasuite_cpp_decode_chunk",  (DL_FUNC) &_amigasuite_cpp_decode_chunk,  6},
+    {"_amigasuite_cpp_decode_planar", (DL_FUNC) &_amigasuite_cpp_decode_planar, 7},
+    {"_amigasuite_cpp_encode_chunk",  (DL_FUNC) &_amigasuite_cpp_encode_chunk,  4},
+    {"_amigasuite_cpp_encode_planar", (DL_FUNC) &_amigasuite_cpp_encode_planar, 4},
+    {"_amigasuite_cpp_map_file",      (DL_FUNC) &_amigasuite_cpp_map_file,      3},
     {NULL, NULL, 0}
 };
 }

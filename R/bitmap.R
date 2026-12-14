@@ -1,0 +1,83 @@
+#' Create an Amiga Indexed Bitmap Object
+#'
+#' @param data Integer matrix of color index values (rows = height, cols = width).
+#' @param depth Integer bitplane depth.
+#' @param mode Character bitmap mode (e.g., `"indexed"`, `"ham6"`, `"ham8"`, `"ehb"`).
+#' @param palette Optional character vector of hex colors (e.g., `"#0055AA"`).
+#' @param plane_pick Integer bitmask of stored bitplanes (for Intuition `Image`).
+#' @param plane_on_off Integer bitmask of static bitplanes (for Intuition `Image`).
+#' @return An S3 object of class `c("amiga_bitmap", "matrix", "array")`.
+#' @export
+new_amiga_bitmap <- function(data,
+                             depth,
+                             mode = "indexed",
+                             palette = NULL,
+                             plane_pick = 0L,
+                             plane_on_off = 0L) {
+  stopifnot(is.matrix(data), is.integer(data))
+  structure(
+    data,
+    depth        = as.integer(depth),
+    mode         = as.character(mode),
+    palette      = palette %||% default_wb_palette(depth),
+    plane_pick   = as.integer(plane_pick),
+    plane_on_off = as.integer(plane_on_off),
+    class        = c("amiga_bitmap", "matrix", "array")
+  )
+}
+
+#' Default Amiga Workbench Palette #TODO make this system data
+#' @param depth Integer bitplane depth.
+#' @return Character vector of hex RGB strings.
+#' @keywords internal
+default_wb_palette <- function(depth) {
+  # Standard Workbench 1.x (colors 0-3) + OS 2.x/3.x MagicWB-style top pens (4-7)
+  wb_colors <- c(
+    "#0055AA", # 0: Workbench Blue (OS 1.x) / Grey in OS 2.0+
+    "#FFFFFF", # 1: White
+    "#000000", # 2: Black
+    "#FF8800", # 3: Orange (OS 1.x) / Blue in OS 2.0+
+    "#777777", # 4: Medium Grey
+    "#AAAAAA", # 5: Light Grey
+    "#AA8866", # 6: Tan
+    "#FFAA99"  # 7: Peach
+  )
+  n <- 2L^as.integer(depth)
+  if (n <= length(wb_colors)) {
+    wb_colors[seq_len(n)]
+  } else {
+    grDevices::colorRampPalette(wb_colors)(n)
+  }
+}
+
+#' @export
+print.amiga_bitmap <- function(x, ...) {
+  cat(sprintf(
+    "<amiga_bitmap: %d x %d px, depth %d, mode '%s'>\n",
+    ncol(x), nrow(x), attr(x, "depth"), attr(x, "mode")
+  ))
+  invisible(x)
+}
+
+#' @export
+as.raster.amiga_bitmap <- function(x, ...) {
+  pal <- attr(x, "palette")
+  idx <- as.integer(x) + 1L
+  cols <- pal[pmin(pmax(idx, 1L), length(pal))]
+  grDevices::as.raster(matrix(cols, nrow = nrow(x), ncol = ncol(x)))
+}
+
+#' @export
+plot.amiga_bitmap <- function(x, interpolate = FALSE, ...) {
+  op <- graphics::par(mar = c(0, 0, 0, 0))
+  on.exit(graphics::par(op), add = TRUE)
+  graphics::plot.new()
+  graphics::plot.window(
+    xlim = c(0, ncol(x)), ylim = c(0, nrow(x)), asp = 1
+  )
+  graphics::rasterImage(
+    grDevices::as.raster(x), 0, 0, ncol(x), nrow(x),
+    interpolate = interpolate, ...
+  )
+  invisible(x)
+}
