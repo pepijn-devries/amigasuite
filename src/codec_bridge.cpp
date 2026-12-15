@@ -1,10 +1,27 @@
 #include <cpp11.hpp>
 #include <limits>
-#include "amigasuite/codec.hpp"
+#include <amigasuite/codec.hpp>
+#include <amigasuite/amiga_bitmap.hpp>
 
 using namespace cpp11;
 
 namespace {
+
+
+int raw_to_int(SEXP s, int fallback = 0) {
+  if (s == R_NilValue) return fallback;
+  if (Rf_isNumeric(s) && Rf_length(s) > 0) return Rf_asInteger(s);
+  if (TYPEOF(s) == STRSXP && Rf_length(s) > 0) {
+    return std::stoi(std::string(CHAR(STRING_ELT(s, 0))));
+  }
+  if (TYPEOF(s) == RAWSXP) {
+    amigasuite::ByteView v{reinterpret_cast<const uint8_t*>(RAW(s)), static_cast<size_t>(Rf_xlength(s))};
+    if (v.size == 1) return amigasuite::Codec::decode_u8(v, 0, 1)[0];
+    if (v.size == 2) return amigasuite::Codec::decode_u16(v, 0, 2)[0];
+    if (v.size == 4) return static_cast<int>(amigasuite::Codec::decode_u32(v, 0, 4)[0]);
+  }
+  return fallback;
+}
 
 SEXP get_list_element(SEXP list, const char* name) {
   if (list == R_NilValue || TYPEOF(list) != VECSXP) return R_NilValue;
@@ -17,6 +34,166 @@ SEXP get_list_element(SEXP list, const char* name) {
     }
   }
   return R_NilValue;
+}
+
+struct IlbmSpec {
+  int w;
+  int h;
+  int planes;
+  int masking;
+  int compression;
+  double aspect;
+  std::string mode;
+  std::vector<std::string> palette;
+};
+
+IlbmSpec parse_ilbm_context(SEXP fields, double default_aspect) {
+  SEXP bmhd = get_list_element(fields, "BMHD");
+  if (bmhd == R_NilValue || TYPEOF(bmhd) != RAWSXP || Rf_xlength(bmhd) < 16) {
+    throw std::invalid_argument("Valid BMHD chunk required in context$fields for ILBM BODY");
+  }
+  amigasuite::ByteView bv{
+    reinterpret_cast<const uint8_t*>(RAW(bmhd)),
+    static_cast<size_t>(Rf_xlength(bmhd))
+  };
+  auto wh    = amigasuite::Codec::decode_u16(bv, 0, 4);
+  auto flags = amigasuite::Codec::decode_u8(bv, 8, 8); // [0]=nPlanes,[1]=masking,[2]=comp,[6]=xAsp,[7]=yAsp
+  double asp = (flags[6] > 0 && flags[7] > 0)
+    ? static_cast<double>(flags[7]) / static_cast<double>(flags[6])
+    : default_aspect;
+  
+  uint32_t camg_val = 0;
+  SEXP camg = get_list_element(fields, "CAMG");
+  if (camg != R_NilValue && TYPEOF(camg) == RAWSXP && Rf_xlength(camg) >= 4) {
+    amigasuite::ByteView cv{reinterpret_cast<const uint8_t*>(RAW(camg)), 4};
+    camg_val = static_cast<uint32_t>(amigasuite::Codec::decode_u32(cv, 0, 4)[0]);
+  }
+  
+  std::string mode = "indexed";
+  if ((camg_val & 0x0800u) && (flags[0] == 6 || flags[0] == 8)) {
+    mode = (flags[0] == 8) ? "ham8" : "ham6";
+  } else if ((camg_val & 0x0080u) && flags[0] == 6) {
+    mode = "ehb";
+  } else if (flags[0] == 24) {
+    mode = "direct";
+  }
+  
+  std::vector<std::string> pal;
+  SEXP cmap = get_list_element(fields, "CMAP");
+  if (cmap != R_NilValue && TYPEOF(cmap) == RAWSXP && Rf_xlength(cmap) >= 3) {
+    amigasuite::ByteView pv{
+      reinterpret_cast<const uint8_t*>(RAW(cmap)),
+      static_cast<size_t>(Rf_xlength(cmap))
+    };
+    pal = amigasuite::Codec::decode_rgb24(pv, 0, pv.size);
+    if (mode == "ehb") {
+      pal = amigasuite::Codec::expand_ehb_palette(pal);
+    }
+  }
+  
+  return IlbmSpec{wh[0], wh[1], flags[0], flags[1], flags[2], asp, mode, std::move(pal)};
+}
+
+struct AmigaImageHeader {
+  int width;
+  int height;
+  int depth;
+  int plane_pick;
+  int plane_on_off;
+};
+
+AmigaImageHeader parse_image_header_from_context(SEXP context, size_t byte_len) {
+  if (context == R_NilValue || TYPEOF(context) != VECSXP)
+    throw std::invalid_argument("context list required for amiga_bitmap");
+  
+  // 1. Direct width/depth options in context (e.g., PointerMatrix, amiga_hw_sprite)
+  SEXP w_opt = get_list_element(context, "width");
+  SEXP d_opt = get_list_element(context, "depth");
+  if (w_opt != R_NilValue && d_opt != R_NilValue) {
+    int w = raw_to_int(w_opt), d = raw_to_int(d_opt);
+    SEXP h_opt = get_list_element(context, "height");
+    int stride = ((w + 15) / 16) * 2 * d;
+    int h = (h_opt != R_NilValue) ? raw_to_int(h_opt) : (stride > 0 ? static_cast<int>(byte_len / stride) : 0);
+    return AmigaImageHeader{w, h, d, 0, 0};
+  }
+  
+  SEXP fields = get_list_element(context, "fields");
+  if (fields == R_NilValue || TYPEOF(fields) != VECSXP || Rf_xlength(fields) == 0)
+    throw std::invalid_argument("context$fields or width/depth required");
+  
+  // 2a. Named scalar fields in context$fields (e.g., AmigaBASIC Width/Height/Depth)
+  SEXP fw = get_list_element(fields, "Width");
+  SEXP fh = get_list_element(fields, "Height");
+  SEXP fd = get_list_element(fields, "Depth");
+  if (fw != R_NilValue && fh != R_NilValue && fd != R_NilValue) {
+    return AmigaImageHeader{
+      raw_to_int(fw), raw_to_int(fh), raw_to_int(fd),
+      raw_to_int(get_list_element(fields, "PlanePick")),
+      raw_to_int(get_list_element(fields, "PlaneOnOff"))
+    };
+  }
+
+  // 2b. Amiga TextFont strike fields in context$fields (tf_Modulo * 8 wide, tf_YSize tall, depth 1)
+  SEXP fmod = get_list_element(fields, "tf_Modulo");
+  SEXP fys  = get_list_element(fields, "tf_YSize");
+  if (fmod != R_NilValue && fys != R_NilValue) {
+    int depth = (d_opt != R_NilValue) ? raw_to_int(d_opt) : 1;
+    return AmigaImageHeader{
+      raw_to_int(fmod) * 8,
+      raw_to_int(fys),
+      depth,
+      0,
+      0
+    };
+  }
+  
+  // 3. Single struct header in context$fields[[1]] (20-byte struct Image or decoded list)
+  SEXP hdr = VECTOR_ELT(fields, 0);
+  if (TYPEOF(hdr) == RAWSXP && Rf_xlength(hdr) >= 16) {
+    amigasuite::ByteView v{reinterpret_cast<const uint8_t*>(RAW(hdr)), static_cast<size_t>(Rf_xlength(hdr))};
+    auto dims = amigasuite::Codec::decode_i16(v, 4, 6);
+    auto masks = amigasuite::Codec::decode_u8(v, 14, 2);
+    return AmigaImageHeader{dims[0], dims[1], dims[2], masks[0], masks[1]};
+  }
+  if (TYPEOF(hdr) == VECSXP) {
+    return AmigaImageHeader{
+      raw_to_int(get_list_element(hdr, "Width")),
+      raw_to_int(get_list_element(hdr, "Height")),
+      raw_to_int(get_list_element(hdr, "Depth")),
+      raw_to_int(get_list_element(hdr, "PlanePick")),
+      raw_to_int(get_list_element(hdr, "PlaneOnOff"))
+    };
+  }
+  throw std::invalid_argument("Unsupported image header in context$fields");
+}
+
+double pixel_aspect_from_context(SEXP context) {
+  SEXP pa = get_list_element(context, "pixel_aspect");
+  if (pa == R_NilValue) {
+    SEXP opts = get_list_element(context, "options");
+    if (opts != R_NilValue) pa = get_list_element(opts, "pixel_aspect");
+  }
+  if (pa != R_NilValue) {
+    if (Rf_isNumeric(pa) && Rf_length(pa) > 0) {
+      return Rf_asReal(pa);
+    }
+    if (TYPEOF(pa) == STRSXP && Rf_length(pa) > 0) {
+      return std::stod(std::string(CHAR(STRING_ELT(pa, 0))));
+    }
+  }
+  return 1.0;
+}
+
+std::string layout_from_context(SEXP context) {
+  SEXP lay = get_list_element(context, "layout");
+  if (lay == R_NilValue) {
+    SEXP opts = get_list_element(context, "options");
+    if (opts != R_NilValue) lay = get_list_element(opts, "layout");
+  }
+  if (lay != R_NilValue && TYPEOF(lay) == STRSXP && Rf_length(lay) > 0) {
+    return std::string(CHAR(STRING_ELT(lay, 0)));
+  }
+  return "sequential";
 }
 
 amigasuite::BasicTokenTable unpack_token_table(SEXP lookup_codes,
@@ -224,6 +401,87 @@ SEXP cpp_decode_chunk(cpp11::raws raw_vec,
     out[0] = line;
     return attach_amiga_attrs(out, var_interpreter, len, is_variable_length);
   }
+  if (var_interpreter == "amiga_bitmap") {
+    if (off + len > view.size) {
+      throw std::out_of_range("Raw slice exceeds file size");
+    }
+    AmigaImageHeader hdr = parse_image_header_from_context(context, len);
+    std::string layout  = layout_from_context(context);
+    double pixel_aspect = pixel_aspect_from_context(context);
+    
+    writable::raws slice(len);
+    if (len > 0) std::memcpy(RAW(slice), view.data + off, len);
+    
+    SEXP mat = PROTECT(cpp11::as_sexp(amigasuite::decode_planar(
+      slice, hdr.width, hdr.height, hdr.depth, layout,
+      hdr.plane_pick, hdr.plane_on_off)));
+    
+    cpp11::function new_bitmap = cpp11::package("amigasuite")["new_amiga_bitmap"];
+    SEXP bmp = PROTECT(new_bitmap(
+      mat,
+      cpp11::named_arg("depth")        = hdr.depth,
+      cpp11::named_arg("mode")         = "indexed",
+      cpp11::named_arg("pixel_aspect") = pixel_aspect,
+      cpp11::named_arg("plane_pick")   = hdr.plane_pick,
+      cpp11::named_arg("plane_on_off") = hdr.plane_on_off
+    ));
+    SEXP res = attach_amiga_attrs(bmp, var_interpreter, len, is_variable_length);
+    UNPROTECT(2);
+    return res;
+  }
+  if (var_interpreter == "iff_body") {
+    SEXP fields = get_list_element(context, "fields");
+    SEXP ft = get_list_element(fields, "FormType");
+    std::string form(reinterpret_cast<const char*>(RAW(ft)), Rf_xlength(ft));
+    if (form == "ILBM") {
+      auto spec = parse_ilbm_context(fields, pixel_aspect_from_context(context));
+      int stride_planes = spec.planes + (spec.masking == 1 ? 1 : 0);
+      size_t row_bytes = ((spec.w + 15) / 16) * 2 * stride_planes;
+      auto unpacked = (spec.compression == 1)
+        ? amigasuite::Codec::decompress_byterun1(view, off, len, row_bytes * spec.h)
+          : std::vector<uint8_t>(view.data + off, view.data + off + len);
+      
+      // Wrap the unpacked bytes in a cpp11::raws vector for decode_planar
+      writable::raws slice(unpacked.size());
+      if (!unpacked.empty()) {
+        std::memcpy(RAW(slice), unpacked.data(), unpacked.size());
+      }
+      
+      // If a stencil mask plane is interleaved (masking == 1), skip it by setting plane_pick
+      int plane_pick = (spec.masking == 1 && spec.planes < 31)
+        ? ((1 << spec.planes) - 1)
+        : 0;
+      
+      SEXP mat = PROTECT(cpp11::as_sexp(amigasuite::decode_planar(
+        slice, spec.w, spec.h, stride_planes, "interleaved", plane_pick, 0)));
+      
+      // Convert std::vector<std::string> palette to R character vector (or R_NilValue)
+      SEXP pal_sexp = R_NilValue;
+      if (!spec.palette.empty()) {
+        writable::strings pal_vec(spec.palette.size());
+        for (size_t i = 0; i < spec.palette.size(); ++i) {
+          pal_vec[i] = spec.palette[i];
+        }
+        pal_sexp = pal_vec;
+      }
+      PROTECT(pal_sexp);
+      
+      cpp11::function new_bitmap = cpp11::package("amigasuite")["new_amiga_bitmap"];
+      SEXP bmp = PROTECT(new_bitmap(
+        mat,
+        cpp11::named_arg("depth")        = spec.planes,
+        cpp11::named_arg("mode")         = spec.mode,
+        cpp11::named_arg("palette")      = pal_sexp,
+        cpp11::named_arg("pixel_aspect") = spec.aspect,
+        cpp11::named_arg("compression")  = spec.compression
+      ));
+      
+      // Tag with "amiga_bitmap" so cpp_encode_chunk() can re-encode it directly
+      SEXP res = attach_amiga_attrs(bmp, "amiga_bitmap", len, is_variable_length);
+      UNPROTECT(3);
+      return res;
+    }
+  }
   
   // Fallback ("raw", "guess", or custom unimplemented types): return untouched raw slice
   if (off + len > view.size) throw std::out_of_range("Raw slice exceeds file size");
@@ -370,7 +628,24 @@ SEXP cpp_encode_chunk(SEXP val,
     
     UNPROTECT(3);
     return res;
-  }  
+  }
+  if (amiga_type == "amiga_bitmap") {
+    if (!Rf_isMatrix(val) || TYPEOF(val) != INTSXP) {
+      throw std::invalid_argument("Expected integer matrix for 'amiga_bitmap'");
+    }
+    SEXP depth_attr = Rf_getAttrib(val, Rf_install("depth"));
+    if (depth_attr == R_NilValue) {
+      throw std::invalid_argument("'amiga_bitmap' object is missing 'depth' attribute");
+    }
+    int depth = Rf_asInteger(depth_attr);
+    SEXP pp_attr = Rf_getAttrib(val, Rf_install("plane_pick"));
+    int plane_pick = (pp_attr != R_NilValue) ? Rf_asInteger(pp_attr) : 0;
+    std::string layout = layout_from_context(context);
+    
+    cpp11::integers_matrix<> mat(val);
+    return cpp11::as_sexp(amigasuite::encode_planar(mat, depth, layout, plane_pick));
+  }
+  
   if (amiga_type == "amiga_timeval") {
     if (!Rf_isNumeric(val) || Rf_length(val) != 1) {
       throw std::invalid_argument("Expected scalar numeric seconds for 'amiga_timeval'");

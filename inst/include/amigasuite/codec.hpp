@@ -269,6 +269,159 @@ public:
     }
     return w.buf;
   }
+  
+  // --- Bitmap Compression: IFF ILBM cmpByteRun1 (PackBits RLE) ---
+  
+  static std::vector<uint8_t> decompress_byterun1(
+      ByteView view, size_t offset, size_t byte_len, size_t expected_bytes = 0) {
+    if (offset + byte_len > view.size) {
+      throw std::out_of_range("ByteRun1 slice exceeds buffer size");
+    }
+    const uint8_t* src = view.data + offset;
+    std::vector<uint8_t> out;
+    if (expected_bytes > 0) out.reserve(expected_bytes);
+    
+    size_t i = 0;
+    while (i < byte_len) {
+      if (expected_bytes > 0 && out.size() >= expected_bytes) break;
+      int8_t n = static_cast<int8_t>(src[i++]);
+      if (n >= 0) {
+        size_t count = static_cast<size_t>(n) + 1;
+        if (i + count > byte_len) {
+          throw std::runtime_error("Truncated ByteRun1 literal run");
+        }
+        out.insert(out.end(), src + i, src + i + count);
+        i += count;
+      } else if (n >= -127) {
+        size_t count = static_cast<size_t>(1 - n);
+        if (i >= byte_len) {
+          throw std::runtime_error("Truncated ByteRun1 repeat run");
+        }
+        uint8_t val = src[i++];
+        out.insert(out.end(), count, val);
+      }
+      // n == -128 is a standard PackBits no-op
+    }
+    return out;
+  }
+  
+  static std::vector<uint8_t> compress_byterun1_row(const uint8_t* row, size_t len) {
+    std::vector<uint8_t> out;
+    size_t i = 0;
+    while (i < len) {
+      // Check for a run of identical bytes (min length 3, max 128)
+      size_t run = 1;
+      while (i + run < len && run < 128 && row[i + run] == row[i]) {
+        ++run;
+      }
+      if (run >= 3) {
+        out.push_back(static_cast<uint8_t>(static_cast<int8_t>(1 - static_cast<int>(run))));
+        out.push_back(row[i]);
+        i += run;
+      } else {
+        // Collect literal run until next run of >= 3 identical bytes (max 128)
+        size_t lit_start = i;
+        size_t lit_len = 0;
+        while (i < len && lit_len < 128) {
+          size_t next_run = 1;
+          while (i + next_run < len && next_run < 128 && row[i + next_run] == row[i]) {
+            ++next_run;
+          }
+          if (next_run >= 3 && lit_len > 0) break;
+          if (next_run >= 3 && lit_len == 0) break;
+          ++i;
+          ++lit_len;
+        }
+        out.push_back(static_cast<uint8_t>(lit_len - 1));
+        out.insert(out.end(), row + lit_start, row + lit_start + lit_len);
+      }
+    }
+    return out;
+  }
+  
+  static std::vector<uint8_t> compress_byterun1(
+      const uint8_t* data, size_t total_len, size_t row_bytes) {
+    if (row_bytes == 0 || total_len % row_bytes != 0) {
+      throw std::invalid_argument("total_len must be a positive multiple of row_bytes");
+    }
+    std::vector<uint8_t> out;
+    size_t n_rows = total_len / row_bytes;
+    for (size_t r = 0; r < n_rows; ++r) {
+      auto packed = compress_byterun1_row(data + r * row_bytes, row_bytes);
+      out.insert(out.end(), packed.begin(), packed.end());
+    }
+    return out;
+  }
+  
+  static std::vector<std::string> expand_ehb_palette(const std::vector<std::string>& cmap) {
+    std::vector<std::string> ehb = cmap;
+    ehb.resize(64, "#000000");
+    char buf[8];
+    for (size_t i = 0; i < 32 && i < cmap.size(); ++i) {
+      unsigned int r = 0, g = 0, b = 0;
+      if (cmap[i].size() >= 7 && cmap[i][0] == '#' &&
+          std::sscanf(cmap[i].c_str() + 1, "%02x%02x%02x", &r, &g, &b) == 3) {
+        std::snprintf(buf, sizeof(buf), "#%02X%02X%02X", r >> 1, g >> 1, b >> 1);
+        ehb[32 + i] = buf;
+      }
+    }
+    return ehb;
+  }
+  
+  // Resolves HAM6 (depth=6) or HAM8 (depth=8) index matrix into packed 0x00RRGGBB ints
+  static std::vector<int32_t> resolve_ham_rgb(
+      const int32_t* idx_mat, int width, int height, int depth,
+      const std::vector<std::string>& cmap) {
+    int shift = (depth == 8) ? 6 : 4;
+    uint32_t val_mask = (1u << shift) - 1u;
+    
+    std::vector<uint32_t> pal_rgb(1u << shift, 0);
+    for (size_t i = 0; i < pal_rgb.size() && i < cmap.size(); ++i) {
+      unsigned int r = 0, g = 0, b = 0;
+      if (cmap[i].size() >= 7 && cmap[i][0] == '#' &&
+          std::sscanf(cmap[i].c_str() + 1, "%02x%02x%02x", &r, &g, &b) == 3) {
+        pal_rgb[i] = (r << 16) | (g << 8) | b;
+      }
+    }
+    
+    auto scale_channel = [depth](uint32_t v) -> uint8_t {
+      return (depth == 8)
+      ? static_cast<uint8_t>((v << 2) | (v >> 4))
+        : static_cast<uint8_t>(v * 0x11);
+    };
+    
+    std::vector<int32_t> out(static_cast<size_t>(width) * height);
+    for (int y = 0; y < height; ++y) {
+      uint32_t cur = pal_rgb[0]; // Resets to background color 0 at start of every scanline
+      uint8_t r = (cur >> 16) & 0xFF;
+      uint8_t g = (cur >> 8) & 0xFF;
+      uint8_t b = cur & 0xFF;
+      
+      for (int x = 0; x < width; ++x) {
+        size_t pos = static_cast<size_t>(y) + static_cast<size_t>(x) * height;
+        uint32_t code = static_cast<uint32_t>(idx_mat[pos]);
+        uint32_t ctrl = (code >> shift) & 0x03;
+        uint32_t data = code & val_mask;
+        
+        if (ctrl == 0) {
+          uint32_t c = pal_rgb[data];
+          r = (c >> 16) & 0xFF;
+          g = (c >> 8) & 0xFF;
+          b = c & 0xFF;
+        } else if (ctrl == 1) {
+          b = scale_channel(data);
+        } else if (ctrl == 2) {
+          r = scale_channel(data);
+        } else {
+          g = scale_channel(data);
+        }
+        out[pos] = static_cast<int32_t>((static_cast<uint32_t>(r) << 16) |
+          (static_cast<uint32_t>(g) << 8) |
+          static_cast<uint32_t>(b));
+      }
+    }
+    return out;
+  }
 };
 
 } // namespace amigasuite

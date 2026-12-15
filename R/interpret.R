@@ -89,7 +89,14 @@ interpret_node <- function(x, cmap, file_type, node_row, simplify = TRUE, lookup
     if (simplify && length(items) > 0L && is_uniform_record_list(items)) {
       return(records_to_df(items))
     }
-    names(items) <- elems$path
+    items <-
+      structure(
+        items,
+        chunk_type = node_row$chunk_type,
+        field_name = node_row$field_name,
+        path       = node_row$path,
+        class      = c("amiga_struct_list", "list")
+      )
     return(items)
   }
   
@@ -164,6 +171,7 @@ build_decode_context <- function(x, cmap, node_row, rule, deps) {
         , drop = FALSE
       ]
     }
+    
     ctx$lookup <- sub
   }
   
@@ -173,6 +181,13 @@ build_decode_context <- function(x, cmap, node_row, rule, deps) {
     fields <- stats::setNames(vector("list", length(wanted)), wanted)
     for (fname in wanted) {
       f_rows <- cmap[cmap$field_name == fname & cmap$byte_length > 0L, , drop = FALSE]
+      if (nrow(f_rows) == 0L) {
+        f_rows <- cmap[
+          cmap$chunk_type == fname & cmap$var_interpreter == "struct" &
+            cmap$byte_length > 0L,
+          , drop = FALSE
+        ]
+      }
       f_rows <- f_rows[order(f_rows$offset), , drop = FALSE]
       if (nrow(f_rows) == 1L) {
         s <- f_rows$offset[1L] + 1L
@@ -191,6 +206,11 @@ build_decode_context <- function(x, cmap, node_row, rule, deps) {
     ctx$fields <- fields
   }
 
+  extra_keys <- setdiff(names(deps), c("table", "field", "stage", "mode"))
+  for (k in extra_keys) {
+    ctx[[k]] <- deps[[k]]
+  }
+  
   if (length(ctx) == 0L) NULL else ctx
 }
 

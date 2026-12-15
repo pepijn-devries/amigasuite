@@ -90,3 +90,39 @@ print.amiga_val <- function(x, ...) {
   print(clean, ...)
   invisible(x)
 }
+
+#' Print an interpreted amiga_struct_list without cluttering attributes
+#'
+#' @param x An `"amiga_struct_list"` object.
+#' @param max_items TODO
+#' @param ... Passed to `print()`.
+#' @return Returns `x` invisibly.
+#' @export
+print.amiga_struct_list <- function(x, max_items = 10L, ...) {
+  n <- length(x)
+  label <- attr(x, "field_name", exact = TRUE) %||% "struct_list"
+  ctype <- attr(x, "chunk_type", exact = TRUE)
+  header <- if (!is.null(ctype) && nzchar(ctype)) {
+    sprintf("<amiga_struct_list (%s): %d %s>", ctype, n, if (n == 1L) "entry" else "entries")
+  } else {
+    sprintf("<amiga_struct_list (%s): %d %s>", label, n, if (n == 1L) "entry" else "entries")
+  }
+  cat(header, "\n", sep = "")
+  
+  show_n <- min(n, as.integer(max_items))
+  for (i in seq_len(show_n)) {
+    el <- x[[i]]
+    if (is.list(el) && !is.null(el$ChunkID)) {
+      sz <- if (!is.null(el$ChunkSize)) sprintf(" (%s B)", el$ChunkSize) else ""
+      cat(sprintf("  [%d] %s%s\n", i, el$ChunkID, sz))
+    } else if (is.list(el) && length(names(el)) > 0L) {
+      cat(sprintf("  [%d] <struct: %s>\n", i, paste(names(el), collapse = ", ")))
+    } else {
+      cat(sprintf("  [%d] <%s>\n", i, paste(class(el), collapse = "/")))
+    }
+  }
+  if (n > show_n) {
+    cat(sprintf("  ... and %d more %s\n", n - show_n, if (n - show_n == 1L) "entry" else "entries"))
+  }
+  invisible(x)
+}

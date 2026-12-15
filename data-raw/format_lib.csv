@@ -3,10 +3,8 @@ unknown,file_body,unknown,expr:endoffile,1,1,,,,raw,,,,,editable
 guess,file_body,guess,expr:endoffile,1,1,,,,guess,,,,,editable
 common,amiga_timeval,Seconds,4,1,1,,,,uint32,,,,Elapsed seconds (struct timeval.tv_secs),editable
 common,amiga_timeval,Microseconds,4,1,1,,,,uint32,,,,Elapsed microseconds (struct timeval.tv_micro),editable
-common,amiga_sprite_row,Plane0,2,1,1,,,,uint16,,,,Bitplane 0 word (16 pixels),editable
-common,amiga_sprite_row,Plane1,2,1,1,,,,uint16,,,,Bitplane 1 word (16 pixels),editable
 common,amiga_hw_sprite,PosCtl,4,1,1,,,,raw,,,,Sprite position and control words (VStart/HStart/VStop),editable
-common,amiga_hw_sprite,Rows,,expr:(inherit - 8) / 4,1,,,amiga_sprite_row,struct_list,,,Interleaved 16-bit bitplane word pairs,,editable
+common,amiga_hw_sprite,Rows,expr:inherit - 8,1,1,,,,amiga_bitmap,width:16|depth:2|layout:interleaved|compression:none|pixel_aspect:1|stage:pre,,Interleaved 16-bit bitplane word pairs,,editable
 common,amiga_hw_sprite,EndMarker,4,1,1,,,,uint32,,,,Zero terminator words (0x00000000),derived
 common,amiga_image,LeftEdge,2,1,1,,,,int16,,,,Horizontal offset relative to gadget/window,editable
 common,amiga_image,TopEdge,2,1,1,,,,int16,,,,Vertical offset relative to gadget/window,editable
@@ -25,7 +23,7 @@ system-configuration,file_body,BaudRate,2,1,1,,,,uint16,table:BaudRate|mode:sing
 system-configuration,file_body,KeyRptSpeed,8,1,1,,,amiga_timeval,struct,,,Keyboard repeat speed (Seconds + Microseconds),,editable
 system-configuration,file_body,KeyRptDelay,8,1,1,,,amiga_timeval,struct,,,Keyboard initial repeat delay (Seconds + Microseconds),,editable
 system-configuration,file_body,DoubleClick,8,1,1,,,amiga_timeval,struct,,,Mouse double-click threshold (Seconds + Microseconds),,editable
-system-configuration,file_body,PointerMatrix,72,1,1,,,amiga_hw_sprite,struct,,,16x16x2-bitplane hardware mouse pointer sprite (PosCtl + 16 rows + EndMarker),,editable
+system-configuration,file_body,PointerMatrix,72,1,1,,,,amiga_bitmap,width:16|depth:2|layout:sprite|compression:none|pixel_aspect:1|stage:pre,,Workbench mouse pointer sprite data (36 UWORDs = 72 bytes),,editable
 system-configuration,file_body,XOffset,1,1,1,,,,int8,,,,,editable
 system-configuration,file_body,YOffset,1,1,1,,,,int8,,,,,editable
 system-configuration,file_body,SpriteColors,6,1,1,,,,palette0,,,,,editable
@@ -97,6 +95,7 @@ iff,FORM,FormType,4,1,1,,,,string_ascii,,,,Nested IFF form subtype (e.g. ILBM in
 iff,FORM,Chunks,expr:inherit - 4,expr:until_bytes,1,,,iff_chunk,struct_list,,,Nested sequence of IFF chunks,,editable
 iff,LIST,FormType,4,1,1,,,,string_ascii,,,,Shared property subtype for LIST container,immutable
 iff,LIST,Chunks,expr:inherit - 4,expr:until_bytes,1,,,iff_chunk,struct_list,,,Sequence of PROP and FORM chunks inside LIST,,editable
+iff,BODY,Data,expr:inherit,1,1,,,,iff_body,field:FormType|field:BMHD|field:CMAP|field:CAMG|field:VHDR|stage:pre,,Generic IFF BODY payload dispatched by FormType,,editable
 iff,BMHD,Width,2,1,1,,,,uint16,,,,Bitmap width in pixels,editable
 iff,BMHD,Height,2,1,1,,,,uint16,,,,Bitmap height in pixels,editable
 iff,BMHD,XOrigin,2,1,1,,,,int16,,,,Horizontal position,editable
@@ -112,7 +111,6 @@ iff,BMHD,PageWidth,2,1,1,,,,int16,,,,Source page width,editable
 iff,BMHD,PageHeight,2,1,1,,,,int16,,,,Source page height,editable
 iff,CMAP,Colors,3,expr:inherit / 3,1,,,,rgb24,,,,RGB triplets (1 byte each for R,editable
 iff,CAMG,ViewportMode,4,1,1,,,,uint32,table:AmigaViewportMode|mode:multiple,,,Amiga display mode flags (HAM,editable
-iff,BODY,Data,expr:inherit,1,1,,,,ilbm_body,field:BMHD|field:CMAP|field:CAMG,,Planar bitmap data (optionally ByteRun1 compressed),,editable
 iff,VHDR,OneShotHiSamples,4,1,1,,,,uint32,,,,8SVX samples in high octave one-shot part,editable
 iff,VHDR,RepeatHiSamples,4,1,1,,,,uint32,,,,8SVX samples in high octave repeat part,editable
 iff,VHDR,SamplesPerHiCycle,4,1,1,,,,uint32,,,,8SVX samples per cycle in high octave,editable
@@ -218,7 +216,7 @@ diskfont,file_body,tf_CharKern,4,1,1,,,,uint32,,,,Offset (from byte 32) to kerni
 diskfont,file_body,CharLoc,4,expr:tf_HiChar - tf_LoChar + 2,1,,expr:32 + tf_CharLoc,,uint16,,,,Pairs of (bitOffset,editable
 diskfont,file_body,CharSpace,2,expr:tf_HiChar - tf_LoChar + 2,1,expr:tf_CharSpace,expr:32 + tf_CharSpace,,int16,,,,Proportional character widths,editable
 diskfont,file_body,CharKern,2,expr:tf_HiChar - tf_LoChar + 2,1,expr:tf_CharKern,expr:32 + tf_CharKern,,int16,,,,Character kerning offsets,editable
-diskfont,file_body,CharData,expr:tf_Modulo * tf_YSize,1,1,,expr:32 + tf_CharData,,raw,,,,1-bit planar glyph strike bitmap,editable
+diskfont,file_body,CharData,expr:tf_Modulo * tf_YSize,1,1,,expr:32 + tf_CharData,,amiga_bitmap,field:tf_Modulo|field:tf_YSize|depth:1|layout:sequential|compression:none|pixel_aspect:2|stage:pre,,1-bit planar glyph strike bitmap,editable
 diskfont,file_body,HunkTail,expr:endoffile,1,1,,expr:32 + CodeLongwords * 4,,raw,,,,HUNK_RELOC32 and HUNK_END blocks,editable
 amiga-basic,file_body,Magic,2,1,1,,,,raw,,,,File header (0xF5 0x00 = tokenized; 0xF4 0xC2 = protected),immutable
 amiga-basic,file_body,Lines,,expr:until_zero,1,,,amiga_basic_line,struct_list,,,Tokenized program lines ending at 0x00 terminator,,editable
@@ -237,9 +235,9 @@ amiga-basic-shape,file_body,Flags,2,1,1,,,,uint16,table:AmigaBasicShapeFlags|mod
 amiga-basic-shape,file_body,PlanePick,2,1,1,,,,uint16,,,,Bitplane pick mask,editable
 amiga-basic-shape,file_body,PlaneOnOff,2,1,1,,,,uint16,,,,Bitplane on/off mask,editable
 amiga-basic-shape,file_body,SpriteData,expr:endoffile,1,1,expr:Flags - (Flags / 2) * 2,,amiga_basic_vsprite,struct,,,Hardware VSprite bitmap and palette when fVSprite bit (bit 0) is set,,editable
-amiga-basic-shape,amiga_basic_vsprite,Rows,,expr:Height,1,,,amiga_sprite_row,struct_list,,,Interleaved 16-bit bitplane word pairs (Height rows),,editable
-amiga-basic-shape,amiga_basic_vsprite,Palette,6,1,1,,,,palette0,,,3 Amiga RGB4 sprite colors (COLOR17-COLOR19),,editable
-amiga-basic-shape,file_body,BobData,expr:endoffile,1,1,expr:1 - (Flags - (Flags / 2) * 2),,,amiga_basic_bob,field:Width|field:Height|field:Depth,,Planar Blitter Object bitmap data when fVSprite bit is 0,,editable
+amiga-basic-shape,amiga_basic_vsprite,Rows,expr:((Width + 15) / 16) * 2 * Height * Depth,1,1,,,,amiga_bitmap,field:Width|field:Height|field:Depth|field:PlanePick|field:PlaneOnOff|layout:sequential|compression:none|pixel_aspect:1|stage:pre,,Planar VSprite bitmap data,,editable
+amiga-basic-shape,amiga_basic_vsprite,Palette,expr:endoffile,1,1,,,,palette0,,,Amiga RGB4 sprite colors (COLOR17-COLOR19 or COLOR17-COLOR31),,editable
+amiga-basic-shape,file_body,BobData,expr:endoffile,1,1,expr:1 - (Flags - (Flags / 2) * 2),,,amiga_bitmap,field:Width|field:Height|field:Depth|field:PlanePick|field:PlaneOnOff|layout:sequential|compression:none|pixel_aspect:1|stage:pre,,Planar Blitter Object bitmap data when fVSprite bit is 0,,editable
 amiga-basic-bmap,file_body,Entries,,expr:until_zero,1,,,bmap_entry,struct_list,,,Library function vector entries ending at 0x00 terminator,,editable
 amiga-basic-bmap,file_body,Terminator,1,1,1,,,,uint8,,,,Zero byte (0x00) marking end of BMAP file,derived
 amiga-basic-bmap,bmap_entry,FunctionName,expr:until_zero,1,1,,,,string_null,,,,Null-terminated AmigaOS library function name,editable
@@ -259,9 +257,9 @@ workbench-icon,file_body,ToolWindowPtr,4,1,1,,,,uint32,,,,Non-zero if ToolWindow
 workbench-icon,file_body,StackSize,4,1,1,,,,uint32,,,,Default stack size in bytes for Tool execution,editable
 workbench-icon,file_body,DrawerData,56,1,1,expr:DrawerDataPtr,,wb_drawer_data,struct,,,Drawer window dimensions and scroll state (when DrawerDataPtr != 0),,editable
 workbench-icon,file_body,FirstImage,20,1,1,expr:root$Gadget$GadgetRenderPtr,,amiga_image,struct,,,Normal state Intuition Image header,,editable
-workbench-icon,file_body,FirstImageData,expr:((root$FirstImage$Width + 15) / 16) * 2 * root$FirstImage$Height * root$FirstImage$Depth,1,1,expr:root$Gadget$GadgetRenderPtr,,,ilbm_body,field:FirstImage,,Normal state planar bitmap data,,editable
+workbench-icon,file_body,FirstImageData,expr:((root$FirstImage$Width + 15) / 16) * 2 * root$FirstImage$Height * root$FirstImage$Depth,1,1,expr:root$Gadget$GadgetRenderPtr,,,amiga_bitmap,field:FirstImage|layout:sequential|compression:none|pixel_aspect:2|stage:pre,,Normal state planar bitmap data,,editable
 workbench-icon,file_body,SecondImage,20,1,1,expr:root$Gadget$SelectRenderPtr,,amiga_image,struct,,,Selected state Intuition Image header,,editable
-workbench-icon,file_body,SecondImageData,expr:((root$SecondImage$Width + 15) / 16) * 2 * root$SecondImage$Height * root$SecondImage$Depth,1,1,expr:root$Gadget$SelectRenderPtr,,,ilbm_body,field:SecondImage,,Selected state planar bitmap data,,editable
+workbench-icon,file_body,SecondImageData,expr:((root$SecondImage$Width + 15) / 16) * 2 * root$SecondImage$Height * root$SecondImage$Depth,1,1,expr:root$Gadget$SelectRenderPtr,,,amiga_bitmap,field:SecondImage|layout:sequential|compression:none|pixel_aspect:2|stage:pre,,Selected state planar bitmap data,,editable
 workbench-icon,file_body,DefaultTool,,1,1,expr:DefaultToolPtr,,wb_long_string,struct,,,Default tool path string (when DefaultToolPtr != 0),,editable
 workbench-icon,file_body,ToolTypes,,1,1,expr:ToolTypesPtr,,wb_tooltypes,struct,,,ToolTypes array (when ToolTypesPtr != 0),,editable
 workbench-icon,file_body,ToolWindow,,1,1,expr:ToolWindowPtr,,wb_long_string,struct,,,ToolWindow specification string (when ToolWindowPtr != 0),,editable
