@@ -94,6 +94,7 @@ print.amiga_val <- function(x, ...) {
 #' Print an interpreted amiga_struct_list without cluttering attributes
 #'
 #' @param x An `"amiga_struct_list"` object.
+#' @param max_items TODO
 #' @param ... Passed to `print()`.
 #' @return Returns `x` invisibly.
 #' @export

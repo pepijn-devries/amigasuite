@@ -4,8 +4,10 @@
 #' @param depth Integer bitplane depth.
 #' @param mode Character bitmap mode (e.g., `"indexed"`, `"ham6"`, `"ham8"`, `"ehb"`).
 #' @param palette Optional character vector of hex colors (e.g., `"#0055AA"`).
+#' @param pixel_aspect TODO
 #' @param plane_pick Integer bitmask of stored bitplanes (for Intuition `Image`).
 #' @param plane_on_off Integer bitmask of static bitplanes (for Intuition `Image`).
+#' @param compression TODO
 #' @return An S3 object of class `c("amiga_bitmap", "matrix", "array")`.
 #' @export
 new_amiga_bitmap <- function(data,
@@ -58,6 +60,7 @@ plot.amiga_bitmap <- function(x, asp = attr(x, "pixel_aspect") %||% 1.0,
   invisible(x)
 }
 
+#' @importFrom grDevices as.raster
 #' @export
 as.raster.amiga_bitmap <- function(x, ...) {
   mode <- attr(x, "mode") %||% "indexed"

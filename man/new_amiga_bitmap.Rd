@@ -24,9 +24,13 @@ new_amiga_bitmap(
 
 \item{palette}{Optional character vector of hex colors (e.g., \code{"#0055AA"}).}
 
+\item{pixel_aspect}{TODO}
+
 \item{plane_pick}{Integer bitmask of stored bitplanes (for Intuition \code{Image}).}
 
 \item{plane_on_off}{Integer bitmask of static bitplanes (for Intuition \code{Image}).}
+
+\item{compression}{TODO}
 }
 \value{
 An S3 object of class \code{c("amiga_bitmap", "matrix", "array")}.

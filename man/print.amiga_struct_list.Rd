@@ -9,6 +9,8 @@
 \arguments{
 \item{x}{An \code{"amiga_struct_list"} object.}
 
+\item{max_items}{TODO}
+
 \item{...}{Passed to \code{print()}.}
 }
 \value{

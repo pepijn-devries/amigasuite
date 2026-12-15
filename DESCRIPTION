@@ -19,6 +19,8 @@ Description: Provides a declarative binary file mapper and bidirectional C++
     editing.
 Depends:
     R (>= 4.1.0)
+Imports:
+    grDevices
 SystemRequirements: C++17
 License: GPL (>= 3)
 Encoding: UTF-8
