@@ -361,7 +361,8 @@ public:
       unsigned int r = 0, g = 0, b = 0;
       if (cmap[i].size() >= 7 && cmap[i][0] == '#' &&
           std::sscanf(cmap[i].c_str() + 1, "%02x%02x%02x", &r, &g, &b) == 3) {
-        std::snprintf(buf, sizeof(buf), "#%02X%02X%02X", r >> 1, g >> 1, b >> 1);
+        std::snprintf(buf, sizeof(buf), "#%02X%02X%02X",
+                      (r >> 1) & 0xFFu, (g >> 1) & 0xFFu, (b >> 1) & 0xFFu);
         ehb[32 + i] = buf;
       }
     }
