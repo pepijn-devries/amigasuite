@@ -16,8 +16,14 @@
 - [`names(`*`<amiga_raw>`*`)`](https://pepijn-devries.github.io/amigasuite/reference/names.amiga_raw.md)
   : Top-level field and chunk names for tab-completion
 
+- [`new_amiga_bitmap()`](https://pepijn-devries.github.io/amigasuite/reference/new_amiga_bitmap.md)
+  : Create an Amiga Indexed Bitmap Object
+
 - [`print(`*`<amiga_raw>`*`)`](https://pepijn-devries.github.io/amigasuite/reference/print.amiga_raw.md)
   : Print a concise structural overview of an amiga_raw object
+
+- [`print(`*`<amiga_struct_list>`*`)`](https://pepijn-devries.github.io/amigasuite/reference/print.amiga_struct_list.md)
+  : Print an interpreted amiga_struct_list without cluttering attributes
 
 - [`print(`*`<amiga_val>`*`)`](https://pepijn-devries.github.io/amigasuite/reference/print.amiga_val.md)
   : Print an interpreted amiga_val without cluttering attributes
