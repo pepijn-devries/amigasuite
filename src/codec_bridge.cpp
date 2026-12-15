@@ -7,6 +7,21 @@ using namespace cpp11;
 
 namespace {
 
+int raw_to_int(SEXP s, int fallback = 0) {
+  if (s == R_NilValue) return fallback;
+  if (Rf_isNumeric(s) && Rf_length(s) > 0) return Rf_asInteger(s);
+  if (TYPEOF(s) == STRSXP && Rf_length(s) > 0) {
+    return std::stoi(std::string(CHAR(STRING_ELT(s, 0))));
+  }
+  if (TYPEOF(s) == RAWSXP) {
+    amigasuite::ByteView v{reinterpret_cast<const uint8_t*>(RAW(s)), static_cast<size_t>(Rf_xlength(s))};
+    if (v.size == 1) return amigasuite::Codec::decode_u8(v, 0, 1)[0];
+    if (v.size == 2) return amigasuite::Codec::decode_u16(v, 0, 2)[0];
+    if (v.size == 4) return static_cast<int>(amigasuite::Codec::decode_u32(v, 0, 4)[0]);
+  }
+  return fallback;
+}
+
 SEXP get_list_element(SEXP list, const char* name) {
   if (list == R_NilValue || TYPEOF(list) != VECSXP) return R_NilValue;
   SEXP names = Rf_getAttrib(list, R_NamesSymbol);
@@ -28,45 +43,55 @@ struct AmigaImageHeader {
   int plane_on_off;
 };
 
-AmigaImageHeader parse_image_header_from_context(SEXP context) {
+AmigaImageHeader parse_image_header_from_context(SEXP context, size_t byte_len) {
+  if (context == R_NilValue || TYPEOF(context) != VECSXP)
+    throw std::invalid_argument("context list required for amiga_bitmap");
+  
+  // 1. Direct width/depth options in context (e.g., PointerMatrix, amiga_hw_sprite)
+  SEXP w_opt = get_list_element(context, "width");
+  SEXP d_opt = get_list_element(context, "depth");
+  if (w_opt != R_NilValue && d_opt != R_NilValue) {
+    int w = raw_to_int(w_opt), d = raw_to_int(d_opt);
+    SEXP h_opt = get_list_element(context, "height");
+    int stride = ((w + 15) / 16) * 2 * d;
+    int h = (h_opt != R_NilValue) ? raw_to_int(h_opt) : (stride > 0 ? static_cast<int>(byte_len / stride) : 0);
+    return AmigaImageHeader{w, h, d, 0, 0};
+  }
+  
   SEXP fields = get_list_element(context, "fields");
-  if (fields == R_NilValue || TYPEOF(fields) != VECSXP || Rf_xlength(fields) == 0) {
-    throw std::invalid_argument("context$fields is required for 'amiga_bitmap'");
+  if (fields == R_NilValue || TYPEOF(fields) != VECSXP || Rf_xlength(fields) == 0)
+    throw std::invalid_argument("context$fields or width/depth required");
+  
+  // 2. Named scalar fields in context$fields (e.g., AmigaBASIC Width/Height/Depth)
+  SEXP fw = get_list_element(fields, "Width");
+  SEXP fh = get_list_element(fields, "Height");
+  SEXP fd = get_list_element(fields, "Depth");
+  if (fw != R_NilValue && fh != R_NilValue && fd != R_NilValue) {
+    return AmigaImageHeader{
+      raw_to_int(fw), raw_to_int(fh), raw_to_int(fd),
+      raw_to_int(get_list_element(fields, "PlanePick")),
+      raw_to_int(get_list_element(fields, "PlaneOnOff"))
+    };
   }
+  
+  // 3. Single struct header in context$fields[[1]] (20-byte struct Image or decoded list)
   SEXP hdr = VECTOR_ELT(fields, 0);
-  
-  // Case 1: Raw 20-byte Intuition struct Image (from build_decode_context)
-  if (TYPEOF(hdr) == RAWSXP) {
-    if (Rf_xlength(hdr) < 16) {
-      throw std::invalid_argument("Raw amiga_image header must be at least 16 bytes");
-    }
-    const uint8_t* p = reinterpret_cast<const uint8_t*>(RAW(hdr));
-    auto read_i16 = [](const uint8_t* b) -> int {
-      return static_cast<int16_t>((static_cast<uint16_t>(b[0]) << 8) | b[1]);
-    };
-    return AmigaImageHeader{
-      read_i16(p + 4),               // Width
-      read_i16(p + 6),               // Height
-      read_i16(p + 8),               // Depth
-      static_cast<int>(p[14]),       // PlanePick
-      static_cast<int>(p[15])        // PlaneOnOff
-    };
+  if (TYPEOF(hdr) == RAWSXP && Rf_xlength(hdr) >= 16) {
+    amigasuite::ByteView v{reinterpret_cast<const uint8_t*>(RAW(hdr)), static_cast<size_t>(Rf_xlength(hdr))};
+    auto dims = amigasuite::Codec::decode_i16(v, 4, 6);
+    auto masks = amigasuite::Codec::decode_u8(v, 14, 2);
+    return AmigaImageHeader{dims[0], dims[1], dims[2], masks[0], masks[1]};
   }
-  
-  // Case 2: Already-decoded R list (e.g., FirstImage or ILBM BMHD)
   if (TYPEOF(hdr) == VECSXP) {
-    SEXP pp_sexp  = get_list_element(hdr, "PlanePick");
-    SEXP poo_sexp = get_list_element(hdr, "PlaneOnOff");
     return AmigaImageHeader{
-      Rf_asInteger(get_list_element(hdr, "Width")),
-      Rf_asInteger(get_list_element(hdr, "Height")),
-      Rf_asInteger(get_list_element(hdr, "Depth")),
-      (pp_sexp  != R_NilValue) ? Rf_asInteger(pp_sexp)  : 0,
-      (poo_sexp != R_NilValue) ? Rf_asInteger(poo_sexp) : 0
+      raw_to_int(get_list_element(hdr, "Width")),
+      raw_to_int(get_list_element(hdr, "Height")),
+      raw_to_int(get_list_element(hdr, "Depth")),
+      raw_to_int(get_list_element(hdr, "PlanePick")),
+      raw_to_int(get_list_element(hdr, "PlaneOnOff"))
     };
   }
-  
-  throw std::invalid_argument("Unsupported image header format in context$fields");
+  throw std::invalid_argument("Unsupported image header in context$fields");
 }
 
 double pixel_aspect_from_context(SEXP context) {
@@ -307,7 +332,7 @@ SEXP cpp_decode_chunk(cpp11::raws raw_vec,
     if (off + len > view.size) {
       throw std::out_of_range("Raw slice exceeds file size");
     }
-    AmigaImageHeader hdr = parse_image_header_from_context(context);
+    AmigaImageHeader hdr = parse_image_header_from_context(context, len);
     std::string layout  = layout_from_context(context);
     double pixel_aspect = pixel_aspect_from_context(context);
     

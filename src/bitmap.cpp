@@ -38,12 +38,23 @@ cpp11::writable::integers_matrix<> decode_planar(
     
     int bit_mask = 1 << target_p;
     for (int y = 0; y < height; ++y) {
-      int row_offset = (layout == "interleaved")
-      ? (y * depth + src_plane) * bytes_per_row
-      : (src_plane * plane_bytes) + (y * bytes_per_row);
-      
       for (int x = 0; x < width; ++x) {
-        int byte_idx = row_offset + (x >> 3);
+        int byte_idx;
+        if (layout == "sprite") {
+          int word_col    = x >> 4;
+          int pair_idx    = src_plane >> 1;
+          int sub_plane   = src_plane & 1;
+          int num_pairs   = (depth + 1) / 2;
+          int strip_bytes = num_pairs * height * 4;
+          int pair_bytes  = height * 4;
+          byte_idx = (word_col * strip_bytes) + (pair_idx * pair_bytes) +
+            (y * 4) + (sub_plane * 2) + ((x >> 3) & 1);
+        } else if (layout == "interleaved") {
+          byte_idx = (y * depth + src_plane) * bytes_per_row + (x >> 3);
+        } else {
+          byte_idx = (src_plane * plane_bytes) + (y * bytes_per_row) + (x >> 3);
+        }
+        
         if (byte_idx < n_bytes) {
           int bit = (src[byte_idx] >> (7 - (x & 7))) & 1;
           if (bit) out_ptr[y + x * height] |= bit_mask;
@@ -81,13 +92,24 @@ cpp11::writable::raws encode_planar(
     if (((plane_pick >> target_p) & 1) == 0) continue;
     
     for (int y = 0; y < height; ++y) {
-      int row_offset = (layout == "interleaved")
-      ? (y * depth + dst_plane) * bytes_per_row
-      : (dst_plane * plane_bytes) + (y * bytes_per_row);
-      
       for (int x = 0; x < width; ++x) {
         if ((mat_ptr[y + x * height] >> target_p) & 1) {
-          dst[row_offset + (x >> 3)] |= (1 << (7 - (x & 7)));
+          int byte_idx;
+          if (layout == "sprite") {
+            int word_col    = x >> 4;
+            int pair_idx    = dst_plane >> 1;
+            int sub_plane   = dst_plane & 1;
+            int num_pairs   = (depth + 1) / 2;
+            int strip_bytes = num_pairs * height * 4;
+            int pair_bytes  = height * 4;
+            byte_idx = (word_col * strip_bytes) + (pair_idx * pair_bytes) +
+              (y * 4) + (sub_plane * 2) + ((x >> 3) & 1);
+          } else if (layout == "interleaved") {
+            byte_idx = (y * depth + dst_plane) * bytes_per_row + (x >> 3);
+          } else {
+            byte_idx = (dst_plane * plane_bytes) + (y * bytes_per_row) + (x >> 3);
+          }
+          dst[byte_idx] |= (1 << (7 - (x & 7)));
         }
       }
     }

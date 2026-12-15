@@ -3,10 +3,8 @@ unknown,file_body,unknown,expr:endoffile,1,1,,,,raw,,,,,editable
 guess,file_body,guess,expr:endoffile,1,1,,,,guess,,,,,editable
 common,amiga_timeval,Seconds,4,1,1,,,,uint32,,,,Elapsed seconds (struct timeval.tv_secs),editable
 common,amiga_timeval,Microseconds,4,1,1,,,,uint32,,,,Elapsed microseconds (struct timeval.tv_micro),editable
-common,amiga_sprite_row,Plane0,2,1,1,,,,uint16,,,,Bitplane 0 word (16 pixels),editable
-common,amiga_sprite_row,Plane1,2,1,1,,,,uint16,,,,Bitplane 1 word (16 pixels),editable
 common,amiga_hw_sprite,PosCtl,4,1,1,,,,raw,,,,Sprite position and control words (VStart/HStart/VStop),editable
-common,amiga_hw_sprite,Rows,,expr:(inherit - 8) / 4,1,,,amiga_sprite_row,struct_list,,,Interleaved 16-bit bitplane word pairs,,editable
+common,amiga_hw_sprite,Rows,expr:inherit - 8,1,1,,,,amiga_bitmap,width:16|depth:2|layout:interleaved|compression:none|pixel_aspect:1|stage:pre,,Interleaved 16-bit bitplane word pairs,,editable
 common,amiga_hw_sprite,EndMarker,4,1,1,,,,uint32,,,,Zero terminator words (0x00000000),derived
 common,amiga_image,LeftEdge,2,1,1,,,,int16,,,,Horizontal offset relative to gadget/window,editable
 common,amiga_image,TopEdge,2,1,1,,,,int16,,,,Vertical offset relative to gadget/window,editable
@@ -25,7 +23,7 @@ system-configuration,file_body,BaudRate,2,1,1,,,,uint16,table:BaudRate|mode:sing
 system-configuration,file_body,KeyRptSpeed,8,1,1,,,amiga_timeval,struct,,,Keyboard repeat speed (Seconds + Microseconds),,editable
 system-configuration,file_body,KeyRptDelay,8,1,1,,,amiga_timeval,struct,,,Keyboard initial repeat delay (Seconds + Microseconds),,editable
 system-configuration,file_body,DoubleClick,8,1,1,,,amiga_timeval,struct,,,Mouse double-click threshold (Seconds + Microseconds),,editable
-system-configuration,file_body,PointerMatrix,72,1,1,,,amiga_hw_sprite,struct,,,16x16x2-bitplane hardware mouse pointer sprite (PosCtl + 16 rows + EndMarker),,editable
+system-configuration,file_body,PointerMatrix,64,1,1,,,,amiga_bitmap,width:16|height:16|depth:2|layout:interleaved|compression:none|pixel_aspect:1|stage:pre,,Workbench mouse pointer sprite data (16x16x2),,editable
 system-configuration,file_body,XOffset,1,1,1,,,,int8,,,,,editable
 system-configuration,file_body,YOffset,1,1,1,,,,int8,,,,,editable
 system-configuration,file_body,SpriteColors,6,1,1,,,,palette0,,,,,editable
@@ -237,9 +235,9 @@ amiga-basic-shape,file_body,Flags,2,1,1,,,,uint16,table:AmigaBasicShapeFlags|mod
 amiga-basic-shape,file_body,PlanePick,2,1,1,,,,uint16,,,,Bitplane pick mask,editable
 amiga-basic-shape,file_body,PlaneOnOff,2,1,1,,,,uint16,,,,Bitplane on/off mask,editable
 amiga-basic-shape,file_body,SpriteData,expr:endoffile,1,1,expr:Flags - (Flags / 2) * 2,,amiga_basic_vsprite,struct,,,Hardware VSprite bitmap and palette when fVSprite bit (bit 0) is set,,editable
-amiga-basic-shape,amiga_basic_vsprite,Rows,,expr:Height,1,,,amiga_sprite_row,struct_list,,,Interleaved 16-bit bitplane word pairs (Height rows),,editable
-amiga-basic-shape,amiga_basic_vsprite,Palette,6,1,1,,,,palette0,,,3 Amiga RGB4 sprite colors (COLOR17-COLOR19),,editable
-amiga-basic-shape,file_body,BobData,expr:endoffile,1,1,expr:1 - (Flags - (Flags / 2) * 2),,,amiga_basic_bob,field:Width|field:Height|field:Depth,,Planar Blitter Object bitmap data when fVSprite bit is 0,,editable
+amiga-basic-shape,amiga_basic_vsprite,Rows,expr:((Width + 15) / 16) * 2 * Height * Depth,1,1,,,,amiga_bitmap,field:Width|field:Height|field:Depth|field:PlanePick|field:PlaneOnOff|layout:sequential|compression:none|pixel_aspect:1|stage:pre,,Planar VSprite bitmap data,,editable
+amiga-basic-shape,amiga_basic_vsprite,Palette,expr:endoffile,1,1,,,,palette0,,,Amiga RGB4 sprite colors (COLOR17-COLOR19 or COLOR17-COLOR31),,editable
+amiga-basic-shape,file_body,BobData,expr:endoffile,1,1,expr:1 - (Flags - (Flags / 2) * 2),,,amiga_bitmap,field:Width|field:Height|field:Depth|field:PlanePick|field:PlaneOnOff|layout:sequential|compression:none|pixel_aspect:1|stage:pre,,Planar Blitter Object bitmap data when fVSprite bit is 0,,editable
 amiga-basic-bmap,file_body,Entries,,expr:until_zero,1,,,bmap_entry,struct_list,,,Library function vector entries ending at 0x00 terminator,,editable
 amiga-basic-bmap,file_body,Terminator,1,1,1,,,,uint8,,,,Zero byte (0x00) marking end of BMAP file,derived
 amiga-basic-bmap,bmap_entry,FunctionName,expr:until_zero,1,1,,,,string_null,,,,Null-terminated AmigaOS library function name,editable
