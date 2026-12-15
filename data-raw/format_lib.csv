@@ -23,7 +23,7 @@ system-configuration,file_body,BaudRate,2,1,1,,,,uint16,table:BaudRate|mode:sing
 system-configuration,file_body,KeyRptSpeed,8,1,1,,,amiga_timeval,struct,,,Keyboard repeat speed (Seconds + Microseconds),,editable
 system-configuration,file_body,KeyRptDelay,8,1,1,,,amiga_timeval,struct,,,Keyboard initial repeat delay (Seconds + Microseconds),,editable
 system-configuration,file_body,DoubleClick,8,1,1,,,amiga_timeval,struct,,,Mouse double-click threshold (Seconds + Microseconds),,editable
-system-configuration,file_body,PointerMatrix,64,1,1,,,,amiga_bitmap,width:16|height:16|depth:2|layout:interleaved|compression:none|pixel_aspect:1|stage:pre,,Workbench mouse pointer sprite data (16x16x2),,editable
+system-configuration,file_body,PointerMatrix,72,1,1,,,,amiga_bitmap,width:16|depth:2|layout:sprite|compression:none|pixel_aspect:1|stage:pre,,Workbench mouse pointer sprite data (36 UWORDs = 72 bytes),,editable
 system-configuration,file_body,XOffset,1,1,1,,,,int8,,,,,editable
 system-configuration,file_body,YOffset,1,1,1,,,,int8,,,,,editable
 system-configuration,file_body,SpriteColors,6,1,1,,,,palette0,,,,,editable
