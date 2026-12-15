@@ -89,7 +89,14 @@ interpret_node <- function(x, cmap, file_type, node_row, simplify = TRUE, lookup
     if (simplify && length(items) > 0L && is_uniform_record_list(items)) {
       return(records_to_df(items))
     }
-    names(items) <- elems$path
+    items <-
+      structure(
+        items,
+        chunk_type = node_row$chunk_type,
+        field_name = node_row$field_name,
+        path       = node_row$path,
+        class      = c("amiga_struct_list", "list")
+      )
     return(items)
   }
   
