@@ -95,6 +95,7 @@ iff,FORM,FormType,4,1,1,,,,string_ascii,,,,Nested IFF form subtype (e.g. ILBM in
 iff,FORM,Chunks,expr:inherit - 4,expr:until_bytes,1,,,iff_chunk,struct_list,,,Nested sequence of IFF chunks,,editable
 iff,LIST,FormType,4,1,1,,,,string_ascii,,,,Shared property subtype for LIST container,immutable
 iff,LIST,Chunks,expr:inherit - 4,expr:until_bytes,1,,,iff_chunk,struct_list,,,Sequence of PROP and FORM chunks inside LIST,,editable
+iff,BODY,Data,expr:inherit,1,1,,,,iff_body,field:FormType|field:BMHD|field:CMAP|field:CAMG|field:VHDR|stage:pre,,Generic IFF BODY payload dispatched by FormType,,editable
 iff,BMHD,Width,2,1,1,,,,uint16,,,,Bitmap width in pixels,editable
 iff,BMHD,Height,2,1,1,,,,uint16,,,,Bitmap height in pixels,editable
 iff,BMHD,XOrigin,2,1,1,,,,int16,,,,Horizontal position,editable
@@ -110,7 +111,6 @@ iff,BMHD,PageWidth,2,1,1,,,,int16,,,,Source page width,editable
 iff,BMHD,PageHeight,2,1,1,,,,int16,,,,Source page height,editable
 iff,CMAP,Colors,3,expr:inherit / 3,1,,,,rgb24,,,,RGB triplets (1 byte each for R,editable
 iff,CAMG,ViewportMode,4,1,1,,,,uint32,table:AmigaViewportMode|mode:multiple,,,Amiga display mode flags (HAM,editable
-iff,BODY,Data,expr:inherit,1,1,,,,ilbm_body,field:BMHD|field:CMAP|field:CAMG,,Planar bitmap data (optionally ByteRun1 compressed),,editable
 iff,VHDR,OneShotHiSamples,4,1,1,,,,uint32,,,,8SVX samples in high octave one-shot part,editable
 iff,VHDR,RepeatHiSamples,4,1,1,,,,uint32,,,,8SVX samples in high octave repeat part,editable
 iff,VHDR,SamplesPerHiCycle,4,1,1,,,,uint32,,,,8SVX samples per cycle in high octave,editable

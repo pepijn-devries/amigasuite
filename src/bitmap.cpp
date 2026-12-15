@@ -1,5 +1,7 @@
 #include <amigasuite/amiga_bitmap.hpp>
+#include <amigasuite/codec.hpp>
 #include <cstring>
+#include <vector>
 
 namespace amigasuite {
 
@@ -135,4 +137,12 @@ SEXP cpp_encode_planar(
     std::string layout, int plane_pick) {
   return cpp11::as_sexp(amigasuite::encode_planar(
       mat, depth, layout, plane_pick));
+}
+
+[[cpp11::register]]
+SEXP cpp_resolve_ham_rgb(cpp11::integers_matrix<> mat, int depth, cpp11::strings cmap) {
+  std::vector<std::string> pal(cmap.size());
+  for (R_xlen_t i = 0; i < cmap.size(); ++i) pal[i] = std::string(cmap[i]);
+  auto rgb = amigasuite::Codec::resolve_ham_rgb(INTEGER(mat), mat.ncol(), mat.nrow(), depth, pal);
+  return cpp11::as_sexp(rgb);
 }

@@ -11,7 +11,8 @@ new_amiga_bitmap(
   palette = NULL,
   pixel_aspect = 1,
   plane_pick = 0L,
-  plane_on_off = 0L
+  plane_on_off = 0L,
+  compression = 0L
 )
 }
 \arguments{

@@ -174,6 +174,13 @@ build_decode_context <- function(x, cmap, node_row, rule, deps) {
     fields <- stats::setNames(vector("list", length(wanted)), wanted)
     for (fname in wanted) {
       f_rows <- cmap[cmap$field_name == fname & cmap$byte_length > 0L, , drop = FALSE]
+      if (nrow(f_rows) == 0L) {
+        f_rows <- cmap[
+          cmap$chunk_type == fname & cmap$var_interpreter == "struct" &
+            cmap$byte_length > 0L,
+          , drop = FALSE
+        ]
+      }
       f_rows <- f_rows[order(f_rows$offset), , drop = FALSE]
       if (nrow(f_rows) == 1L) {
         s <- f_rows$offset[1L] + 1L

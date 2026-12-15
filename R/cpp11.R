@@ -8,6 +8,10 @@ cpp_encode_planar <- function(mat, depth, layout, plane_pick) {
   .Call(`_amigasuite_cpp_encode_planar`, mat, depth, layout, plane_pick)
 }
 
+cpp_resolve_ham_rgb <- function(mat, depth, cmap) {
+  .Call(`_amigasuite_cpp_resolve_ham_rgb`, mat, depth, cmap)
+}
+
 cpp_decode_chunk <- function(raw_vec, offset, byte_length, var_interpreter, is_variable_length, context) {
   .Call(`_amigasuite_cpp_decode_chunk`, raw_vec, offset, byte_length, var_interpreter, is_variable_length, context)
 }

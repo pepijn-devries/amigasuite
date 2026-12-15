@@ -14,7 +14,8 @@ new_amiga_bitmap <- function(data,
                              palette = NULL,
                              pixel_aspect = 1.0,
                              plane_pick = 0L,
-                             plane_on_off = 0L) {
+                             plane_on_off = 0L,
+                             compression = 0L) {
   stopifnot(is.matrix(data), is.integer(data))
   structure(
     data,
@@ -24,6 +25,7 @@ new_amiga_bitmap <- function(data,
     pixel_aspect = as.numeric(pixel_aspect),
     plane_pick   = as.integer(plane_pick),
     plane_on_off = as.integer(plane_on_off),
+    compression  = as.integer(compression),
     class        = c("amiga_bitmap", "matrix", "array")
   )
 }
@@ -58,9 +60,13 @@ plot.amiga_bitmap <- function(x, asp = attr(x, "pixel_aspect") %||% 1.0,
 
 #' @export
 as.raster.amiga_bitmap <- function(x, ...) {
-  pal <- attr(x, "palette")
-  idx <- as.integer(x) + 1L
-  cols <- pal[pmin(pmax(idx, 1L), length(pal))]
+  mode <- attr(x, "mode") %||% "indexed"
+  pal  <- attr(x, "palette")
+  cols <- switch(mode,
+                 ham6 = , ham8 = sprintf("#%06X", cpp_resolve_ham_rgb(x, attr(x, "depth"), pal)),
+                 direct = sprintf("#%06X", as.integer(x)),
+                 pal[pmin(pmax(as.integer(x) + 1L, 1L), length(pal))]
+  )
   grDevices::as.raster(matrix(cols, nrow = nrow(x), ncol = ncol(x)))
 }
 

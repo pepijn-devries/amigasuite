@@ -7,6 +7,7 @@ using namespace cpp11;
 
 namespace {
 
+
 int raw_to_int(SEXP s, int fallback = 0) {
   if (s == R_NilValue) return fallback;
   if (Rf_isNumeric(s) && Rf_length(s) > 0) return Rf_asInteger(s);
@@ -33,6 +34,64 @@ SEXP get_list_element(SEXP list, const char* name) {
     }
   }
   return R_NilValue;
+}
+
+struct IlbmSpec {
+  int w;
+  int h;
+  int planes;
+  int masking;
+  int compression;
+  double aspect;
+  std::string mode;
+  std::vector<std::string> palette;
+};
+
+IlbmSpec parse_ilbm_context(SEXP fields, double default_aspect) {
+  SEXP bmhd = get_list_element(fields, "BMHD");
+  if (bmhd == R_NilValue || TYPEOF(bmhd) != RAWSXP || Rf_xlength(bmhd) < 16) {
+    throw std::invalid_argument("Valid BMHD chunk required in context$fields for ILBM BODY");
+  }
+  amigasuite::ByteView bv{
+    reinterpret_cast<const uint8_t*>(RAW(bmhd)),
+    static_cast<size_t>(Rf_xlength(bmhd))
+  };
+  auto wh    = amigasuite::Codec::decode_u16(bv, 0, 4);
+  auto flags = amigasuite::Codec::decode_u8(bv, 8, 8); // [0]=nPlanes,[1]=masking,[2]=comp,[6]=xAsp,[7]=yAsp
+  double asp = (flags[6] > 0 && flags[7] > 0)
+    ? static_cast<double>(flags[7]) / static_cast<double>(flags[6])
+    : default_aspect;
+  
+  uint32_t camg_val = 0;
+  SEXP camg = get_list_element(fields, "CAMG");
+  if (camg != R_NilValue && TYPEOF(camg) == RAWSXP && Rf_xlength(camg) >= 4) {
+    amigasuite::ByteView cv{reinterpret_cast<const uint8_t*>(RAW(camg)), 4};
+    camg_val = static_cast<uint32_t>(amigasuite::Codec::decode_u32(cv, 0, 4)[0]);
+  }
+  
+  std::string mode = "indexed";
+  if ((camg_val & 0x0800u) && (flags[0] == 6 || flags[0] == 8)) {
+    mode = (flags[0] == 8) ? "ham8" : "ham6";
+  } else if ((camg_val & 0x0080u) && flags[0] == 6) {
+    mode = "ehb";
+  } else if (flags[0] == 24) {
+    mode = "direct";
+  }
+  
+  std::vector<std::string> pal;
+  SEXP cmap = get_list_element(fields, "CMAP");
+  if (cmap != R_NilValue && TYPEOF(cmap) == RAWSXP && Rf_xlength(cmap) >= 3) {
+    amigasuite::ByteView pv{
+      reinterpret_cast<const uint8_t*>(RAW(cmap)),
+      static_cast<size_t>(Rf_xlength(cmap))
+    };
+    pal = amigasuite::Codec::decode_rgb24(pv, 0, pv.size);
+    if (mode == "ehb") {
+      pal = amigasuite::Codec::expand_ehb_palette(pal);
+    }
+  }
+  
+  return IlbmSpec{wh[0], wh[1], flags[0], flags[1], flags[2], asp, mode, std::move(pal)};
 }
 
 struct AmigaImageHeader {
@@ -369,6 +428,59 @@ SEXP cpp_decode_chunk(cpp11::raws raw_vec,
     SEXP res = attach_amiga_attrs(bmp, var_interpreter, len, is_variable_length);
     UNPROTECT(2);
     return res;
+  }
+  if (var_interpreter == "iff_body") {
+    SEXP fields = get_list_element(context, "fields");
+    SEXP ft = get_list_element(fields, "FormType");
+    std::string form(reinterpret_cast<const char*>(RAW(ft)), Rf_xlength(ft));
+    if (form == "ILBM") {
+      auto spec = parse_ilbm_context(fields, pixel_aspect_from_context(context));
+      int stride_planes = spec.planes + (spec.masking == 1 ? 1 : 0);
+      size_t row_bytes = ((spec.w + 15) / 16) * 2 * stride_planes;
+      auto unpacked = (spec.compression == 1)
+        ? amigasuite::Codec::decompress_byterun1(view, off, len, row_bytes * spec.h)
+          : std::vector<uint8_t>(view.data + off, view.data + off + len);
+      
+      // Wrap the unpacked bytes in a cpp11::raws vector for decode_planar
+      writable::raws slice(unpacked.size());
+      if (!unpacked.empty()) {
+        std::memcpy(RAW(slice), unpacked.data(), unpacked.size());
+      }
+      
+      // If a stencil mask plane is interleaved (masking == 1), skip it by setting plane_pick
+      int plane_pick = (spec.masking == 1 && spec.planes < 31)
+        ? ((1 << spec.planes) - 1)
+        : 0;
+      
+      SEXP mat = PROTECT(cpp11::as_sexp(amigasuite::decode_planar(
+        slice, spec.w, spec.h, stride_planes, "interleaved", plane_pick, 0)));
+      
+      // Convert std::vector<std::string> palette to R character vector (or R_NilValue)
+      SEXP pal_sexp = R_NilValue;
+      if (!spec.palette.empty()) {
+        writable::strings pal_vec(spec.palette.size());
+        for (size_t i = 0; i < spec.palette.size(); ++i) {
+          pal_vec[i] = spec.palette[i];
+        }
+        pal_sexp = pal_vec;
+      }
+      PROTECT(pal_sexp);
+      
+      cpp11::function new_bitmap = cpp11::package("amigasuite")["new_amiga_bitmap"];
+      SEXP bmp = PROTECT(new_bitmap(
+        mat,
+        cpp11::named_arg("depth")        = spec.planes,
+        cpp11::named_arg("mode")         = spec.mode,
+        cpp11::named_arg("palette")      = pal_sexp,
+        cpp11::named_arg("pixel_aspect") = spec.aspect,
+        cpp11::named_arg("compression")  = spec.compression
+      ));
+      
+      // Tag with "amiga_bitmap" so cpp_encode_chunk() can re-encode it directly
+      SEXP res = attach_amiga_attrs(bmp, "amiga_bitmap", len, is_variable_length);
+      UNPROTECT(3);
+      return res;
+    }
   }
   
   // Fallback ("raw", "guess", or custom unimplemented types): return untouched raw slice
