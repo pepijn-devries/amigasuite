@@ -216,7 +216,7 @@ diskfont,file_body,tf_CharKern,4,1,1,,,,uint32,,,,Offset (from byte 32) to kerni
 diskfont,file_body,CharLoc,4,expr:tf_HiChar - tf_LoChar + 2,1,,expr:32 + tf_CharLoc,,uint16,,,,Pairs of (bitOffset,editable
 diskfont,file_body,CharSpace,2,expr:tf_HiChar - tf_LoChar + 2,1,expr:tf_CharSpace,expr:32 + tf_CharSpace,,int16,,,,Proportional character widths,editable
 diskfont,file_body,CharKern,2,expr:tf_HiChar - tf_LoChar + 2,1,expr:tf_CharKern,expr:32 + tf_CharKern,,int16,,,,Character kerning offsets,editable
-diskfont,file_body,CharData,expr:tf_Modulo * tf_YSize,1,1,,expr:32 + tf_CharData,,raw,,,,1-bit planar glyph strike bitmap,editable
+diskfont,file_body,CharData,expr:tf_Modulo * tf_YSize,1,1,,expr:32 + tf_CharData,,amiga_bitmap,field:tf_Modulo|field:tf_YSize|depth:1|layout:sequential|compression:none|pixel_aspect:2|stage:pre,,1-bit planar glyph strike bitmap,editable
 diskfont,file_body,HunkTail,expr:endoffile,1,1,,expr:32 + CodeLongwords * 4,,raw,,,,HUNK_RELOC32 and HUNK_END blocks,editable
 amiga-basic,file_body,Magic,2,1,1,,,,raw,,,,File header (0xF5 0x00 = tokenized; 0xF4 0xC2 = protected),immutable
 amiga-basic,file_body,Lines,,expr:until_zero,1,,,amiga_basic_line,struct_list,,,Tokenized program lines ending at 0x00 terminator,,editable

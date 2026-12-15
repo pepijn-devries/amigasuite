@@ -62,7 +62,7 @@ AmigaImageHeader parse_image_header_from_context(SEXP context, size_t byte_len) 
   if (fields == R_NilValue || TYPEOF(fields) != VECSXP || Rf_xlength(fields) == 0)
     throw std::invalid_argument("context$fields or width/depth required");
   
-  // 2. Named scalar fields in context$fields (e.g., AmigaBASIC Width/Height/Depth)
+  // 2a. Named scalar fields in context$fields (e.g., AmigaBASIC Width/Height/Depth)
   SEXP fw = get_list_element(fields, "Width");
   SEXP fh = get_list_element(fields, "Height");
   SEXP fd = get_list_element(fields, "Depth");
@@ -71,6 +71,20 @@ AmigaImageHeader parse_image_header_from_context(SEXP context, size_t byte_len) 
       raw_to_int(fw), raw_to_int(fh), raw_to_int(fd),
       raw_to_int(get_list_element(fields, "PlanePick")),
       raw_to_int(get_list_element(fields, "PlaneOnOff"))
+    };
+  }
+
+  // 2b. Amiga TextFont strike fields in context$fields (tf_Modulo * 8 wide, tf_YSize tall, depth 1)
+  SEXP fmod = get_list_element(fields, "tf_Modulo");
+  SEXP fys  = get_list_element(fields, "tf_YSize");
+  if (fmod != R_NilValue && fys != R_NilValue) {
+    int depth = (d_opt != R_NilValue) ? raw_to_int(d_opt) : 1;
+    return AmigaImageHeader{
+      raw_to_int(fmod) * 8,
+      raw_to_int(fys),
+      depth,
+      0,
+      0
     };
   }
   
