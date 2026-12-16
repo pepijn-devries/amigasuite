@@ -26,6 +26,20 @@ extern "C" SEXP _amigasuite_cpp_resolve_ham_rgb(SEXP mat, SEXP depth, SEXP cmap)
     return cpp11::as_sexp(cpp_resolve_ham_rgb(cpp11::as_cpp<cpp11::decay_t<cpp11::integers_matrix<>>>(mat), cpp11::as_cpp<cpp11::decay_t<int>>(depth), cpp11::as_cpp<cpp11::decay_t<cpp11::strings>>(cmap)));
   END_CPP11
 }
+// bitmap.cpp
+SEXP cpp_quantize_palette(cpp11::integers rgb_pixels, int n_colors, int color_bits, std::string metric, float weight_power);
+extern "C" SEXP _amigasuite_cpp_quantize_palette(SEXP rgb_pixels, SEXP n_colors, SEXP color_bits, SEXP metric, SEXP weight_power) {
+  BEGIN_CPP11
+    return cpp11::as_sexp(cpp_quantize_palette(cpp11::as_cpp<cpp11::decay_t<cpp11::integers>>(rgb_pixels), cpp11::as_cpp<cpp11::decay_t<int>>(n_colors), cpp11::as_cpp<cpp11::decay_t<int>>(color_bits), cpp11::as_cpp<cpp11::decay_t<std::string>>(metric), cpp11::as_cpp<cpp11::decay_t<float>>(weight_power)));
+  END_CPP11
+}
+// bitmap.cpp
+SEXP cpp_encode_bitmap(cpp11::integers_matrix<> rgb_mat, std::string mode, int depth, cpp11::strings palette, std::string dither, int color_bits, std::string metric, float weight_power);
+extern "C" SEXP _amigasuite_cpp_encode_bitmap(SEXP rgb_mat, SEXP mode, SEXP depth, SEXP palette, SEXP dither, SEXP color_bits, SEXP metric, SEXP weight_power) {
+  BEGIN_CPP11
+    return cpp11::as_sexp(cpp_encode_bitmap(cpp11::as_cpp<cpp11::decay_t<cpp11::integers_matrix<>>>(rgb_mat), cpp11::as_cpp<cpp11::decay_t<std::string>>(mode), cpp11::as_cpp<cpp11::decay_t<int>>(depth), cpp11::as_cpp<cpp11::decay_t<cpp11::strings>>(palette), cpp11::as_cpp<cpp11::decay_t<std::string>>(dither), cpp11::as_cpp<cpp11::decay_t<int>>(color_bits), cpp11::as_cpp<cpp11::decay_t<std::string>>(metric), cpp11::as_cpp<cpp11::decay_t<float>>(weight_power)));
+  END_CPP11
+}
 // codec_bridge.cpp
 SEXP cpp_decode_chunk(cpp11::raws raw_vec, double offset, double byte_length, std::string var_interpreter, bool is_variable_length, SEXP context);
 extern "C" SEXP _amigasuite_cpp_decode_chunk(SEXP raw_vec, SEXP offset, SEXP byte_length, SEXP var_interpreter, SEXP is_variable_length, SEXP context) {
@@ -50,12 +64,14 @@ extern "C" SEXP _amigasuite_cpp_map_file(SEXP raw_vec, SEXP file_type, SEXP rule
 
 extern "C" {
 static const R_CallMethodDef CallEntries[] = {
-    {"_amigasuite_cpp_decode_chunk",    (DL_FUNC) &_amigasuite_cpp_decode_chunk,    6},
-    {"_amigasuite_cpp_decode_planar",   (DL_FUNC) &_amigasuite_cpp_decode_planar,   7},
-    {"_amigasuite_cpp_encode_chunk",    (DL_FUNC) &_amigasuite_cpp_encode_chunk,    4},
-    {"_amigasuite_cpp_encode_planar",   (DL_FUNC) &_amigasuite_cpp_encode_planar,   4},
-    {"_amigasuite_cpp_map_file",        (DL_FUNC) &_amigasuite_cpp_map_file,        3},
-    {"_amigasuite_cpp_resolve_ham_rgb", (DL_FUNC) &_amigasuite_cpp_resolve_ham_rgb, 3},
+    {"_amigasuite_cpp_decode_chunk",     (DL_FUNC) &_amigasuite_cpp_decode_chunk,     6},
+    {"_amigasuite_cpp_decode_planar",    (DL_FUNC) &_amigasuite_cpp_decode_planar,    7},
+    {"_amigasuite_cpp_encode_bitmap",    (DL_FUNC) &_amigasuite_cpp_encode_bitmap,    8},
+    {"_amigasuite_cpp_encode_chunk",     (DL_FUNC) &_amigasuite_cpp_encode_chunk,     4},
+    {"_amigasuite_cpp_encode_planar",    (DL_FUNC) &_amigasuite_cpp_encode_planar,    4},
+    {"_amigasuite_cpp_map_file",         (DL_FUNC) &_amigasuite_cpp_map_file,         3},
+    {"_amigasuite_cpp_quantize_palette", (DL_FUNC) &_amigasuite_cpp_quantize_palette, 5},
+    {"_amigasuite_cpp_resolve_ham_rgb",  (DL_FUNC) &_amigasuite_cpp_resolve_ham_rgb,  3},
     {NULL, NULL, 0}
 };
 }

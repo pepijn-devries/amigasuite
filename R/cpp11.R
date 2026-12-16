@@ -12,6 +12,14 @@ cpp_resolve_ham_rgb <- function(mat, depth, cmap) {
   .Call(`_amigasuite_cpp_resolve_ham_rgb`, mat, depth, cmap)
 }
 
+cpp_quantize_palette <- function(rgb_pixels, n_colors, color_bits, metric, weight_power) {
+  .Call(`_amigasuite_cpp_quantize_palette`, rgb_pixels, n_colors, color_bits, metric, weight_power)
+}
+
+cpp_encode_bitmap <- function(rgb_mat, mode, depth, palette, dither, color_bits, metric, weight_power) {
+  .Call(`_amigasuite_cpp_encode_bitmap`, rgb_mat, mode, depth, palette, dither, color_bits, metric, weight_power)
+}
+
 cpp_decode_chunk <- function(raw_vec, offset, byte_length, var_interpreter, is_variable_length, context) {
   .Call(`_amigasuite_cpp_decode_chunk`, raw_vec, offset, byte_length, var_interpreter, is_variable_length, context)
 }
