@@ -27,6 +27,9 @@ TODO
 
 ## All functions
 
+- [`as_amiga_bitmap()`](https://pepijn-devries.github.io/amigasuite/reference/as_amiga_bitmap.md)
+  : Convert a Raster or Color Matrix to an Amiga Bitmap
+
 - [`` `$`( ``*`<amiga_raw>`*`)`](https://pepijn-devries.github.io/amigasuite/reference/cash-.amiga_raw.md)
   :
 
@@ -52,6 +55,9 @@ TODO
 
 - [`print(`*`<amiga_val>`*`)`](https://pepijn-devries.github.io/amigasuite/reference/print.amiga_val.md)
   : Print an interpreted amiga_val without cluttering attributes
+
+- [`quantize_palette()`](https://pepijn-devries.github.io/amigasuite/reference/quantize_palette.md)
+  : Quantize Colors from a Raster or Color Matrix
 
 - [`read_amiga_raw()`](https://pepijn-devries.github.io/amigasuite/reference/read_amiga_raw.md)
   : Read a classic Commodore Amiga file into an indexed raw object

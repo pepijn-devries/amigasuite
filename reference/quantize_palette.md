@@ -1,0 +1,48 @@
+# Quantize Colors from a Raster or Color Matrix
+
+Generates an optimal Amiga color palette using perceptual Median-Cut
+clustering in CIELAB space, snapped to OCS/ECS 12-bit (`0x0RGB`) or AGA
+24-bit precision.
+
+## Usage
+
+``` r
+quantize_palette(
+  x,
+  n_colors = 16L,
+  color_bits = 12L,
+  metric = c("lab"),
+  background = "#000000",
+  weight_power = 0.5
+)
+```
+
+## Arguments
+
+- x:
+
+  A `raster` object
+  ([`grDevices::as.raster()`](https://rdrr.io/r/grDevices/as.raster.html))
+  or a matrix/vector of R color strings.
+
+- n_colors:
+
+  Integer target number of palette colors (e.g., `4`, `16`, `32`).
+
+- color_bits:
+
+  Hardware color precision: `12L` (OCS/ECS 4-bit/channel, default) or
+  `24L` (AGA 8-bit/channel).
+
+- metric:
+
+  Perceptual color distance metric (currently `"lab"`).
+
+- background:
+
+  Background color used to composite semi-transparent pixels before
+  quantization (default `"#000000"`).
+
+## Value
+
+Character vector of hex RGB strings (`"#RRGGBB"`).
