@@ -9,7 +9,8 @@ write_amiga_raw(x, path)
 \arguments{
 \item{x}{An \code{"amiga_raw"} object.}
 
-\item{path}{Destination file path.}
+\item{path}{Destination file path. It can also be a
+\code{\link[adfExplorer:virtual_path]{adfExplorer::virtual_path()}} referencing a virtual file.}
 }
 \value{
 Returns \code{path} invisibly.

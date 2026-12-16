@@ -7,7 +7,8 @@
 read_amiga_raw(path, file_type)
 }
 \arguments{
-\item{path}{Path to the binary file.}
+\item{path}{Path to the binary file. It can also be a
+\code{\link[adfExplorer:virtual_path]{adfExplorer::virtual_path()}} referencing a virtual file.}
 
 \item{file_type}{Format identifier matching \code{.format_lib} (e.g., \code{"iff"},
 \code{"tracker-module"}, \code{"system-configuration"}, \code{"font-contents"}, \code{"diskfont"}).}

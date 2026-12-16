@@ -13,7 +13,8 @@ new_amiga_raw(x, chunk_map, file_type, source_path = NA_character_)
 
 \item{file_type}{Character scalar identifying the format (e.g. \code{"iff"}, \code{"tracker-module"}).}
 
-\item{source_path}{Optional character scalar recording the origin file path.}
+\item{source_path}{Optional character scalar recording the origin file path. It
+can also be a \code{\link[adfExplorer:virtual_path]{adfExplorer::virtual_path()}} referencing a virtual file.}
 }
 \value{
 An S3 object of class \code{c("amiga_<type>", "amiga_raw")}.
