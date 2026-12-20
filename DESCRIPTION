@@ -1,6 +1,6 @@
 Package: amigasuite
 Title: Tools for Reading and Interpreting Commodore Amiga File Formats
-Version: 0.0.0.9005
+Version: 0.0.0.9006
 Authors@R: 
     c(
       person(
@@ -21,6 +21,9 @@ Depends:
     R (>= 4.1.0)
 Imports:
     grDevices
+Suggests:
+    adfExplorer (>= 2.0.0),
+    testthat (>= 3.0.0)
 SystemRequirements: C++17
 License: GPL (>= 3)
 Encoding: UTF-8
@@ -29,8 +32,6 @@ Roxygen: list(markdown = TRUE)
 LinkingTo:
     cpp11
 Config/roxygen2/version: 8.1.0
-Suggests: 
-    testthat (>= 3.0.0)
 Config/testthat/edition: 3
 BugReports: https://pepijn-devries.github.io/amigasuite/issues
 URL: https://pepijn-devries.github.io/amigasuite/, https://github.com/pepijn-devries/amigasuite/

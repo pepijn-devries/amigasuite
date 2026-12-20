@@ -5,7 +5,8 @@
 #' @param x A `raw` vector containing the untouched file bytes.
 #' @param chunk_map A `data.frame` of byte offsets and lengths produced by `cpp_map_file()`.
 #' @param file_type Character scalar identifying the format (e.g. `"iff"`, `"tracker-module"`).
-#' @param source_path Optional character scalar recording the origin file path.
+#' @param source_path Optional character scalar recording the origin file path. It
+#' can also be a [adfExplorer::virtual_path()] referencing a virtual file.
 #' @return An S3 object of class `c("amiga_<type>", "amiga_raw")`.
 #' @keywords internal
 new_amiga_raw <- function(x, chunk_map, file_type, source_path = NA_character_) {
@@ -17,12 +18,15 @@ new_amiga_raw <- function(x, chunk_map, file_type, source_path = NA_character_) 
   )
   
   classes <- build_amiga_classes(x, chunk_map, file_type)
+  if (!inherits(source_path, "virtual_path")) {
+    source_path <- as.character(source_path)[1L]
+  }
   
   structure(
     x,
     chunk_map   = chunk_map,
     file_type   = file_type,
-    source_path = as.character(source_path)[1L],
+    source_path = source_path[1L],
     class       = classes
   )
 }
@@ -86,28 +90,45 @@ validate_amiga_raw <- function(x) {
 
 #' Read a classic Commodore Amiga file into an indexed raw object
 #'
-#' @param path Path to the binary file.
+#' @param path Path to the binary file. It can also be a
+#'   [adfExplorer::virtual_path()] referencing a virtual file.
 #' @param file_type Format identifier matching `.format_lib` (e.g., `"iff"`,
 #'   `"tracker-module"`, `"system-configuration"`, `"font-contents"`, `"diskfont"`).
 #' @return A validated S3 object inheriting from `"amiga_raw"`.
 #' @export
 read_amiga_raw <- function(path, file_type) {
-  if (!file.exists(path)) {
-    stop("File does not exist: ", path, call. = FALSE)
-  }
-  file_size <- file.info(path)$size
-  raw_data <- readBin(path, what = "raw", n = file_size)
-  map_raw_data(raw_data, file_type, normalizePath(path, mustWork = FALSE))
+  raw_data <- 
+    if (inherits(path, c("virtual_path", "adf_file_con"))) {
+      read_adf_bytes(path)
+    } else {
+      if (!file.exists(path)) {
+        stop("File does not exist: ", path, call. = FALSE)
+      }
+      file_size <- file.info(path)$size
+      path <- normalizePath(path, mustWork = FALSE)
+      readBin(path, what = "raw", n = file_size)
+    }
+  map_raw_data(raw_data, file_type, path)
 }
 
 #' Write an amiga_raw object back to disk losslessly
 #'
 #' @param x An `"amiga_raw"` object.
-#' @param path Destination file path.
+#' @param path Destination file path. It can also be a
+#'   [adfExplorer::virtual_path()] referencing a virtual file.
 #' @return Returns `path` invisibly.
 #' @export
 write_amiga_raw <- function(x, path) {
   validate_amiga_raw(x)
+  if (inherits(path, c("virtual_path", "adf_file_con"))) {
+    if (requireNamespace("adfExplorer")) {
+      path <- adfExplorer::adf_file_con(path, writable = TRUE)
+      on.exit(close.connection(path))
+    } else {
+      stop("Writing to a virtual path requires package 'adfExplorer'.",
+           call. = FALSE)
+    }
+  }
   writeBin(as.raw(x), con = path)
   invisible(path)
 }
@@ -137,4 +158,20 @@ map_raw_data <- function(raw_data, file_type, path, ...) {
     source_path = path
   )
   validate_amiga_raw(obj)
+}
+
+read_adf_bytes <- function(target, writable = FALSE) {
+  if (!requireNamespace("adfExplorer", quietly = TRUE))
+    stop("Package 'adfExplorer' is required for virtual ADF paths.", call. = FALSE)
+  con <- if (inherits(target, "adf_file_con")) {
+    target
+  } else {
+    adfExplorer::adf_file_con(target, writable = writable)
+  }
+  if (!inherits(target, "adf_file_con")) on.exit(close(con), add = TRUE)
+  if (writable) return(con)
+  chunks <- list()
+  while (length(buf <- adfExplorer::readBin(con, "raw", n = 65536L)) > 0L)
+    chunks[[length(chunks) + 1L]] <- buf
+  unlist(chunks, use.names = FALSE)
 }

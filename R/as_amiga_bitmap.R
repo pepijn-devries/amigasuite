@@ -31,7 +31,7 @@ as_amiga_bitmap <- function(x,
                             pixel_aspect = 1.0,
                             rescale = FALSE,
                             metric = c("lab"),
-                            weight_power = 0.25,
+                            weight_power = 0,
                             compression = 0L) {
   mode   <- match.arg(mode)
   dither <- match.arg(dither)
@@ -101,6 +101,7 @@ as_amiga_bitmap <- function(x,
 #' @param metric Perceptual color distance metric (currently `"lab"`).
 #' @param background Background color used to composite semi-transparent pixels
 #'   before quantization (default `"#000000"`).
+#' @param weight_power Frequency weighting exponent in `[0, 1]` for quantization.
 #' @return Character vector of hex RGB strings (`"#RRGGBB"`).
 #' @export
 quantize_palette <- function(x,
@@ -108,7 +109,7 @@ quantize_palette <- function(x,
                              color_bits = 12L,
                              metric = c("lab"),
                              background = "#000000",
-                             weight_power = 0.5) {
+                             weight_power = 0) {
   metric <- match.arg(metric)
   color_bits <- as.integer(color_bits)
   if (!color_bits %in% c(12L, 24L)) {

@@ -47,8 +47,18 @@ struct IlbmSpec {
   std::vector<std::string> palette;
 };
 
+SEXP unwrap_raw(SEXP obj) {
+  while (obj != R_NilValue && TYPEOF(obj) == VECSXP) {
+    R_xlen_t n = Rf_xlength(obj);
+    if (n == 0) return R_NilValue;
+    // Take the last (most locally nested / most recent) element
+    obj = VECTOR_ELT(obj, n - 1);
+  }
+  return (obj != R_NilValue && TYPEOF(obj) == RAWSXP) ? obj : R_NilValue;
+}
+
 IlbmSpec parse_ilbm_context(SEXP fields, double default_aspect) {
-  SEXP bmhd = get_list_element(fields, "BMHD");
+  SEXP bmhd = unwrap_raw(get_list_element(fields, "BMHD"));
   if (bmhd == R_NilValue || TYPEOF(bmhd) != RAWSXP || Rf_xlength(bmhd) < 16) {
     throw std::invalid_argument("Valid BMHD chunk required in context$fields for ILBM BODY");
   }
@@ -63,7 +73,7 @@ IlbmSpec parse_ilbm_context(SEXP fields, double default_aspect) {
     : default_aspect;
   
   uint32_t camg_val = 0;
-  SEXP camg = get_list_element(fields, "CAMG");
+  SEXP camg = unwrap_raw(get_list_element(fields, "CAMG"));
   if (camg != R_NilValue && TYPEOF(camg) == RAWSXP && Rf_xlength(camg) >= 4) {
     amigasuite::ByteView cv{reinterpret_cast<const uint8_t*>(RAW(camg)), 4};
     camg_val = static_cast<uint32_t>(amigasuite::Codec::decode_u32(cv, 0, 4)[0]);
@@ -79,7 +89,7 @@ IlbmSpec parse_ilbm_context(SEXP fields, double default_aspect) {
   }
   
   std::vector<std::string> pal;
-  SEXP cmap = get_list_element(fields, "CMAP");
+  SEXP cmap = unwrap_raw(get_list_element(fields, "CMAP"));
   if (cmap != R_NilValue && TYPEOF(cmap) == RAWSXP && Rf_xlength(cmap) >= 3) {
     amigasuite::ByteView pv{
       reinterpret_cast<const uint8_t*>(RAW(cmap)),
@@ -431,7 +441,10 @@ SEXP cpp_decode_chunk(cpp11::raws raw_vec,
   }
   if (var_interpreter == "iff_body") {
     SEXP fields = get_list_element(context, "fields");
-    SEXP ft = get_list_element(fields, "FormType");
+    SEXP ft = unwrap_raw(get_list_element(fields, "FormType"));
+    if (ft == R_NilValue) {
+      throw std::invalid_argument("Valid FormType required in context$fields for iff_body");
+    }
     std::string form(reinterpret_cast<const char*>(RAW(ft)), Rf_xlength(ft));
     if (form == "ILBM") {
       auto spec = parse_ilbm_context(fields, pixel_aspect_from_context(context));
