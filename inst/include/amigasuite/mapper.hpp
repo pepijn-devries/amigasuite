@@ -357,7 +357,7 @@ private:
       return std::vector<size_t>(n, rem);
     }
     if (rule.byte_length.rfind("expr:", 0) == 0) {
-      auto vals = eval_expr(rule.byte_length, parent_id);
+      auto vals = eval_expr(rule.byte_length, parent_id, inherited_size);
       std::vector<size_t> sizes;
       sizes.reserve(vals.size());
       for (int64_t v : vals) sizes.push_back(static_cast<size_t>(v));
@@ -396,7 +396,7 @@ private:
       }
       return (pos - cursor_) + 1; // includes trailing 0x00 byte
     }
-    auto vals = eval_expr(expr, parent_id);
+    auto vals = eval_expr(expr, parent_id, inherited_size);
     if (vals.size() != 1) {
       throw std::invalid_argument("Scalar field byte_length must evaluate to 1 value: " + expr);
     }
