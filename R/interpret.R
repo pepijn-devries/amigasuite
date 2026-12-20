@@ -224,21 +224,6 @@ build_decode_context <- function(x, cmap, node_row, rule, deps) {
           , drop = FALSE
         ]
       }
-      # If multiple matches exist across frames/containers, scope to nearest enclosing ancestor
-      if (nrow(f_rows) > 1L && length(ancestors) > 0L) {
-        for (anc_id in ancestors) {
-          anc_prefix <- paste0(cmap$path[cmap$node_id == anc_id][1L], "/")
-          scoped <- f_rows[
-            startsWith(f_rows$path, anc_prefix) & f_rows$offset <= node_row$offset,
-            , drop = FALSE
-          ]
-          if (nrow(scoped) >= 1L) {
-            # Pick the closest preceding match within this container
-            f_rows <- scoped[which.max(scoped$offset), , drop = FALSE]
-            break
-          }
-        }
-      }
       f_rows <- f_rows[order(f_rows$offset), , drop = FALSE]
       if (nrow(f_rows) == 1L) {
         s <- f_rows$offset[1L] + 1L
@@ -254,6 +239,7 @@ build_decode_context <- function(x, cmap, node_row, rule, deps) {
         fields[[fname]] <- slices
       }
     }
+    
     ctx$fields <- fields
   }
 
