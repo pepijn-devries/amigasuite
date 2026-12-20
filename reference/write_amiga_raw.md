@@ -16,7 +16,9 @@ write_amiga_raw(x, path)
 
 - path:
 
-  Destination file path.
+  Destination file path. It can also be a
+  [`adfExplorer::virtual_path()`](https://pepijn-devries.github.io/adfExplorer/reference/virtual_path.html)
+  referencing a virtual file.
 
 ## Value
 

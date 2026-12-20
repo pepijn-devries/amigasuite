@@ -11,7 +11,7 @@ AGA 24-bit precision."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">amigasuite</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9005</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9006</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -33,7 +33,7 @@ AGA 24-bit precision."></head><body>
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Quantize Colors from a Raster or Color Matrix</h1>
-      <small class="dont-index">Source: <a href="https://github.com/pepijn-devries/amigasuite/blob/main/R/raster_as_amiga_bitmap.R" class="external-link"><code>R/raster_as_amiga_bitmap.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/pepijn-devries/amigasuite/blob/main/R/as_amiga_bitmap.R" class="external-link"><code>R/as_amiga_bitmap.R</code></a></small>
       <div class="d-none name"><code>quantize_palette.Rd</code></div>
     </div>
 
@@ -51,7 +51,7 @@ AGA 24-bit precision.</p>
 <span>  color_bits <span class="op">=</span> <span class="fl">12L</span>,</span>
 <span>  metric <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"lab"</span><span class="op">)</span>,</span>
 <span>  background <span class="op">=</span> <span class="st">"#000000"</span>,</span>
-<span>  weight_power <span class="op">=</span> <span class="fl">0.5</span></span>
+<span>  weight_power <span class="op">=</span> <span class="fl">0</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -80,6 +80,10 @@ default) or <code>24L</code> (AGA 8-bit/channel).</p></dd>
 <dt id="arg-background">background<a class="anchor" aria-label="anchor" href="#arg-background"></a></dt>
 <dd><p>Background color used to composite semi-transparent pixels
 before quantization (default <code>"#000000"</code>).</p></dd>
+
+
+<dt id="arg-weight-power">weight_power<a class="anchor" aria-label="anchor" href="#arg-weight-power"></a></dt>
+<dd><p>Frequency weighting exponent in <code>[0, 1]</code> for quantization.</p></dd>
 
 </dl></div>
     <div class="section level2">

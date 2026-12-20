@@ -13,7 +13,7 @@ quantize_palette(
   color_bits = 12L,
   metric = c("lab"),
   background = "#000000",
-  weight_power = 0.5
+  weight_power = 0
 )
 ```
 
@@ -42,6 +42,10 @@ quantize_palette(
 
   Background color used to composite semi-transparent pixels before
   quantization (default `"#000000"`).
+
+- weight_power:
+
+  Frequency weighting exponent in `[0, 1]` for quantization.
 
 ## Value
 

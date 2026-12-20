@@ -26,7 +26,10 @@ new_amiga_raw(x, chunk_map, file_type, source_path = NA_character_)
 
 - source_path:
 
-  Optional character scalar recording the origin file path.
+  Optional character scalar recording the origin file path. It can also
+  be a
+  [`adfExplorer::virtual_path()`](https://pepijn-devries.github.io/adfExplorer/reference/virtual_path.html)
+  referencing a virtual file.
 
 ## Value
 

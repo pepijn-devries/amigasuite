@@ -12,7 +12,9 @@ read_amiga_raw(path, file_type)
 
 - path:
 
-  Path to the binary file.
+  Path to the binary file. It can also be a
+  [`adfExplorer::virtual_path()`](https://pepijn-devries.github.io/adfExplorer/reference/virtual_path.html)
+  referencing a virtual file.
 
 - file_type:
 

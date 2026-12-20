@@ -17,7 +17,7 @@ as_amiga_bitmap(
   pixel_aspect = 1,
   rescale = FALSE,
   metric = c("lab"),
-  weight_power = 0.25,
+  weight_power = 0,
   compression = 0L
 )
 ```
