@@ -56,10 +56,12 @@ resolve_target_node <- function(cmap, target) {
     ))
   }
   
-  # 3. Unambiguous field_name match anywhere in chunk_map (e.g. "ModuleName" or "Width")
+  # 3. Unambiguous field_name match (prefer direct child of root if unique)
   by_name <- cmap[cmap$field_name == target, , drop = FALSE]
   if (nrow(by_name) == 1L) return(by_name[1L, ])
   if (nrow(by_name) > 1L) {
+    root_match <- by_name[!is.na(by_name$parent_id) & by_name$parent_id == 1L, , drop = FALSE]
+    if (nrow(root_match) == 1L) return(root_match[1L, ])
     stop(
       "Ambiguous field name '", target, "' matches ", nrow(by_name),
       " nodes. Specify full path (e.g. '", by_name$path[1L], "').",
@@ -103,10 +105,36 @@ interpret_node <- function(x, cmap, file_type, node_row, simplify = TRUE, lookup
   # Case B: single struct container (e.g. root, SampleInfo[1], ChunkData)
   if (interp_type == "struct") {
     children <- cmap[!is.na(cmap$parent_id) & cmap$parent_id == node_row$node_id, , drop = FALSE]
-    out <- lapply(seq_len(nrow(children)), function(i) {
-      interpret_node(x, cmap, file_type, children[i, ], simplify = simplify, lookup = lookup)
-    })
-    names(out) <- children$field_name
+    if (nrow(children) == 0L) return(list())
+    
+    is_indexed <- grepl("\\[[0-9]+\\]$", children$path)
+    out <- list()
+    seen_groups <- character(0)
+    
+    for (i in seq_len(nrow(children))) {
+      fname <- children$field_name[i]
+      if (is_indexed[i]) {
+        if (fname %in% seen_groups) next
+        seen_groups <- c(seen_groups, fname)
+        grp <- children[is_indexed & children$field_name == fname, , drop = FALSE]
+        synth <- data.frame(
+          node_id          = NA_integer_,
+          parent_id        = node_row$node_id,
+          index            = NA_integer_,
+          path             = sub("\\[[0-9]+\\]$", "", grp$path[1L]),
+          chunk_type       = grp$chunk_type[1L],
+          field_name       = fname,
+          offset           = grp$offset[1L],
+          byte_length      = sum(grp$byte_length + grp$pad_bytes),
+          pad_bytes        = 0,
+          var_interpreter  = "struct_list",
+          stringsAsFactors = FALSE
+        )
+        out[[fname]] <- interpret_node(x, cmap, file_type, synth, simplify = simplify, lookup = lookup)
+      } else {
+        out[[fname]] <- interpret_node(x, cmap, file_type, children[i, ], simplify = simplify, lookup = lookup)
+      }
+    }
     return(out)
   }
   
@@ -179,6 +207,14 @@ build_decode_context <- function(x, cmap, node_row, rule, deps) {
   if (length(wanted) > 0L) {
     raw_bytes <- as.raw(x)
     fields <- stats::setNames(vector("list", length(wanted)), wanted)
+    # Helper to collect ancestor node_ids of node_row (from closest parent up to root)
+    ancestors <- integer(0)
+    curr_pid <- node_row$parent_id
+    while (!is.na(curr_pid) && curr_pid > 0L) {
+      ancestors <- c(ancestors, curr_pid)
+      curr_pid <- cmap$parent_id[cmap$node_id == curr_pid][1L]
+    }
+    
     for (fname in wanted) {
       f_rows <- cmap[cmap$field_name == fname & cmap$byte_length > 0L, , drop = FALSE]
       if (nrow(f_rows) == 0L) {
@@ -187,6 +223,21 @@ build_decode_context <- function(x, cmap, node_row, rule, deps) {
             cmap$byte_length > 0L,
           , drop = FALSE
         ]
+      }
+      # If multiple matches exist across frames/containers, scope to nearest enclosing ancestor
+      if (nrow(f_rows) > 1L && length(ancestors) > 0L) {
+        for (anc_id in ancestors) {
+          anc_prefix <- paste0(cmap$path[cmap$node_id == anc_id][1L], "/")
+          scoped <- f_rows[
+            startsWith(f_rows$path, anc_prefix) & f_rows$offset <= node_row$offset,
+            , drop = FALSE
+          ]
+          if (nrow(scoped) >= 1L) {
+            # Pick the closest preceding match within this container
+            f_rows <- scoped[which.max(scoped$offset), , drop = FALSE]
+            break
+          }
+        }
       }
       f_rows <- f_rows[order(f_rows$offset), , drop = FALSE]
       if (nrow(f_rows) == 1L) {
