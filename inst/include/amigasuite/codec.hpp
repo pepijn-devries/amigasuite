@@ -423,6 +423,74 @@ public:
     }
     return out;
   }
+  
+  // Applies a single ANIM Op 5 (Byte Vertical Delta) chunk onto an interleaved planar buffer
+  static void apply_anim_op5(const ByteView& dlta,
+                             std::vector<uint8_t>& planar_buf,
+                             int width,
+                             int height,
+                             int num_planes,
+                             int stride_planes,
+                             bool xor_mode) {
+    if (dlta.size < 64) {
+      throw std::invalid_argument("ANIM Op 5 DLTA chunk must be at least 64 bytes");
+    }
+    
+    size_t plane_row_bytes = static_cast<size_t>(((width + 15) / 16) * 2);
+    size_t line_stride = plane_row_bytes * static_cast<size_t>(stride_planes);
+    int max_planes = std::min(num_planes, 16);
+    
+    for (int p = 0; p < max_planes; ++p) {
+      uint32_t plane_ptr = dlta.read_u32_be(static_cast<size_t>(p) * 4);
+      if (plane_ptr == 0) continue; // Plane unchanged in this frame
+      
+      size_t pos = static_cast<size_t>(plane_ptr);
+      size_t plane_base = static_cast<size_t>(p) * plane_row_bytes;
+      
+      for (size_t col = 0; col < plane_row_bytes; ++col) {
+        if (pos >= dlta.size) {
+          throw std::out_of_range("Unexpected end of ANIM Op 5 plane stream");
+        }
+        uint8_t op_count = dlta.read_u8(pos++);
+        int row = 0;
+        
+        for (uint8_t op = 0; op < op_count; ++op) {
+          if (pos >= dlta.size) {
+            throw std::out_of_range("Unexpected end of ANIM Op 5 op stream");
+          }
+          uint8_t code = dlta.read_u8(pos++);
+          
+          if (code == 0) {
+            // Same-data run: count followed by 1 repeated byte
+            if (pos + 2 > dlta.size) throw std::out_of_range("ANIM Op 5 Same run out of bounds");
+            uint8_t count = dlta.read_u8(pos++);
+            uint8_t val = dlta.read_u8(pos++);
+            for (uint8_t k = 0; k < count; ++k) {
+              if (row >= height) throw std::out_of_range("ANIM Op 5 Same run exceeded image height");
+              size_t dst = static_cast<size_t>(row) * line_stride + plane_base + col;
+              planar_buf[dst] = xor_mode ? (planar_buf[dst] ^ val) : val;
+              ++row;
+            }
+          } else if (code < 0x80) {
+            // Skip `code` unchanged vertical rows
+            row += static_cast<int>(code);
+          } else {
+            // Uniq-data run: (code & 0x7F) literal bytes
+            uint8_t count = code & 0x7Fu;
+            if (pos + count > dlta.size) throw std::out_of_range("ANIM Op 5 Uniq run out of bounds");
+            for (uint8_t k = 0; k < count; ++k) {
+              if (row >= height) throw std::out_of_range("ANIM Op 5 Uniq run exceeded image height");
+              uint8_t val = dlta.read_u8(pos++);
+              size_t dst = static_cast<size_t>(row) * line_stride + plane_base + col;
+              planar_buf[dst] = xor_mode ? (planar_buf[dst] ^ val) : val;
+              ++row;
+            }
+          }
+        }
+      }
+    }
+  }
+  
 };
 
 } // namespace amigasuite

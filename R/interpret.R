@@ -248,6 +248,7 @@ build_decode_context <- function(x, cmap, node_row, rule, deps) {
     ctx[[k]] <- deps[[k]]
   }
   
+  ctx$node_id <- as.integer(node_row$node_id)
   if (length(ctx) == 0L) NULL else ctx
 }
 
