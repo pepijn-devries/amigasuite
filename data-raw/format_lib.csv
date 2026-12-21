@@ -118,13 +118,12 @@ iff,VHDR,SamplesPerSec,2,1,1,,,,uint16,,,,Playback sampling rate in Hz,editable
 iff,VHDR,CtOctave,1,1,1,,,,uint8,,,,Number of octaves of waveforms,editable
 iff,VHDR,SCompression,1,1,1,,,,uint8,table:8SVXCompression|mode:singular,,,0=None,editable
 iff,VHDR,Volume,4,1,1,,,,uint32,,,,Fixed-point playback volume (0x10000 = 1.0),editable
-iff,NAME,Text,expr:inherit,1,1,,,,string_ascii,,,,Voice/image name string,editable
-iff,ANNO,Text,expr:inherit,1,1,,,,string_ascii,,,,Annotation / creator comment string,editable
-iff,(c) ,Text,expr:inherit,1,1,,,,string_ascii,,,,Copyright notice string (note trailing space),editable
+iff,NAME,Text,expr:inherit,1,1,,,,string_nullpadded,,,,Voice/image name string,editable
+iff,ANNO,Text,expr:inherit,1,1,,,,string_nullpadded,,,,Annotation / creator comment string,editable
+iff,(c) ,Text,expr:inherit,1,1,,,,string_nullpadded,,,,Copyright notice string (note trailing space),editable
+iff,AUTH,Text,expr:inherit,1,1,,,,string_nullpadded,,,,Author name string,editable
+iff,FVER,Text,expr:inherit,1,1,,,,string_nullpadded,,,,AmigaOS version string ($VER: ...),editable
 iff,PROP,FormType,4,1,1,,,,string_ascii,,,,Subtype to which shared properties apply,immutable
-iff,PROP,Chunks,expr:inherit - 4,expr:until_bytes,1,,,iff_chunk,struct_list,,,Shared property chunks (e.g. BMHD/CMAP),,editable
-iff,AUTH,Text,expr:inherit,1,1,,,,string_ascii,,,,Author name string,editable
-iff,FVER,Text,expr:inherit,1,1,,,,string_ascii,,,,AmigaOS version string ($VER: ...),editable
 iff,ANHD,Operation,1,1,1,,,,uint8,table:ANIMOperation|mode:singular,,,"ANIM compression method (0=set, 1=XOR, 5=ByteVertical, 7=Short/LongVertical, 8=Short/LongVertical2)",editable
 iff,ANHD,Mask,1,1,1,,,,uint8,,,,Plane mask for XOR mode,editable
 iff,ANHD,W,2,1,1,,,,uint16,,,,Delta width in pixels,editable
