@@ -137,7 +137,7 @@ iff,ANHD,Interleave,1,1,1,,,,uint8,,,,"Frame interleave count (0=2 frames back, 
 iff,ANHD,Pad0,1,1,1,,,,raw,,,,Reserved pad byte,immutable
 iff,ANHD,Bits,4,1,1,,,,uint32,table:ANIMBits|mode:multiple,,,ANIM option flags,editable
 iff,ANHD,Pad,16,1,1,,,,raw,,,,Reserved 16-byte pad,immutable
-iff,DLTA,Data,expr:inherit,1,1,,,,anim_dlta,field:BMHD|field:ANHD,,Delta-compressed animation frame data,,editable
+iff,DLTA,Data,expr:inherit,1,1,,,,anim_dlta,field:BMHD|field:CMAP|field:CAMG|field:BODY|field:ANHD|field:DLTA|stage:pre,,Delta-compressed animation frame data,,editable
 iff,DPAN,Version,2,1,1,,,,uint16,,,,Deluxe Paint animation version,editable
 iff,DPAN,NumFrames,2,1,1,,,,uint16,,,,Total number of animation frames,editable
 iff,DPAN,Flags,4,1,1,,,,uint32,,,,Deluxe Paint animation flags,editable

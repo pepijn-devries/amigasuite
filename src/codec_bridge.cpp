@@ -57,6 +57,21 @@ SEXP unwrap_raw(SEXP obj) {
   return (obj != R_NilValue && TYPEOF(obj) == RAWSXP) ? obj : R_NilValue;
 }
 
+std::vector<SEXP> collect_raw_slices(SEXP obj) {
+  std::vector<SEXP> out;
+  if (obj == R_NilValue) return out;
+  if (TYPEOF(obj) == RAWSXP) {
+    out.push_back(obj);
+  } else if (TYPEOF(obj) == VECSXP) {
+    R_xlen_t n = Rf_xlength(obj);
+    for (R_xlen_t i = 0; i < n; ++i) {
+      SEXP el = VECTOR_ELT(obj, i);
+      if (TYPEOF(el) == RAWSXP) out.push_back(el);
+    }
+  }
+  return out;
+}
+
 IlbmSpec parse_ilbm_context(SEXP fields, double default_aspect) {
   SEXP bmhd = unwrap_raw(get_list_element(fields, "BMHD"));
   if (bmhd == R_NilValue || TYPEOF(bmhd) != RAWSXP || Rf_xlength(bmhd) < 16) {
@@ -102,6 +117,44 @@ IlbmSpec parse_ilbm_context(SEXP fields, double default_aspect) {
   }
   
   return IlbmSpec{wh[0], wh[1], flags[0], flags[1], flags[2], asp, mode, std::move(pal)};
+}
+
+SEXP make_bitmap_obj(const std::vector<uint8_t>& planar, const IlbmSpec& info) {
+  int n_planes = info.planes + (info.masking == 1 ? 1 : 0);
+  writable::raws raw_buf(planar.size());
+  if (!planar.empty()) {
+    std::memcpy(RAW(raw_buf), planar.data(), planar.size());
+  }
+  
+  int pick = (info.masking == 1 && info.planes < 31)
+    ? ((1 << info.planes) - 1)
+    : 0;
+  
+  SEXP grid = PROTECT(cpp11::as_sexp(amigasuite::decode_planar(
+    raw_buf, info.w, info.h, n_planes, "interleaved", pick, 0)));
+  
+  SEXP pal_out = R_NilValue;
+  if (!info.palette.empty()) {
+    writable::strings tmp(info.palette.size());
+    for (size_t i = 0; i < info.palette.size(); ++i) {
+      tmp[i] = info.palette[i];
+    }
+    pal_out = tmp;
+  }
+  PROTECT(pal_out);
+  
+  cpp11::function ctor = cpp11::package("amigasuite")["new_amiga_bitmap"];
+  SEXP bmp = PROTECT(ctor(
+    grid,
+    cpp11::named_arg("depth")        = info.planes,
+    cpp11::named_arg("mode")         = info.mode,
+    cpp11::named_arg("palette")      = pal_out,
+    cpp11::named_arg("pixel_aspect") = info.aspect,
+    cpp11::named_arg("compression")  = info.compression
+  ));
+  
+  UNPROTECT(3);
+  return bmp;
 }
 
 struct AmigaImageHeader {
@@ -494,6 +547,72 @@ SEXP cpp_decode_chunk(cpp11::raws raw_vec,
       UNPROTECT(3);
       return res;
     }
+  }
+  if (var_interpreter == "anim_dlta") {
+    SEXP fld = get_list_element(context, "fields");
+    auto cfg = parse_ilbm_context(fld, pixel_aspect_from_context(context));
+    SEXP b0 = unwrap_raw(get_list_element(fld, "BODY"));
+    if (b0 == R_NilValue) {
+      throw std::invalid_argument("Missing BODY chunk for anim_dlta");
+    }
+    int tot_planes = cfg.planes + (cfg.masking == 1 ? 1 : 0);
+    size_t row_sz = ((cfg.w + 15) / 16) * 2 * tot_planes;
+    amigasuite::ByteView bv0{reinterpret_cast<const uint8_t*>(RAW(b0)), static_cast<size_t>(Rf_xlength(b0))};
+    auto base = (cfg.compression == 1)
+      ? amigasuite::Codec::decompress_byterun1(bv0, 0, bv0.size, row_sz * cfg.h)
+        : std::vector<uint8_t>(bv0.data, bv0.data + bv0.size);
+    
+    SEXP d_sexp = get_list_element(fld, "DLTA");
+    auto d_list = collect_raw_slices(d_sexp);
+    auto a_list = collect_raw_slices(get_list_element(fld, "ANHD"));
+    
+    int target_nid = raw_to_int(get_list_element(context, "node_id"), -1);
+    SEXP d_nids = (d_sexp != R_NilValue) ? Rf_getAttrib(d_sexp, Rf_install("node_ids")) : R_NilValue;
+    
+    std::vector<SEXP> active_d;
+    for (size_t i = 0; i < d_list.size(); ++i) {
+      if (target_nid > 0 && d_nids != R_NilValue && TYPEOF(d_nids) == INTSXP &&
+          static_cast<R_xlen_t>(i) < Rf_xlength(d_nids)) {
+        if (INTEGER(d_nids)[i] > target_nid) break;
+      }
+      active_d.push_back(d_list[i]);
+    }
+    
+    size_t a_shift = (a_list.size() > d_list.size()) ? (a_list.size() - d_list.size()) : 0;
+    std::vector<uint8_t> buf[2] = {base, base};
+    size_t last_slot = 0;
+    
+    for (size_t k = 0; k < active_d.size(); ++k) {
+      amigasuite::ByteView dv{
+        reinterpret_cast<const uint8_t*>(RAW(active_d[k])),
+        static_cast<size_t>(Rf_xlength(active_d[k]))
+      };
+      uint8_t op = 5, interleave = 0;
+      uint32_t bits = 0;
+      if (k + a_shift < a_list.size()) {
+        amigasuite::ByteView av{
+          reinterpret_cast<const uint8_t*>(RAW(a_list[k + a_shift])),
+          static_cast<size_t>(Rf_xlength(a_list[k + a_shift]))
+        };
+        if (av.size >= 20) {
+          op = av.read_u8(0);
+          interleave = av.read_u8(14);
+          bits = av.read_u32_be(16);
+        }
+      }
+      if (op != 5) {
+        throw std::invalid_argument("Unsupported ANIM compression op: " + std::to_string(op));
+      }
+      last_slot = (interleave == 1) ? 0 : (k % 2);
+      amigasuite::Codec::apply_anim_op5(
+        dv, buf[last_slot], cfg.w, cfg.h, cfg.planes, tot_planes, (bits & 0x02u) != 0
+      );
+    }
+    
+    SEXP bmp = PROTECT(make_bitmap_obj(buf[last_slot], cfg));
+    SEXP res = attach_amiga_attrs(bmp, "amiga_bitmap", len, is_variable_length);
+    UNPROTECT(1);
+    return res;
   }
   
   // Fallback ("raw", "guess", or custom unimplemented types): return untouched raw slice
