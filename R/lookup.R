@@ -20,12 +20,26 @@ u32_and <- function(a, b) {
   (as.numeric(hi) * 0x10000) + (as.numeric(lo) %% 0x10000)
 }
 
+u32_or <- function(a, b) {
+  lo <- bitwOr(as.integer(a %% 0x10000), as.integer(b %% 0x10000))
+  hi <- bitwOr(as.integer(floor(a / 0x10000)), as.integer(floor(b / 0x10000)))
+  (as.numeric(hi) * 0x10000) + (as.numeric(lo) %% 0x10000)
+}
+
+resolve_lookup_rows <- function(tables, g1 = NULL, g2 = NULL) {
+  keys <- trimws(unlist(strsplit(tables, ",", fixed = TRUE)))
+  rows <- .lookup_lib[.lookup_lib$field_name %in% keys, , drop = FALSE]
+  if (!is.null(g1)) rows <- rows[is.na(rows$group1) | !nzchar(rows$group1) | rows$group1 %in% g1, , drop = FALSE]
+  if (!is.null(g2)) rows <- rows[is.na(rows$group2) | !nzchar(rows$group2) | rows$group2 %in% g2, , drop = FALSE]
+  rows
+}
+
 apply_lookup <- function(val, table_name, mode = "singular", group1 = NULL, group2 = NULL) {
   if (!exists(".lookup_lib", inherits = TRUE) || !is.data.frame(.lookup_lib)) {
     attr(val, "lookup_table") <- table_name
     return(val)
   }
-  tbl <- .lookup_lib[.lookup_lib$field_name == table_name, , drop = FALSE]
+  tbl <- resolve_lookup_rows(table_name, group1, group2)
   if (!is.null(group1) && "group1" %in% names(tbl)) {
     tbl <- tbl[tbl$group1 == group1, , drop = FALSE]
   }
@@ -54,6 +68,14 @@ apply_lookup <- function(val, table_name, mode = "singular", group1 = NULL, grou
       stats::setNames(u32_and(v, flag_masks) == tbl$lookup_value, tbl$result)
     })
     if (length(out) == 1L) out <- out[[1L]]
+  } else if (mode == "multiple") {
+    eff_masks <- ifelse(is.na(masks) | masks == 0xFFFFFFFF, tbl$lookup_value, masks)
+    valid <- !(tbl$lookup_value == 0 & eff_masks == 0xFFFFFFFF)
+    out <- lapply(raw_nums, function(v) {
+      hits <- which(valid & (u32_and(v, eff_masks) == tbl$lookup_value))
+      factor(tbl$result[hits], levels = lvls)
+    })
+    if (length(out) == 1L) out <- out[[1L]]
   } else {
     out <- lapply(raw_nums, function(v) {
       hits <- which(u32_and(v, masks) == tbl$lookup_value)
@@ -78,8 +100,9 @@ reverse_lookup <- function(val, table_name, mode = "singular") {
   if (!is.character(val)) {
     stop("Expected character labels or numeric values for lookup field '", table_name, "'.", call. = FALSE)
   }
+  tbl <- resolve_lookup_rows(table_name, group1, group2)
   
-  sub <- .lookup_lib[.lookup_lib$field_name == table_name, , drop = FALSE]
+  sub <- .lookup_lib[tbl, , drop = FALSE]
   if (nrow(sub) == 0L) {
     stop("Unknown lookup table: '", table_name, "'.", call. = FALSE)
   }

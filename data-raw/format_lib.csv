@@ -109,8 +109,8 @@ iff,BMHD,XAspect,1,1,1,,,,uint8,,,,Pixel width aspect,editable
 iff,BMHD,YAspect,1,1,1,,,,uint8,,,,Pixel height aspect,editable
 iff,BMHD,PageWidth,2,1,1,,,,int16,,,,Source page width,editable
 iff,BMHD,PageHeight,2,1,1,,,,int16,,,,Source page height,editable
-iff,CMAP,Colors,3,expr:inherit / 3,1,,,,rgb24,,,,RGB triplets (1 byte each for R,editable
-iff,CAMG,ViewportMode,4,1,1,,,,uint32,table:AmigaViewportMode|mode:multiple,,,Amiga display mode flags (HAM,editable
+iff,CMAP,Colors,3,expr:inherit / 3,1,,,,rgb24,,,,RGB triplets (1 byte each for R G and B component),editable
+iff,CAMG,ViewportMode,4,1,1,,,,uint32,table:AmigaMonitors|table:DisplayKeys|table:AmigaViewPortModes|group1:STANDARD|mode:multiple,,,"Amiga display mode flags (HAM, EHB, HIRES, LACE)",editable
 iff,VHDR,OneShotHiSamples,4,1,1,,,,uint32,,,,8SVX samples in high octave one-shot part,editable
 iff,VHDR,RepeatHiSamples,4,1,1,,,,uint32,,,,8SVX samples in high octave repeat part,editable
 iff,VHDR,SamplesPerHiCycle,4,1,1,,,,uint32,,,,8SVX samples per cycle in high octave,editable

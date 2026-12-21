@@ -336,15 +336,16 @@ SEXP attach_amiga_attrs(SEXP obj, const std::string& amiga_type, size_t byte_len
   Rf_setAttrib(obj, Rf_install("byte_length"),
                is_variable ? Rf_ScalarReal(NA_REAL) : Rf_ScalarReal(static_cast<double>(byte_len)));
   
-  // Prepend "amiga_val" to existing class if present
+  // Insert "amiga_val" at position 2 (index 1) if existing classes are present
   SEXP old_cls = Rf_getAttrib(obj, R_ClassSymbol);
-  if (old_cls == R_NilValue) {
+  if (old_cls == R_NilValue || Rf_length(old_cls) == 0) {
     Rf_setAttrib(obj, R_ClassSymbol, Rf_mkString("amiga_val"));
   } else {
     int n = Rf_length(old_cls);
     SEXP new_cls = PROTECT(Rf_allocVector(STRSXP, n + 1));
-    SET_STRING_ELT(new_cls, 0, Rf_mkChar("amiga_val"));
-    for (int i = 0; i < n; ++i) SET_STRING_ELT(new_cls, i + 1, STRING_ELT(old_cls, i));
+    SET_STRING_ELT(new_cls, 0, STRING_ELT(old_cls, 0));
+    SET_STRING_ELT(new_cls, 1, Rf_mkChar("amiga_val"));
+    for (int i = 1; i < n; ++i) SET_STRING_ELT(new_cls, i + 1, STRING_ELT(old_cls, i));
     Rf_setAttrib(obj, R_ClassSymbol, new_cls);
     UNPROTECT(1);
   }
@@ -577,7 +578,6 @@ SEXP cpp_decode_chunk(cpp11::raws raw_vec,
       }
       active_d.push_back(d_list[i]);
     }
-    
     size_t a_shift = (a_list.size() > d_list.size()) ? (a_list.size() - d_list.size()) : 0;
     std::vector<uint8_t> buf[2] = {base, base};
     size_t last_slot = 0;
