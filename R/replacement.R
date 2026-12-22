@@ -35,14 +35,13 @@ update_amiga_node <- function(x, target_rows, value) {
   if (length(sl_idx) == 1L) {
     return(update_struct_list(x, target_rows[sl_idx, , drop = FALSE], value))
   }
-  if (all(target_rows$var_interpreter == "struct") &&
-      (nrow(target_rows) > 1L || grepl("\\[", target_rows$path[1L]))) {
+  if (all(target_rows$var_interpreter == "struct") && nrow(target_rows) > 1L) {
     return(update_struct_list(x, target_rows, value))
   }
   if (nrow(target_rows) == 1L && identical(target_rows$var_interpreter[1L], "struct")) {
     return(update_struct(x, target_rows[1L, , drop = FALSE], value))
   }
-  
+
   # 2. Look up format rule and enforce mutability
   first <- target_rows[1L, ]
   rule <- .format_lib[
@@ -159,8 +158,10 @@ update_struct <- function(x, parent_row, value) {
   cmap <- attr(x, "chunk_map")
   file_type <- attr(x, "file_type")
   kids <- cmap[!is.na(cmap$parent_id) & cmap$parent_id == parent_row$node_id, , drop = FALSE]
+  if (nrow(kids) == 1L && kids$field_name[1L] %in% names(value)) {
+    return(update_amiga_node(x, kids[1L, , drop = FALSE], value[[kids$field_name[1L]]]))
+  }
   cur <- interpret_node(x, cmap, file_type, parent_row)
-  
   for (nm in intersect(names(value), kids$field_name)) {
     if (!identical(value[[nm]], cur[[nm]])) {
       sub_row <- kids[kids$field_name == nm, , drop = FALSE]

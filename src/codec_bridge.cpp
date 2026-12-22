@@ -614,6 +614,60 @@ SEXP cpp_decode_chunk(cpp11::raws raw_vec,
     UNPROTECT(1);
     return res;
   }
+  if (var_interpreter == "tracker_pattern") {
+    if (off + len > view.size || len % 256 != 0) {
+      throw std::invalid_argument("Invalid tracker_pattern byte_length");
+    }
+    int n_channels = static_cast<int>(len / 256);
+    int n_cells = 64 * n_channels;
+    
+    writable::integers row_col(n_cells);
+    writable::integers chan_col(n_cells);
+    writable::integers period_col(n_cells);
+    writable::integers sample_col(n_cells);
+    writable::strings effect_col(n_cells);
+    
+    char hex_buf[4];
+    for (int i = 0; i < n_cells; ++i) {
+      size_t p = off + static_cast<size_t>(i) * 4;
+      uint8_t b0 = view.data[p];
+      uint8_t b1 = view.data[p + 1];
+      uint8_t b2 = view.data[p + 2];
+      uint8_t b3 = view.data[p + 3];
+      
+      row_col[i]    = (i / n_channels) + 1;
+      chan_col[i]   = (i % n_channels) + 1;
+      period_col[i] = ((static_cast<int>(b0) & 0x0F) << 8) | static_cast<int>(b1);
+      sample_col[i] = (static_cast<int>(b0) & 0xF0) | (static_cast<int>(b2) >> 4);
+      
+      uint16_t eff12 = ((static_cast<uint16_t>(b2) & 0x0F) << 8) | static_cast<uint16_t>(b3);
+      std::snprintf(hex_buf, sizeof(hex_buf), "%03X", eff12);
+      effect_col[i] = hex_buf;
+    }
+    
+    cpp11::function apply_lut = cpp11::package("amigasuite")["apply_lookup"];
+    SEXP note_col = PROTECT(apply_lut(
+      period_col,
+      cpp11::named_arg("table_name") = "ProTrackerNotes",
+      cpp11::named_arg("mode") = "closest"
+    ));
+    
+    writable::list df(6);
+    df[0] = row_col;
+    df[1] = chan_col;
+    df[2] = note_col;
+    df[3] = period_col;
+    df[4] = sample_col;
+    df[5] = effect_col;
+    
+    df.names() = {"row", "channel", "note", "period", "sample", "effect"};
+    df.attr("row.names") = {NA_INTEGER, -n_cells};
+    df.attr("class") = {"data.frame"};
+    
+    SEXP res = attach_amiga_attrs(df, var_interpreter, len, is_variable_length);
+    UNPROTECT(1);
+    return res;
+  }
   
   // Fallback ("raw", "guess", or custom unimplemented types): return untouched raw slice
   if (off + len > view.size) throw std::out_of_range("Raw slice exceeds file size");
@@ -776,6 +830,96 @@ SEXP cpp_encode_chunk(SEXP val,
     
     cpp11::integers_matrix<> mat(val);
     return cpp11::as_sexp(amigasuite::encode_planar(mat, depth, layout, plane_pick));
+  }
+  
+  if (amiga_type == "tracker_pattern") {
+    if (TYPEOF(val) != VECSXP) {
+      throw std::invalid_argument("Expected data.frame for 'tracker_pattern'");
+    }
+    SEXP note_s   = get_list_element(val, "note");
+    SEXP period_s = get_list_element(val, "period");
+    SEXP sample_s = get_list_element(val, "sample");
+    SEXP effect_s = get_list_element(val, "effect");
+    
+    if (TYPEOF(effect_s) != STRSXP) {
+      throw std::invalid_argument("'effect' column must be a character vector of 3-digit hex codes");
+    }
+    
+    SEXP resolved_periods = period_s;
+    int n_prot = 0;
+    if (note_s != R_NilValue) {
+      cpp11::function rev_lut = cpp11::package("amigasuite")["reverse_lookup"];
+      resolved_periods = PROTECT(rev_lut(
+        note_s,
+        cpp11::named_arg("table_name") = "ProTrackerNotes",
+        cpp11::named_arg("mode") = "closest"
+      ));
+      n_prot = 1;
+    }
+    
+    R_xlen_t n_cells = Rf_xlength(resolved_periods);
+    if (n_cells == 0 || n_cells % 64 != 0) {
+      if (n_prot) UNPROTECT(n_prot);
+      throw std::invalid_argument("tracker_pattern must contain 64 * n_channels rows");
+    }
+    int n_channels = static_cast<int>(n_cells / 64);
+    
+    if (!R_IsNA(byte_length) && static_cast<size_t>(n_cells) * 4 != static_cast<size_t>(byte_length)) {
+      if (n_prot) UNPROTECT(n_prot);
+      throw std::invalid_argument("tracker_pattern size does not match expected channel count");
+    }
+    
+    SEXP row_s  = get_list_element(val, "row");
+    SEXP chan_s = get_list_element(val, "channel");
+    if (row_s == R_NilValue || chan_s == R_NilValue ||
+        Rf_xlength(row_s) != n_cells || Rf_xlength(chan_s) != n_cells) {
+      if (n_prot) UNPROTECT(n_prot);
+      throw std::invalid_argument("tracker_pattern must contain valid 'row' and 'channel' columns");
+    }
+    
+    cpp11::integers rows  = cpp11::as_integers(row_s);
+    cpp11::integers chans = cpp11::as_integers(chan_s);
+    for (R_xlen_t i = 0; i < n_cells; ++i) {
+      int exp_row  = static_cast<int>(i / n_channels) + 1;
+      int exp_chan = static_cast<int>(i % n_channels) + 1;
+      if (rows[i] != exp_row || chans[i] != exp_chan) {
+        if (n_prot) UNPROTECT(n_prot);
+        throw std::invalid_argument(
+            "Invalid tracker_pattern grid at cell " + std::to_string(i + 1) +
+              ": expected row " + std::to_string(exp_row) + ", channel " + std::to_string(exp_chan) +
+              ", got row " + std::to_string(rows[i]) + ", channel " + std::to_string(chans[i])
+        );
+      }
+    }
+    
+    cpp11::doubles per = cpp11::as_doubles(resolved_periods);
+    cpp11::integers smp = cpp11::as_integers(sample_s);
+    
+    writable::raws out(static_cast<size_t>(n_cells) * 4);
+    uint8_t* dst = reinterpret_cast<uint8_t*>(RAW(out));
+    
+    for (R_xlen_t i = 0; i < n_cells; ++i) {
+      uint16_t p_val = check_bounds<uint16_t>(static_cast<int64_t>(std::llround(per[i])), 0, 4095, "period");
+      uint8_t s_val  = check_bounds<uint8_t>(smp[i], 0, 31, "sample");
+      
+      std::string eff_str(CHAR(STRING_ELT(effect_s, i)));
+      size_t parsed_chars = 0;
+      unsigned long eff_raw = eff_str.empty() ? 0UL : std::stoul(eff_str, &parsed_chars, 16);
+      if (parsed_chars != eff_str.size() || eff_raw > 0xFFFUL) {
+        if (n_prot) UNPROTECT(n_prot);
+        throw std::invalid_argument("Invalid hex effect code: '" + eff_str + "' (expected '000'..'FFF')");
+      }
+      uint16_t eff12 = static_cast<uint16_t>(eff_raw);
+      
+      size_t pos = static_cast<size_t>(i) * 4;
+      dst[pos]     = (s_val & 0xF0) | static_cast<uint8_t>((p_val >> 8) & 0x0F);
+      dst[pos + 1] = static_cast<uint8_t>(p_val & 0xFF);
+      dst[pos + 2] = static_cast<uint8_t>((s_val & 0x0F) << 4) | static_cast<uint8_t>((eff12 >> 8) & 0x0F);
+      dst[pos + 3] = static_cast<uint8_t>(eff12 & 0xFF);
+    }
+    
+    if (n_prot) UNPROTECT(n_prot);
+    return out;
   }
   
   if (amiga_type == "amiga_timeval") {

@@ -340,6 +340,20 @@ private:
                    sig[0] >= '1' && sig[0] <= '3' && sig[1] >= '0' && sig[1] <= '9');
         return {ok ? 1 : 0};
       }
+      if (path == "num_tracker_channels") {
+        if (view_.size < 1084) return {4};
+        std::string sig = view_.read_ascii(1080, 4);
+        if (sig == "FLT8" || sig == "CD81" || sig == "OCTA") return {8};
+        if (sig[1] == 'C' && sig[2] == 'H' && sig[3] == 'N' &&
+            sig[0] >= '1' && sig[0] <= '9') {
+          return {static_cast<int64_t>(sig[0] - '0')};
+        }
+        if (sig[2] == 'C' && sig[3] == 'H' &&
+            sig[0] >= '1' && sig[0] <= '3' && sig[1] >= '0' && sig[1] <= '9') {
+          return {static_cast<int64_t>((sig[0] - '0') * 10 + (sig[1] - '0'))};
+        }
+        return {4};
+      }
       return this->eval_path_query(path, active_parent_id);
     });
     return evaluator.eval();

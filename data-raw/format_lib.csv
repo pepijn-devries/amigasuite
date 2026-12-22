@@ -81,7 +81,7 @@ tracker-module,tracker_sample_info,Finetune,1,1,1,,,,int8,,,,,editable
 tracker-module,tracker_sample_info,Volume,1,1,1,,,,uint8,,,,,editable
 tracker-module,tracker_sample_info,Wloopstart,2,1,1,,,,uint16,,,,,editable
 tracker-module,tracker_sample_info,Wloopend,2,1,1,,,,uint16,,,,,editable
-tracker-module,tracker_patterns,Pattern,1024,1,1,,,,tracker_pattern,,,,,editable
+tracker-module,tracker_patterns,Pattern,expr:256 * num_tracker_channels,1,1,,,,tracker_pattern,table:ProTrackerNotes|mode:closest|stage:pre,,"64xN pattern cell data.frame (row, channel, note, period, sample, effect)",,editable
 tracker-module,tracker_samples,Sample,expr:inherit,1,1,,,,sample_8svx,,expr:root$SampleInfo[i]$Length = new_bytes / 2,,,editable
 iff,file_body,ChunkID,4,1,1,,,,string_ascii,,,,Top-level container ID (FORM/LIST/CAT ),immutable
 iff,file_body,ChunkSize,4,1,1,,,,uint32,,,,Size of container excluding 8-byte header,derived

@@ -35,17 +35,21 @@ resolve_lookup_rows <- function(tables, g1 = NULL, g2 = NULL) {
 }
 
 apply_lookup <- function(val, table_name, mode = "singular", group1 = NULL, group2 = NULL) {
+  if (length(table_name) > 1L) {
+    res <- stats::setNames(lapply(table_name, function(k) {
+      r <- resolve_lookup_rows(k, group1, group2)
+      m <- if (!is.null(r) && nrow(r) > 0L && all(r$bitmask == 0xFFFFFFFF)) "singular" else mode
+      apply_lookup(val, k, mode = m, group1 = group1, group2 = group2)
+    }), table_name)
+    return(structure(res, raw_value = val, lookup_table = table_name, lookup_mode = mode,
+                     amiga_type = attr(val, "amiga_type"), class = unique(c("amiga_lookup", "amiga_val", "list"))))
+  }
+  
   if (!exists(".lookup_lib", inherits = TRUE) || !is.data.frame(.lookup_lib)) {
     attr(val, "lookup_table") <- table_name
     return(val)
   }
   tbl <- resolve_lookup_rows(table_name, group1, group2)
-  if (!is.null(group1) && "group1" %in% names(tbl)) {
-    tbl <- tbl[tbl$group1 == group1, , drop = FALSE]
-  }
-  if (!is.null(group2) && "group2" %in% names(tbl)) {
-    tbl <- tbl[tbl$group2 == group2, , drop = FALSE]
-  }
   if (nrow(tbl) == 0L) {
     attr(val, "lookup_table") <- table_name
     return(val)
@@ -76,6 +80,18 @@ apply_lookup <- function(val, table_name, mode = "singular", group1 = NULL, grou
       factor(tbl$result[hits], levels = lvls)
     })
     if (length(out) == 1L) out <- out[[1L]]
+  } else if (mode == "closest") {
+    matched <- vapply(raw_nums, function(v) {
+      if (v <= 0) {
+        zero_hit <- which(tbl$lookup_value == 0)
+        return(if (length(zero_hit) > 0L) tbl$result[zero_hit[1L]] else paste0("UNKNOWN(", v, ")"))
+      }
+      pos_idx <- which(tbl$lookup_value > 0)
+      if (length(pos_idx) == 0L) return(paste0("UNKNOWN(", v, ")"))
+      best <- pos_idx[which.min(abs(log(tbl$lookup_value[pos_idx] / v)))]
+      tbl$result[best]
+    }, character(1L))
+    out <- factor(matched, levels = unique(c(lvls, matched)))
   } else {
     out <- lapply(raw_nums, function(v) {
       hits <- which(u32_and(v, masks) == tbl$lookup_value)
@@ -92,17 +108,27 @@ apply_lookup <- function(val, table_name, mode = "singular", group1 = NULL, grou
   out
 }
 
-reverse_lookup <- function(val, table_name, mode = "singular") {
-  # Allow callers to pass raw numeric/integer values directly without labels
-  if (is.numeric(val) || is.integer(val)) {
-    return(val)
+encode_lut_val <- function(x, tables, mode = "singular", g1 = NULL, g2 = NULL) {
+  if (is.numeric(x) || is.integer(x)) return(x)
+  if (is.list(x) && length(tables) > 1L) {
+    vals <- vapply(names(x), function(k) encode_lut_val(x[[k]], k, mode, g1, g2), numeric(1L))
+    return(Reduce(u32_or, vals, init = 0))
   }
+  # ... match labels against resolve_lookup_rows(tables, g1, g2) and fold with u32_or ...
+}
+
+reverse_lookup <- function(val, table_name, mode = "singular", group1 = NULL, group2 = NULL) {
+  if (is.numeric(val) || is.integer(val)) return(val)
+  if (is.list(val) && length(table_name) > 1L) {
+    parts <- vapply(names(val), function(k) reverse_lookup(val[[k]], k, mode, group1, group2), numeric(1L))
+    return(Reduce(u32_or, parts, init = 0))
+  }
+  if (is.factor(val)) val <- as.character(val)
   if (!is.character(val)) {
     stop("Expected character labels or numeric values for lookup field '", table_name, "'.", call. = FALSE)
   }
-  tbl <- resolve_lookup_rows(table_name, group1, group2)
+  sub <- resolve_lookup_rows(table_name, group1, group2)
   
-  sub <- .lookup_lib[tbl, , drop = FALSE]
   if (nrow(sub) == 0L) {
     stop("Unknown lookup table: '", table_name, "'.", call. = FALSE)
   }
@@ -126,9 +152,8 @@ reverse_lookup <- function(val, table_name, mode = "singular") {
     )
   }
   
-  if (identical(mode, "flags")) {
-    masks <- ifelse(is.na(sub$bitmask), sub$lookup_value, sub$bitmask)
-    return(Reduce(bitwOr, as.integer(masks[idx]), init = 0L))
+  if (mode %in% c("flags", "multiple")) {
+    return(Reduce(u32_or, as.numeric(sub$lookup_value[idx]), init = 0))
   }
   
   out <- sub$lookup_value[idx]
