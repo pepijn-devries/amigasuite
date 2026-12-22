@@ -82,10 +82,10 @@ tracker-module,tracker_sample_info,Volume,1,1,1,,,,uint8,,,,,editable
 tracker-module,tracker_sample_info,Wloopstart,2,1,1,,,,uint16,,,,,editable
 tracker-module,tracker_sample_info,Wloopend,2,1,1,,,,uint16,,,,,editable
 tracker-module,tracker_patterns,Pattern,expr:256 * num_tracker_channels,1,1,,,,tracker_pattern,table:ProTrackerNotes|mode:closest|stage:pre,,"64xN pattern cell data.frame (row, channel, note, period, sample, effect)",,editable
-tracker-module,tracker_samples,Sample,expr:inherit,1,1,,,,sample_8svx,,expr:root$SampleInfo[i]$Length = new_bytes / 2,,,editable
+tracker-module,tracker_samples,Sample,expr:inherit,1,1,,,,amiga_sample,"field:SampleInfo[i]$Wloopstart|field:SampleInfo[i]$Wloopend|field:SampleInfo[i]$Finetune|field:SampleInfo[i]$Volume|bits:8|stage:pre","expr:root$SampleInfo[i]$Length = new_bytes / 2",Amiga 8-bit signed PCM audio sample with loop metadata,editable
 iff,file_body,ChunkID,4,1,1,,,,string_ascii,,,,Top-level container ID (FORM/LIST/CAT ),immutable
 iff,file_body,ChunkSize,4,1,1,,,,uint32,,,,Size of container excluding 8-byte header,derived
-iff,file_body,FormType,4,1,1,,,,string_ascii,,,,IFF form subtype (ILBM/8SVX/PREF/etc.),immutable
+iff,file_body,FormType,4,1,1,,,,string_ascii,,,,IFF form subtype (ILBM/8SVX/16SV/ANIM/SMUS/FTXT/PREF),immutable
 iff,file_body,Chunks,expr:ChunkSize - 4,expr:until_bytes,1,,,iff_chunk,struct_list,,expr:ChunkSize = new_bytes + 4,Sequence of IFF chunks inside FORM,,editable
 iff,iff_chunk,ChunkID,4,1,1,,,,string_ascii,,,,4-char chunk identifier,immutable
 iff,iff_chunk,ChunkSize,4,1,1,,,,uint32,,,,Byte length of chunk payload (excludes pad),derived
@@ -118,6 +118,8 @@ iff,VHDR,SamplesPerSec,2,1,1,,,,uint16,,,,Playback sampling rate in Hz,editable
 iff,VHDR,CtOctave,1,1,1,,,,uint8,,,,Number of octaves of waveforms,editable
 iff,VHDR,SCompression,1,1,1,,,,uint8,table:8SVXCompression|mode:singular,,,0=None,editable
 iff,VHDR,Volume,4,1,1,,,,uint32,,,,Fixed-point playback volume (0x10000 = 1.0),editable
+iff,8SVX,BODY,expr:inherit,1,1,,,,amiga_sample,"field:VHDR$SamplesPerSec|field:VHDR$OneShotHiSamples|field:VHDR$RepeatHiSamples|field:VHDR$Volume|field:VHDR$SCompression|field:CHAN$Channel|bits:8|stage:pre",,IFF 8SVX 8-bit PCM or delta-compressed audio sample,editable
+iff,16SV,BODY,expr:inherit,1,1,,,,amiga_sample,"field:VHDR$SamplesPerSec|field:VHDR$OneShotHiSamples|field:VHDR$RepeatHiSamples|field:VHDR$Volume|field:VHDR$SCompression|field:CHAN$Channel|bits:16|stage:pre",,IFF 16SV 16-bit big-endian PCM audio sample,editable
 iff,NAME,Text,expr:inherit,1,1,,,,string_nullpadded,,,,Voice/image name string,editable
 iff,ANNO,Text,expr:inherit,1,1,,,,string_nullpadded,,,,Annotation / creator comment string,editable
 iff,(c) ,Text,expr:inherit,1,1,,,,string_nullpadded,,,,Copyright notice string (note trailing space),editable

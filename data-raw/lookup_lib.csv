@@ -380,12 +380,12 @@ BMHD,Masking,0x01,0xFF,mskHasMask,,,
 BMHD,Masking,0x02,0xFF,mskHasTransparentColor,,,
 BMHD,Masking,0x03,0xFF,mskLasso,,,
 BMHD,Masking,0x04,0xFF,mskUnknown,,,
-CHAN,Channel,0x02,0xFFFFFFFF,LEFT,,,
-CHAN,Channel,0x04,0xFFFFFFFF,RIGHT,,,
-CHAN,Channel,0x06,0xFFFFFFFF,STEREO,,,
-VHDR,sCompression,0x00,0xFF,sCmpNone,,,
-VHDR,sCompression,0x01,0xFF,sCmpFibDelta,,,
-VHDR,sCompression,0x02,0xFF,sCmpUnknown,,,
+VHDR,SCompression,0,4294967295,NONE,,,Uncompressed PCM audio
+VHDR,SCompression,1,4294967295,FIBONACCI,,,Fibonacci-delta 4-bit compression
+VHDR,SCompression,2,4294967295,EXPONENTIAL,,,Exponential-delta 4-bit compression
+CHAN,Channel,2,4294967295,LEFT,,,Mono left channel
+CHAN,Channel,4,4294967295,RIGHT,,,Mono right channel
+CHAN,Channel,6,4294967295,STEREO,,,Planar stereo (Left then Right)
 CRNG,Flags,0x0001,0xFFFF,RNG_OFF,,,
 CRNG,Flags,0x0002,0xFFFF,RNG_ACTIVE,,,
 CRNG,Flags,0x0003,0xFFFF,RNG_REVERSE,,,

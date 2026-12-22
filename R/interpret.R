@@ -218,16 +218,35 @@ build_decode_context <- function(x, cmap, node_row, rule, deps) {
       curr_pid <- cmap$parent_id[cmap$node_id == curr_pid][1L]
     }
     
+    # Extract current 1-based list index from node_row$path (e.g. "root/Samples[3]/Sample" -> 3)
+    idx_match <- regmatches(node_row$path, regexpr("\\[[0-9]+\\]", node_row$path))
+    cur_idx <- if (length(idx_match) == 1L) as.integer(gsub("\\[|\\]", "", idx_match)) else NA_integer_
+    
     for (fname in wanted) {
-      f_rows <- cmap[cmap$field_name == fname & cmap$byte_length > 0L, , drop = FALSE]
-      if (nrow(f_rows) == 0L) {
-        f_rows <- cmap[
-          cmap$chunk_type == fname & cmap$var_interpreter == "struct" &
-            cmap$byte_length > 0L,
-          , drop = FALSE
-        ]
+      # Handle "Container[i]$Field" or "Chunk$Field" paths
+      if (grepl("$", fname, fixed = TRUE)) {
+        parts <- strsplit(fname, "$", fixed = TRUE)[[1L]]
+        parent_spec <- parts[1L]
+        leaf_name   <- parts[2L]
+        if (grepl("\\[i\\]$", parent_spec) && !is.na(cur_idx)) {
+          base_grp <- sub("\\[i\\]$", "", parent_spec)
+          target_path <- paste0("root/", base_grp, "[", cur_idx, "]/", leaf_name)
+          f_rows <- cmap[cmap$path == target_path, , drop = FALSE]
+        } else {
+          f_rows <- cmap[
+            cmap$field_name == leaf_name &
+              (cmap$chunk_type == parent_spec | grepl(paste0("/", parent_spec, "(\\[|/|$)"), cmap$path)),
+            , drop = FALSE
+          ]
+        }
+        if (nrow(f_rows) >= 1L) {
+          ctx[[leaf_name]] <- interpret_node(x, cmap, attr(x, "file_type"), f_rows[1L, , drop = FALSE])
+        }
+        next
       }
-      f_rows <- f_rows[order(f_rows$offset), , drop = FALSE]
+      
+      # Existing bare field_name / chunk_type raw-slice lookup (for amiga_basic_tokens, anim_dlta, etc.)
+      f_rows <- cmap[cmap$field_name == fname & cmap$byte_length > 0L, , drop = FALSE]
       if (nrow(f_rows) == 1L) {
         s <- f_rows$offset[1L] + 1L
         e <- f_rows$offset[1L] + f_rows$byte_length[1L]
