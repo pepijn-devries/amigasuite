@@ -95,7 +95,7 @@ iff,FORM,FormType,4,1,1,,,,string_ascii,,,,Nested IFF form subtype (e.g. ILBM in
 iff,FORM,Chunks,expr:inherit - 4,expr:until_bytes,1,,,iff_chunk,struct_list,,,Nested sequence of IFF chunks,,editable
 iff,LIST,FormType,4,1,1,,,,string_ascii,,,,Shared property subtype for LIST container,immutable
 iff,LIST,Chunks,expr:inherit - 4,expr:until_bytes,1,,,iff_chunk,struct_list,,,Sequence of PROP and FORM chunks inside LIST,,editable
-iff,BODY,Data,expr:inherit,1,1,,,,iff_body,field:FormType|field:BMHD|field:CMAP|field:CAMG|field:VHDR|stage:pre,,Generic IFF BODY payload dispatched by FormType,,editable
+iff,BODY,Data,expr:inherit,1,1,,,,iff_body,field:FormType|field:BMHD|field:CMAP|field:CAMG|field:VHDR|field:CHAN|stage:pre,,Generic IFF BODY payload dispatched by FormType,,editable
 iff,BMHD,Width,2,1,1,,,,uint16,,,,Bitmap width in pixels,editable
 iff,BMHD,Height,2,1,1,,,,uint16,,,,Bitmap height in pixels,editable
 iff,BMHD,XOrigin,2,1,1,,,,int16,,,,Horizontal position,editable

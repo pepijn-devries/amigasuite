@@ -400,7 +400,7 @@ SEXP cpp_decode_chunk(cpp11::raws raw_vec,
   size_t off = static_cast<size_t>(offset);
   size_t len = static_cast<size_t>(byte_length);
   
-  if (var_interpreter == "int8" || var_interpreter == "sample_8svx") {
+  if (var_interpreter == "int8") {
     auto v = amigasuite::Codec::decode_i8(view, off, len);
     writable::integers out(v.begin(), v.end());
     return attach_amiga_attrs(out, var_interpreter, len, is_variable_length);
@@ -563,6 +563,36 @@ SEXP cpp_decode_chunk(cpp11::raws raw_vec,
       UNPROTECT(3);
       return res;
     }
+    if (form == "8SVX" || form == "16SV") {
+      int bit_depth = (form == "16SV") ? 16 : 8;
+      cpp11::writable::list smp_ctx;
+      smp_ctx.push_back(cpp11::named_arg("bits") = bit_depth);
+      
+      SEXP vhdr_s = unwrap_raw(get_list_element(fields, "VHDR"));
+      if (vhdr_s != R_NilValue && TYPEOF(vhdr_s) == RAWSXP && Rf_xlength(vhdr_s) >= 20) {
+        amigasuite::ByteView vhdr{
+          reinterpret_cast<const uint8_t*>(RAW(vhdr_s)),
+          static_cast<size_t>(Rf_xlength(vhdr_s))
+        };
+        smp_ctx.push_back(cpp11::named_arg("OneShotHiSamples") = static_cast<int>(vhdr.read_u32_be(0)));
+        smp_ctx.push_back(cpp11::named_arg("RepeatHiSamples")  = static_cast<int>(vhdr.read_u32_be(4)));
+        smp_ctx.push_back(cpp11::named_arg("SamplesPerSec")    = static_cast<double>(vhdr.read_u16_be(12)));
+        smp_ctx.push_back(cpp11::named_arg("SCompression")     = static_cast<int>(vhdr.read_u8(15)));
+        smp_ctx.push_back(cpp11::named_arg("Volume")           = static_cast<double>(vhdr.read_u32_be(16)));
+      }
+      
+      SEXP chan_s = unwrap_raw(get_list_element(fields, "CHAN"));
+      if (chan_s != R_NilValue && TYPEOF(chan_s) == RAWSXP && Rf_xlength(chan_s) >= 4) {
+        amigasuite::ByteView chan{
+          reinterpret_cast<const uint8_t*>(RAW(chan_s)),
+          static_cast<size_t>(Rf_xlength(chan_s))
+        };
+        smp_ctx.push_back(cpp11::named_arg("Channel") = static_cast<int>(chan.read_u32_be(0)));
+      }
+      
+      return cpp_decode_chunk(raw_vec, offset, byte_length, "amiga_sample", is_variable_length, smp_ctx);
+    }
+    
   }
   if (var_interpreter == "anim_dlta") {
     SEXP fld = get_list_element(context, "fields");
@@ -971,6 +1001,19 @@ SEXP cpp_encode_chunk(SEXP val,
     UNPROTECT(3);
     return res;
   }
+  if (amiga_type == "iff_body") {
+    if (Rf_inherits(val, "amiga_bitmap")) {
+      return cpp_encode_chunk(val, "amiga_bitmap", byte_length, context);
+    }
+    if (Rf_inherits(val, "amiga_sample")) {
+      return cpp_encode_chunk(val, "amiga_sample", byte_length, context);
+    }
+    if (TYPEOF(val) == RAWSXP) {
+      return val;
+    }
+    throw std::invalid_argument("Unsupported value type for 'iff_body'");
+  }
+  
   if (amiga_type == "amiga_bitmap") {
     if (!Rf_isMatrix(val) || TYPEOF(val) != INTSXP) {
       throw std::invalid_argument("Expected integer matrix for 'amiga_bitmap'");
@@ -1178,7 +1221,7 @@ SEXP cpp_encode_chunk(SEXP val,
       if (std::isnan(d)) throw std::invalid_argument("NA values cannot be encoded to binary");
       int64_t v = static_cast<int64_t>(std::llround(d));
       
-      if (amiga_type == "int8" || amiga_type == "sample_8svx") {
+      if (amiga_type == "int8") {
         w.write_i8(check_bounds<int8_t>(v, -128, 127, "int8"));
       } else if (amiga_type == "uint8") {
         w.write_u8(check_bounds<uint8_t>(v, 0, 255, "uint8"));
