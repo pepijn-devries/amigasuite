@@ -73,7 +73,7 @@ tracker-module,file_body,PatternOrderLength,1,1,1,,,,uint8,,,,,derived
 tracker-module,file_body,TrackerByte,1,1,1,,,,raw,,,,,editable
 tracker-module,file_body,PatternOrder,1,128,1,,,,uint8,,,,,editable
 tracker-module,file_body,TrackerFlag,4,1,1,expr:has_tracker_flag,,,string_nullpadded,,,,,derived
-tracker-module,file_body,Patterns,,"expr:max(head(root$PatternOrder, root$PatternOrderLength)) + 1",1,,,tracker_patterns,struct_list,,,,,editable
+tracker-module,file_body,Patterns,,"expr:max(head(root$PatternOrder, root$PatternOrderLength)) + 1",1,,,tracker_patterns,struct_list,,"expr:root$PatternOrder[ifelse(new_count > old_count, root$PatternOrderLength + 1, 1)] = ifelse(new_count > old_count, new_count - 1, min(root$PatternOrder[1], new_count - 1)); root$PatternOrderLength = ifelse(new_count > old_count, root$PatternOrderLength + 1, root$PatternOrderLength)",,editable
 tracker-module,file_body,Samples,expr:root$SampleInfo[]$Length * 2,1,1,,,tracker_samples,struct_list,,,,,editable
 tracker-module,tracker_sample_info,Name,22,1,1,,,,string_nullpadded,,,,,editable
 tracker-module,tracker_sample_info,Length,2,1,1,,,,uint16,,,,,derived
