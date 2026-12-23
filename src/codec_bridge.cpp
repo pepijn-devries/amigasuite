@@ -7,6 +7,21 @@ using namespace cpp11;
 
 namespace {
 
+// Helper to extract the first element of a STRSXP or factor as std::string
+std::string first_string(SEXP s) {
+  if (Rf_isFactor(s)) {
+    SEXP lvls = Rf_getAttrib(s, R_LevelsSymbol);
+    int idx = Rf_asInteger(s);
+    if (lvls != R_NilValue && idx >= 1 && idx <= Rf_length(lvls)) {
+      return std::string(CHAR(STRING_ELT(lvls, idx - 1)));
+    }
+    return "";
+  }
+  if (TYPEOF(s) == STRSXP && Rf_length(s) > 0) {
+    return std::string(CHAR(STRING_ELT(s, 0)));
+  }
+  return "";
+}
 
 int raw_to_int(SEXP s, int fallback = 0) {
   if (s == R_NilValue) return fallback;
@@ -336,15 +351,16 @@ SEXP attach_amiga_attrs(SEXP obj, const std::string& amiga_type, size_t byte_len
   Rf_setAttrib(obj, Rf_install("byte_length"),
                is_variable ? Rf_ScalarReal(NA_REAL) : Rf_ScalarReal(static_cast<double>(byte_len)));
   
-  // Prepend "amiga_val" to existing class if present
+  // Insert "amiga_val" at position 2 (index 1) if existing classes are present
   SEXP old_cls = Rf_getAttrib(obj, R_ClassSymbol);
-  if (old_cls == R_NilValue) {
+  if (old_cls == R_NilValue || Rf_length(old_cls) == 0) {
     Rf_setAttrib(obj, R_ClassSymbol, Rf_mkString("amiga_val"));
   } else {
     int n = Rf_length(old_cls);
     SEXP new_cls = PROTECT(Rf_allocVector(STRSXP, n + 1));
-    SET_STRING_ELT(new_cls, 0, Rf_mkChar("amiga_val"));
-    for (int i = 0; i < n; ++i) SET_STRING_ELT(new_cls, i + 1, STRING_ELT(old_cls, i));
+    SET_STRING_ELT(new_cls, 0, STRING_ELT(old_cls, 0));
+    SET_STRING_ELT(new_cls, 1, Rf_mkChar("amiga_val"));
+    for (int i = 1; i < n; ++i) SET_STRING_ELT(new_cls, i + 1, STRING_ELT(old_cls, i));
     Rf_setAttrib(obj, R_ClassSymbol, new_cls);
     UNPROTECT(1);
   }
@@ -384,7 +400,7 @@ SEXP cpp_decode_chunk(cpp11::raws raw_vec,
   size_t off = static_cast<size_t>(offset);
   size_t len = static_cast<size_t>(byte_length);
   
-  if (var_interpreter == "int8" || var_interpreter == "sample_8svx") {
+  if (var_interpreter == "int8") {
     auto v = amigasuite::Codec::decode_i8(view, off, len);
     writable::integers out(v.begin(), v.end());
     return attach_amiga_attrs(out, var_interpreter, len, is_variable_length);
@@ -547,6 +563,36 @@ SEXP cpp_decode_chunk(cpp11::raws raw_vec,
       UNPROTECT(3);
       return res;
     }
+    if (form == "8SVX" || form == "16SV") {
+      int bit_depth = (form == "16SV") ? 16 : 8;
+      cpp11::writable::list smp_ctx;
+      smp_ctx.push_back(cpp11::named_arg("bits") = bit_depth);
+      
+      SEXP vhdr_s = unwrap_raw(get_list_element(fields, "VHDR"));
+      if (vhdr_s != R_NilValue && TYPEOF(vhdr_s) == RAWSXP && Rf_xlength(vhdr_s) >= 20) {
+        amigasuite::ByteView vhdr{
+          reinterpret_cast<const uint8_t*>(RAW(vhdr_s)),
+          static_cast<size_t>(Rf_xlength(vhdr_s))
+        };
+        smp_ctx.push_back(cpp11::named_arg("OneShotHiSamples") = static_cast<int>(vhdr.read_u32_be(0)));
+        smp_ctx.push_back(cpp11::named_arg("RepeatHiSamples")  = static_cast<int>(vhdr.read_u32_be(4)));
+        smp_ctx.push_back(cpp11::named_arg("SamplesPerSec")    = static_cast<double>(vhdr.read_u16_be(12)));
+        smp_ctx.push_back(cpp11::named_arg("SCompression")     = static_cast<int>(vhdr.read_u8(15)));
+        smp_ctx.push_back(cpp11::named_arg("Volume")           = static_cast<double>(vhdr.read_u32_be(16)));
+      }
+      
+      SEXP chan_s = unwrap_raw(get_list_element(fields, "CHAN"));
+      if (chan_s != R_NilValue && TYPEOF(chan_s) == RAWSXP && Rf_xlength(chan_s) >= 4) {
+        amigasuite::ByteView chan{
+          reinterpret_cast<const uint8_t*>(RAW(chan_s)),
+          static_cast<size_t>(Rf_xlength(chan_s))
+        };
+        smp_ctx.push_back(cpp11::named_arg("Channel") = static_cast<int>(chan.read_u32_be(0)));
+      }
+      
+      return cpp_decode_chunk(raw_vec, offset, byte_length, "amiga_sample", is_variable_length, smp_ctx);
+    }
+    
   }
   if (var_interpreter == "anim_dlta") {
     SEXP fld = get_list_element(context, "fields");
@@ -577,7 +623,6 @@ SEXP cpp_decode_chunk(cpp11::raws raw_vec,
       }
       active_d.push_back(d_list[i]);
     }
-    
     size_t a_shift = (a_list.size() > d_list.size()) ? (a_list.size() - d_list.size()) : 0;
     std::vector<uint8_t> buf[2] = {base, base};
     size_t last_slot = 0;
@@ -611,6 +656,201 @@ SEXP cpp_decode_chunk(cpp11::raws raw_vec,
     
     SEXP bmp = PROTECT(make_bitmap_obj(buf[last_slot], cfg));
     SEXP res = attach_amiga_attrs(bmp, "amiga_bitmap", len, is_variable_length);
+    UNPROTECT(1);
+    return res;
+  }
+  if (var_interpreter == "tracker_pattern") {
+    if (off + len > view.size || len % 256 != 0) {
+      throw std::invalid_argument("Invalid tracker_pattern byte_length");
+    }
+    int n_channels = static_cast<int>(len / 256);
+    int n_cells = 64 * n_channels;
+    
+    writable::integers row_col(n_cells);
+    writable::integers chan_col(n_cells);
+    writable::integers period_col(n_cells);
+    writable::integers sample_col(n_cells);
+    writable::strings effect_col(n_cells);
+    
+    char hex_buf[4];
+    for (int i = 0; i < n_cells; ++i) {
+      size_t p = off + static_cast<size_t>(i) * 4;
+      uint8_t b0 = view.data[p];
+      uint8_t b1 = view.data[p + 1];
+      uint8_t b2 = view.data[p + 2];
+      uint8_t b3 = view.data[p + 3];
+      
+      row_col[i]    = (i / n_channels) + 1;
+      chan_col[i]   = (i % n_channels) + 1;
+      period_col[i] = ((static_cast<int>(b0) & 0x0F) << 8) | static_cast<int>(b1);
+      sample_col[i] = (static_cast<int>(b0) & 0xF0) | (static_cast<int>(b2) >> 4);
+      
+      uint16_t eff12 = ((static_cast<uint16_t>(b2) & 0x0F) << 8) | static_cast<uint16_t>(b3);
+      std::snprintf(hex_buf, sizeof(hex_buf), "%03X", eff12);
+      effect_col[i] = hex_buf;
+    }
+    
+    cpp11::function apply_lut = cpp11::package("amigasuite")["apply_lookup"];
+    SEXP note_col = PROTECT(apply_lut(
+      period_col,
+      cpp11::named_arg("table_name") = "ProTrackerNotes",
+      cpp11::named_arg("mode") = "closest"
+    ));
+    
+    writable::list df(6);
+    df[0] = row_col;
+    df[1] = chan_col;
+    df[2] = note_col;
+    df[3] = period_col;
+    df[4] = sample_col;
+    df[5] = effect_col;
+    
+    df.names() = {"row", "channel", "note", "period", "sample", "effect"};
+    df.attr("row.names") = {NA_INTEGER, -n_cells};
+    df.attr("class") = {"data.frame"};
+    
+    SEXP res = attach_amiga_attrs(df, var_interpreter, len, is_variable_length);
+    UNPROTECT(1);
+    return res;
+  }
+  
+  if (var_interpreter == "amiga_sample") {
+    if (off + len > view.size) {
+      throw std::out_of_range("amiga_sample extends beyond buffer");
+    }
+    
+    int bit_depth = 8;
+    int n_channels = 1;
+    double sample_rate = 8363.0;
+    bool has_loop = false;
+    int loop_start = 0;
+    int loop_length = 0;
+    double volume = 1.0;
+    std::string comp_str = "none";
+    
+    if (context != R_NilValue && TYPEOF(context) == VECSXP) {
+      SEXP bits_s = get_list_element(context, "bits");
+      if (bits_s != R_NilValue && Rf_length(bits_s) > 0) {
+        int b = Rf_asInteger(bits_s);
+        if (b == 8 || b == 16) bit_depth = b;
+      }
+      
+      // Channel layout from IFF CHAN chunk ("STEREO" or integer 6 => 2 channels)
+      SEXP chan_s = get_list_element(context, "Channel");
+      if (chan_s != R_NilValue && Rf_length(chan_s) > 0) {
+        if (TYPEOF(chan_s) == STRSXP || Rf_isFactor(chan_s)) {
+          if (first_string(chan_s) == "STEREO") n_channels = 2;
+        } else if (Rf_asInteger(chan_s) == 6) {
+          n_channels = 2;
+        }
+      }
+      
+      // Compression from IFF VHDR SCompression ("FIBONACCI"=1, "EXPONENTIAL"=2)
+      SEXP comp_s = get_list_element(context, "SCompression");
+      if (comp_s != R_NilValue && Rf_length(comp_s) > 0) {
+        if (TYPEOF(comp_s) == STRSXP || Rf_isFactor(comp_s)) {
+          std::string cs = first_string(comp_s);
+          if (cs == "FIBONACCI") comp_str = "fibonacci";
+          else if (cs == "EXPONENTIAL") comp_str = "exponential";
+        } else {
+          int cv = Rf_asInteger(comp_s);
+          if (cv == 1) comp_str = "fibonacci";
+          else if (cv == 2) comp_str = "exponential";
+        }
+      }
+      
+      // Check for tracker-module SampleInfo fields vs. IFF VHDR fields
+      SEXP wls_s = get_list_element(context, "Wloopstart");
+      SEXP wle_s = get_list_element(context, "Wloopend");
+      SEXP ft_s  = get_list_element(context, "Finetune");
+      SEXP sps_s = get_list_element(context, "SamplesPerSec");
+      SEXP os_s  = get_list_element(context, "OneShotHiSamples");
+      SEXP rp_s  = get_list_element(context, "RepeatHiSamples");
+      SEXP vol_s = get_list_element(context, "Volume");
+      
+      if (wls_s != R_NilValue || wle_s != R_NilValue) {
+        int wls = (wls_s != R_NilValue && Rf_length(wls_s) > 0) ? Rf_asInteger(wls_s) : 0;
+        int wle = (wle_s != R_NilValue && Rf_length(wle_s) > 0) ? Rf_asInteger(wle_s) : 0;
+        int ft  = (ft_s  != R_NilValue && Rf_length(ft_s)  > 0) ? Rf_asInteger(ft_s)  : 0;
+        loop_start  = wls * 2;
+        loop_length = wle * 2;
+        has_loop    = (wle > 1);
+        sample_rate = 8287.0 * std::pow(2.0, static_cast<double>(ft) / 96.0);
+        if (vol_s != R_NilValue && Rf_length(vol_s) > 0) {
+          volume = static_cast<double>(Rf_asReal(vol_s)) / 64.0;
+        }
+      } else {
+        if (sps_s != R_NilValue && Rf_length(sps_s) > 0) {
+          double r = Rf_asReal(sps_s);
+          if (r > 0.0) sample_rate = r;
+        }
+        int os = (os_s != R_NilValue && Rf_length(os_s) > 0) ? Rf_asInteger(os_s) : 0;
+        int rp = (rp_s != R_NilValue && Rf_length(rp_s) > 0) ? Rf_asInteger(rp_s) : 0;
+        loop_start  = os;
+        loop_length = rp;
+        has_loop    = (rp > 0);
+        if (vol_s != R_NilValue && Rf_length(vol_s) > 0) {
+          volume = static_cast<double>(Rf_asReal(vol_s)) / 65536.0;
+        }
+      }
+    }
+    
+    // Decompress 8SVX delta-encoded stream if needed (2-byte header: pad + initial int8)
+    std::vector<uint8_t> pcm_buf;
+    const uint8_t* src = view.data + off;
+    size_t src_len = len;
+    
+    if (bit_depth == 8 && (comp_str == "fibonacci" || comp_str == "exponential") && len >= 2) {
+      static const int8_t fib_tbl[16] = {-34, -21, -13, -8, -5, -3, -2, -1, 0, 1, 2, 3, 5, 8, 13, 21};
+      static const int8_t exp_tbl[16] = {-128, -64, -32, -16, -8, -4, -2, -1, 0, 1, 2, 4, 8, 16, 32, 64};
+      const int8_t* tbl = (comp_str == "fibonacci") ? fib_tbl : exp_tbl;
+      
+      pcm_buf.reserve((len - 2) * 2);
+      int8_t cur = static_cast<int8_t>(src[1]);
+      for (size_t i = 2; i < len; ++i) {
+        uint8_t b = src[i];
+        cur = static_cast<int8_t>(cur + tbl[(b >> 4) & 0x0F]);
+        pcm_buf.push_back(static_cast<uint8_t>(cur));
+        cur = static_cast<int8_t>(cur + tbl[b & 0x0F]);
+        pcm_buf.push_back(static_cast<uint8_t>(cur));
+      }
+      src = pcm_buf.data();
+      src_len = pcm_buf.size();
+    }
+    
+    int bytes_per_sample = bit_depth / 8;
+    size_t total_samples = src_len / static_cast<size_t>(bytes_per_sample);
+    size_t n_frames = total_samples / static_cast<size_t>(n_channels);
+    
+    writable::integers mat(static_cast<R_xlen_t>(n_frames * n_channels));
+    for (int ch = 0; ch < n_channels; ++ch) {
+      size_t ch_byte_off = static_cast<size_t>(ch) * n_frames * static_cast<size_t>(bytes_per_sample);
+      for (size_t i = 0; i < n_frames; ++i) {
+        size_t pos = ch_byte_off + i * static_cast<size_t>(bytes_per_sample);
+        int32_t sample_val = 0;
+        if (bit_depth == 8) {
+          sample_val = static_cast<int8_t>(src[pos]);
+        } else {
+          uint16_t u16 = (static_cast<uint16_t>(src[pos]) << 8) | static_cast<uint16_t>(src[pos + 1]);
+          sample_val = static_cast<int16_t>(u16);
+        }
+        mat[static_cast<R_xlen_t>(ch) * static_cast<R_xlen_t>(n_frames) + static_cast<R_xlen_t>(i)] = sample_val;
+      }
+    }
+    mat.attr("dim") = {static_cast<int>(n_frames), n_channels};
+    
+    cpp11::function new_smp = cpp11::package("amigasuite")["new_amiga_sample"];
+    SEXP smp_obj = PROTECT(new_smp(
+      mat,
+      cpp11::named_arg("sample_rate") = sample_rate,
+      cpp11::named_arg("bit_depth")   = bit_depth,
+      cpp11::named_arg("loop")        = has_loop,
+      cpp11::named_arg("loop_start")  = loop_start,
+      cpp11::named_arg("loop_length") = loop_length,
+      cpp11::named_arg("volume")      = volume,
+      cpp11::named_arg("compression") = comp_str
+    ));
+    SEXP res = attach_amiga_attrs(smp_obj, var_interpreter, len, is_variable_length);
     UNPROTECT(1);
     return res;
   }
@@ -761,6 +1001,19 @@ SEXP cpp_encode_chunk(SEXP val,
     UNPROTECT(3);
     return res;
   }
+  if (amiga_type == "iff_body") {
+    if (Rf_inherits(val, "amiga_bitmap")) {
+      return cpp_encode_chunk(val, "amiga_bitmap", byte_length, context);
+    }
+    if (Rf_inherits(val, "amiga_sample")) {
+      return cpp_encode_chunk(val, "amiga_sample", byte_length, context);
+    }
+    if (TYPEOF(val) == RAWSXP) {
+      return val;
+    }
+    throw std::invalid_argument("Unsupported value type for 'iff_body'");
+  }
+  
   if (amiga_type == "amiga_bitmap") {
     if (!Rf_isMatrix(val) || TYPEOF(val) != INTSXP) {
       throw std::invalid_argument("Expected integer matrix for 'amiga_bitmap'");
@@ -776,6 +1029,167 @@ SEXP cpp_encode_chunk(SEXP val,
     
     cpp11::integers_matrix<> mat(val);
     return cpp11::as_sexp(amigasuite::encode_planar(mat, depth, layout, plane_pick));
+  }
+  
+  if (amiga_type == "tracker_pattern") {
+    if (TYPEOF(val) != VECSXP) {
+      throw std::invalid_argument("Expected data.frame for 'tracker_pattern'");
+    }
+    SEXP note_s   = get_list_element(val, "note");
+    SEXP period_s = get_list_element(val, "period");
+    SEXP sample_s = get_list_element(val, "sample");
+    SEXP effect_s = get_list_element(val, "effect");
+    
+    if (TYPEOF(effect_s) != STRSXP) {
+      throw std::invalid_argument("'effect' column must be a character vector of 3-digit hex codes");
+    }
+    
+    SEXP resolved_periods = period_s;
+    int n_prot = 0;
+    if (note_s != R_NilValue) {
+      cpp11::function rev_lut = cpp11::package("amigasuite")["reverse_lookup"];
+      resolved_periods = PROTECT(rev_lut(
+        note_s,
+        cpp11::named_arg("table_name") = "ProTrackerNotes",
+        cpp11::named_arg("mode") = "closest"
+      ));
+      n_prot = 1;
+    }
+    
+    R_xlen_t n_cells = Rf_xlength(resolved_periods);
+    if (n_cells == 0 || n_cells % 64 != 0) {
+      if (n_prot) UNPROTECT(n_prot);
+      throw std::invalid_argument("tracker_pattern must contain 64 * n_channels rows");
+    }
+    int n_channels = static_cast<int>(n_cells / 64);
+    
+    if (!R_IsNA(byte_length) && static_cast<size_t>(n_cells) * 4 != static_cast<size_t>(byte_length)) {
+      if (n_prot) UNPROTECT(n_prot);
+      throw std::invalid_argument("tracker_pattern size does not match expected channel count");
+    }
+    
+    SEXP row_s  = get_list_element(val, "row");
+    SEXP chan_s = get_list_element(val, "channel");
+    if (row_s == R_NilValue || chan_s == R_NilValue ||
+        Rf_xlength(row_s) != n_cells || Rf_xlength(chan_s) != n_cells) {
+      if (n_prot) UNPROTECT(n_prot);
+      throw std::invalid_argument("tracker_pattern must contain valid 'row' and 'channel' columns");
+    }
+    
+    cpp11::integers rows  = cpp11::as_integers(row_s);
+    cpp11::integers chans = cpp11::as_integers(chan_s);
+    for (R_xlen_t i = 0; i < n_cells; ++i) {
+      int exp_row  = static_cast<int>(i / n_channels) + 1;
+      int exp_chan = static_cast<int>(i % n_channels) + 1;
+      if (rows[i] != exp_row || chans[i] != exp_chan) {
+        if (n_prot) UNPROTECT(n_prot);
+        throw std::invalid_argument(
+            "Invalid tracker_pattern grid at cell " + std::to_string(i + 1) +
+              ": expected row " + std::to_string(exp_row) + ", channel " + std::to_string(exp_chan) +
+              ", got row " + std::to_string(rows[i]) + ", channel " + std::to_string(chans[i])
+        );
+      }
+    }
+    
+    cpp11::doubles per = cpp11::as_doubles(resolved_periods);
+    cpp11::integers smp = cpp11::as_integers(sample_s);
+    
+    writable::raws out(static_cast<size_t>(n_cells) * 4);
+    uint8_t* dst = reinterpret_cast<uint8_t*>(RAW(out));
+    
+    for (R_xlen_t i = 0; i < n_cells; ++i) {
+      uint16_t p_val = check_bounds<uint16_t>(static_cast<int64_t>(std::llround(per[i])), 0, 4095, "period");
+      uint8_t s_val  = check_bounds<uint8_t>(smp[i], 0, 31, "sample");
+      
+      std::string eff_str(CHAR(STRING_ELT(effect_s, i)));
+      size_t parsed_chars = 0;
+      unsigned long eff_raw = eff_str.empty() ? 0UL : std::stoul(eff_str, &parsed_chars, 16);
+      if (parsed_chars != eff_str.size() || eff_raw > 0xFFFUL) {
+        if (n_prot) UNPROTECT(n_prot);
+        throw std::invalid_argument("Invalid hex effect code: '" + eff_str + "' (expected '000'..'FFF')");
+      }
+      uint16_t eff12 = static_cast<uint16_t>(eff_raw);
+      
+      size_t pos = static_cast<size_t>(i) * 4;
+      dst[pos]     = (s_val & 0xF0) | static_cast<uint8_t>((p_val >> 8) & 0x0F);
+      dst[pos + 1] = static_cast<uint8_t>(p_val & 0xFF);
+      dst[pos + 2] = static_cast<uint8_t>((s_val & 0x0F) << 4) | static_cast<uint8_t>((eff12 >> 8) & 0x0F);
+      dst[pos + 3] = static_cast<uint8_t>(eff12 & 0xFF);
+    }
+    
+    if (n_prot) UNPROTECT(n_prot);
+    return out;
+  }
+  
+  if (amiga_type == "amiga_sample") {
+    if (TYPEOF(val) == RAWSXP) {
+      return val;
+    }
+    int bit_depth = 8;
+    SEXP bd_attr = Rf_getAttrib(val, Rf_install("bit_depth"));
+    if (bd_attr != R_NilValue && Rf_length(bd_attr) > 0) {
+      int b = Rf_asInteger(bd_attr);
+      if (b == 8 || b == 16) bit_depth = b;
+    }
+    std::string comp_str = "none";
+    SEXP comp_attr = Rf_getAttrib(val, Rf_install("compression"));
+    if (comp_attr != R_NilValue && Rf_length(comp_attr) > 0) {
+      comp_str = std::string(CHAR(STRING_ELT(comp_attr, 0)));
+    }
+    
+    cpp11::integers ints = cpp11::as_integers(val);
+    R_xlen_t total = ints.size();
+    int bytes_per_sample = bit_depth / 8;
+    std::vector<uint8_t> raw_pcm(static_cast<size_t>(total) * static_cast<size_t>(bytes_per_sample));
+    
+    for (R_xlen_t i = 0; i < total; ++i) {
+      if (bit_depth == 8) {
+        int8_t s8 = check_bounds<int8_t>(ints[i], -128, 127, "8-bit sample");
+        raw_pcm[static_cast<size_t>(i)] = static_cast<uint8_t>(s8);
+      } else {
+        int16_t s16 = check_bounds<int16_t>(ints[i], -32768, 32767, "16-bit sample");
+        uint16_t u16 = static_cast<uint16_t>(s16);
+        size_t pos = static_cast<size_t>(i) * 2;
+        raw_pcm[pos]     = static_cast<uint8_t>((u16 >> 8) & 0xFF);
+        raw_pcm[pos + 1] = static_cast<uint8_t>(u16 & 0xFF);
+      }
+    }
+    
+    if (bit_depth == 8 && comp_str == "fibonacci" && !raw_pcm.empty()) {
+      static const int8_t fib_tbl[16] = {-34, -21, -13, -8, -5, -3, -2, -1, 0, 1, 2, 3, 5, 8, 13, 21};
+      size_t n = raw_pcm.size();
+      size_t packed_len = 2 + (n + 1) / 2;
+      writable::raws out(packed_len);
+      uint8_t* dst = reinterpret_cast<uint8_t*>(RAW(out));
+      dst[0] = 0;
+      dst[1] = raw_pcm[0];
+      int8_t cur = static_cast<int8_t>(raw_pcm[0]);
+      
+      auto best_nib = [&](int8_t target) -> uint8_t {
+        int best_idx = 8;
+        int best_err = 9999;
+        for (int k = 0; k < 16; ++k) {
+          int8_t cand = static_cast<int8_t>(cur + fib_tbl[k]);
+          int err = std::abs(static_cast<int>(target) - static_cast<int>(cand));
+          if (err < best_err) { best_err = err; best_idx = k; }
+        }
+        cur = static_cast<int8_t>(cur + fib_tbl[best_idx]);
+        return static_cast<uint8_t>(best_idx);
+      };
+      
+      for (size_t i = 0; i < n; i += 2) {
+        uint8_t hi = best_nib(static_cast<int8_t>(raw_pcm[i]));
+        uint8_t lo = (i + 1 < n) ? best_nib(static_cast<int8_t>(raw_pcm[i + 1])) : 8;
+        dst[2 + (i / 2)] = (hi << 4) | lo;
+      }
+      return out;
+    }
+    
+    writable::raws out(raw_pcm.size());
+    if (!raw_pcm.empty()) {
+      std::memcpy(RAW(out), raw_pcm.data(), raw_pcm.size());
+    }
+    return out;
   }
   
   if (amiga_type == "amiga_timeval") {
@@ -799,6 +1213,23 @@ SEXP cpp_encode_chunk(SEXP val,
     );
   }
   
+  if (amiga_type == "string_nullpadded") {
+    if (TYPEOF(val) != STRSXP || Rf_length(val) < 1) {
+      throw std::invalid_argument("Expected character vector for 'string_nullpadded'");
+    }
+    std::string s(CHAR(STRING_ELT(val, 0)));
+    if (fixed_len == 0) {
+      throw std::invalid_argument("fixed byte_length required for 'string_nullpadded'");
+    }
+    writable::raws out(fixed_len);
+    std::memset(RAW(out), 0, fixed_len);
+    size_t copy_len = std::min(s.size(), fixed_len);
+    if (copy_len > 0) {
+      std::memcpy(RAW(out), s.data(), copy_len);
+    }
+    return out;
+  }
+  
   // Integer types: coerce numeric/integer vector to double vector for uniform bounds checking
   if (Rf_isNumeric(val) || TYPEOF(val) == LGLSXP) {
     cpp11::doubles nums = cpp11::as_doubles(val);
@@ -807,7 +1238,7 @@ SEXP cpp_encode_chunk(SEXP val,
       if (std::isnan(d)) throw std::invalid_argument("NA values cannot be encoded to binary");
       int64_t v = static_cast<int64_t>(std::llround(d));
       
-      if (amiga_type == "int8" || amiga_type == "sample_8svx") {
+      if (amiga_type == "int8") {
         w.write_i8(check_bounds<int8_t>(v, -128, 127, "int8"));
       } else if (amiga_type == "uint8") {
         w.write_u8(check_bounds<uint8_t>(v, 0, 255, "uint8"));

@@ -154,10 +154,11 @@ private:
             map_[node_id - 1].pad_bytes = pad;
           }
           
-          if (cursor_ - budget_start != budget) {
+          size_t consumed = cursor_ - budget_start;
+          if (consumed != budget && !(consumed == budget + 1 && cursor_ <= view_.size)) {
             throw std::runtime_error(
                 "Chunk container '" + rule.field_name + "' overran declared byte budget (" +
-                  std::to_string(cursor_ - budget_start) + " vs " + std::to_string(budget) + ")"
+                  std::to_string(consumed) + " vs " + std::to_string(budget) + ")"
             );
           }
         } else if (rule.repeat_count == "expr:until_zero") {
@@ -224,10 +225,12 @@ private:
     }
   }
   
-  static size_t compute_pad(size_t len, size_t align) {
+  size_t compute_pad(size_t len, size_t align) const {
     if (align <= 1) return 0;
     size_t rem = len % align;
-    return rem == 0 ? 0 : (align - rem);
+    size_t pad = (rem == 0) ? 0 : (align - rem);
+    if (cursor_ == view_.size && pad > 0) return 0;
+    return pad;
   }
   
   bool has_chunk_type(const std::string& file_type, const std::string& chunk_type) const {
@@ -339,6 +342,20 @@ private:
                    (sig[2] == 'C' && sig[3] == 'H' &&
                    sig[0] >= '1' && sig[0] <= '3' && sig[1] >= '0' && sig[1] <= '9');
         return {ok ? 1 : 0};
+      }
+      if (path == "num_tracker_channels") {
+        if (view_.size < 1084) return {4};
+        std::string sig = view_.read_ascii(1080, 4);
+        if (sig == "FLT8" || sig == "CD81" || sig == "OCTA") return {8};
+        if (sig[1] == 'C' && sig[2] == 'H' && sig[3] == 'N' &&
+            sig[0] >= '1' && sig[0] <= '9') {
+          return {static_cast<int64_t>(sig[0] - '0')};
+        }
+        if (sig[2] == 'C' && sig[3] == 'H' &&
+            sig[0] >= '1' && sig[0] <= '3' && sig[1] >= '0' && sig[1] <= '9') {
+          return {static_cast<int64_t>((sig[0] - '0') * 10 + (sig[1] - '0'))};
+        }
+        return {4};
       }
       return this->eval_path_query(path, active_parent_id);
     });
