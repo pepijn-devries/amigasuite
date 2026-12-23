@@ -25,7 +25,6 @@ cpp11::data_frame cpp_map_file(cpp11::raws raw_vec,
   
   std::vector<amigasuite::FormatRule> rules;
   rules.reserve(rules_df.nrow());
-  
   for (R_xlen_t i = 0; i < rules_df.nrow(); ++i) {
     rules.push_back({
       std::string(f_type[i]),

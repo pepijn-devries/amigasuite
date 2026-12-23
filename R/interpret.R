@@ -246,7 +246,11 @@ build_decode_context <- function(x, cmap, node_row, rule, deps) {
       }
       
       # Existing bare field_name / chunk_type raw-slice lookup (for amiga_basic_tokens, anim_dlta, etc.)
-      f_rows <- cmap[cmap$field_name == fname & cmap$byte_length > 0L, , drop = FALSE]
+      f_rows <- cmap[
+        (cmap$field_name == fname | (cmap$chunk_type == fname & cmap$field_name == "ChunkData")) &
+          cmap$byte_length > 0L,
+        , drop = FALSE
+      ]
       if (nrow(f_rows) == 1L) {
         s <- f_rows$offset[1L] + 1L
         e <- f_rows$offset[1L] + f_rows$byte_length[1L]

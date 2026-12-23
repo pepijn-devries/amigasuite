@@ -154,10 +154,11 @@ private:
             map_[node_id - 1].pad_bytes = pad;
           }
           
-          if (cursor_ - budget_start != budget) {
+          size_t consumed = cursor_ - budget_start;
+          if (consumed != budget && !(consumed == budget + 1 && cursor_ <= view_.size)) {
             throw std::runtime_error(
                 "Chunk container '" + rule.field_name + "' overran declared byte budget (" +
-                  std::to_string(cursor_ - budget_start) + " vs " + std::to_string(budget) + ")"
+                  std::to_string(consumed) + " vs " + std::to_string(budget) + ")"
             );
           }
         } else if (rule.repeat_count == "expr:until_zero") {
@@ -224,10 +225,12 @@ private:
     }
   }
   
-  static size_t compute_pad(size_t len, size_t align) {
+  size_t compute_pad(size_t len, size_t align) const {
     if (align <= 1) return 0;
     size_t rem = len % align;
-    return rem == 0 ? 0 : (align - rem);
+    size_t pad = (rem == 0) ? 0 : (align - rem);
+    if (cursor_ == view_.size && pad > 0) return 0;
+    return pad;
   }
   
   bool has_chunk_type(const std::string& file_type, const std::string& chunk_type) const {
