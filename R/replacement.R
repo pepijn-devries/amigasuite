@@ -123,6 +123,15 @@ update_amiga_node <- function(x, target_rows, value) {
       new_bytes = byte_chunks[[k]]
     )
   })
+  for (k in seq_len(nrow(target_rows))) {
+    se <- apply_size_side_effect(rule, target_rows[k, , drop = FALSE], length(byte_chunks[[k]]), cmap)
+    if (!is.null(se)) {
+      patches[[length(patches) + 1L]] <- list(
+        node_id = se$row$node_id, parent_id = se$row$parent_id,
+        offset = se$row$offset, old_len = se$row$byte_length, new_bytes = se$bytes
+      )
+    }
+  }
   
   for (sname in names(side_effects)) {
     s_row <- cmap[cmap$field_name == sname, , drop = FALSE]
@@ -259,4 +268,18 @@ propagate_ancestor_sizes <- function(buf, cmap, parent_id, delta) {
     curr_id <- parent$parent_id[1L]
   }
   buf
+}
+
+# Evaluate declarative size_field side effect (e.g. "expr:root$SampleInfo[i]$Length = new_bytes / 2")
+apply_size_side_effect <- function(rule, target_row, new_len, cmap) {
+  sf <- if ("size_field" %in% names(rule)) trimws(rule$size_field[1L]) else ""
+  if (!nzchar(sf) || !grepl("=", sf, fixed = TRUE)) return(NULL)
+  parts <- trimws(strsplit(sub("^expr:", "", sf), "=", fixed = TRUE)[[1L]])
+  idx_m <- regmatches(target_row$path[1L], regexpr("\\[[0-9]+\\]", target_row$path[1L]))
+  lhs_path <- gsub("\\$", "/", parts[1L])
+  if (length(idx_m) == 1L) lhs_path <- sub("[i]", idx_m, lhs_path, fixed = TRUE)
+  s_row <- cmap[cmap$path == lhs_path, , drop = FALSE]
+  if (nrow(s_row) != 1L) return(NULL)
+  new_val <- eval(parse(text = parts[2L]), envir = list(new_bytes = new_len))
+  list(row = s_row[1L, ], bytes = cpp_encode_chunk(new_val, s_row$var_interpreter[1L], s_row$byte_length[1L], NULL))
 }
