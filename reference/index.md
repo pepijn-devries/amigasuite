@@ -22,6 +22,9 @@
 - [`new_amiga_bitmap()`](https://pepijn-devries.github.io/amigasuite/reference/new_amiga_bitmap.md)
   : Create an Amiga Indexed Bitmap Object
 
+- [`new_amiga_sample()`](https://pepijn-devries.github.io/amigasuite/reference/new_amiga_sample.md)
+  : Construct an Amiga audio sample object
+
 - [`print(`*`<amiga_raw>`*`)`](https://pepijn-devries.github.io/amigasuite/reference/print.amiga_raw.md)
   : Print a concise structural overview of an amiga_raw object
 
