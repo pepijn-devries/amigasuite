@@ -1,6 +1,6 @@
 Package: amigasuite
 Title: Tools for Reading and Interpreting Commodore Amiga File Formats
-Version: 0.0.0.9007
+Version: 0.0.0.9008
 Authors@R: 
     c(
       person(
