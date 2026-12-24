@@ -80,6 +80,7 @@ amiga_glyphs <- function(x, lo_char = NULL, hi_char = NULL) {
 #'
 #' @return The updated \code{amiga_raw} object.
 #' @export
+#' @export
 `amiga_glyphs<-` <- function(x, value) {
   if (!inherits(x, "amiga_raw") || !identical(attr(x, "file_type"), "diskfont")) {
     stop("`x` must be a 'diskfont' amiga_raw object.", call. = FALSE)
@@ -111,6 +112,15 @@ amiga_glyphs <- function(x, lo_char = NULL, hi_char = NULL) {
   new_modulo <- as.integer(padded_cols / 8L)
   old_modulo <- as.integer(x$tf_Modulo)
   
+  if (new_modulo != old_modulo) {
+    diff_mod <- new_modulo - old_modulo
+    rem <- diff_mod %% 4L
+    if (rem != 0L) {
+      new_modulo <- new_modulo + (4L - rem)
+      padded_cols <- as.integer(new_modulo * 8L)
+    }
+  }
+  
   strike <- matrix(0L, nrow = h, ncol = padded_cols)
   for (k in seq_along(uniq_idx)) {
     idx <- uniq_idx[k]
@@ -124,38 +134,58 @@ amiga_glyphs <- function(x, lo_char = NULL, hi_char = NULL) {
   attrs$dimnames <- NULL
   attributes(strike) <- attrs
   
+  buf <- as.raw(x)
+  cmap <- chunk_map(x)
+  patch_field <- function(b, fname, val) {
+    r <- cmap[cmap$field_name == fname, , drop = FALSE]
+    if (nrow(r) != 1L) return(b)
+    enc <- cpp_encode_chunk(val, r$var_interpreter[1L], as.numeric(r$byte_length[1L]), NULL)
+    splice_bytes(b, r$offset[1L], r$byte_length[1L], enc)
+  }
+  
   if (new_modulo != old_modulo) {
     delta_bytes <- as.integer((new_modulo - old_modulo) * h)
-    if (delta_bytes %% 4L != 0L) {
-      # Pad strike to a multiple of 4 bytes so CodeLongwords stays exact
-      extra_cols <- as.integer(((4L - (delta_bytes %% 4L)) %% 4L) * 8L / h)
-      if (extra_cols > 0L) {
-        strike <- cbind(strike, matrix(0L, nrow = h, ncol = extra_cols))
-        attributes(strike) <- c(list(dim = dim(strike)), attrs[setdiff(names(attrs), "dim")])
-        new_modulo <- as.integer(ncol(strike) / 8L)
-        delta_bytes <- as.integer((new_modulo - old_modulo) * h)
-      }
-    }
     cd_off <- as.integer(x$tf_CharData)
     cl_off <- as.integer(x$tf_CharLoc)
     cs_off <- as.integer(x$tf_CharSpace)
     ck_off <- as.integer(x$tf_CharKern)
-    x$tf_Modulo <- new_modulo
-    if (cl_off > cd_off) x$tf_CharLoc <- cl_off + delta_bytes
-    if (cs_off > cd_off) x$tf_CharSpace <- cs_off + delta_bytes
-    if (ck_off > cd_off) x$tf_CharKern <- ck_off + delta_bytes
-    x$CodeLongwords <- as.integer(x$CodeLongwords) + as.integer(delta_bytes / 4L)
-    x$HunkSizeSpec <- as.integer(x$HunkSizeSpec) + as.integer(delta_bytes / 4L)
+    
+    buf <- patch_field(buf, "tf_Modulo", new_modulo)
+    if (cl_off > cd_off) buf <- patch_field(buf, "tf_CharLoc", cl_off + delta_bytes)
+    if (cs_off > cd_off) buf <- patch_field(buf, "tf_CharSpace", cs_off + delta_bytes)
+    if (ck_off > cd_off) buf <- patch_field(buf, "tf_CharKern", ck_off + delta_bytes)
+    buf <- patch_field(buf, "CodeLongwords", as.integer(x$CodeLongwords) + as.integer(delta_bytes / 4L))
+    buf <- patch_field(buf, "HunkSizeSpec", as.integer(x$HunkSizeSpec) + as.integer(delta_bytes / 4L))
   }
   
-  x$CharLoc <- as.integer(rbind(offsets, widths))
-  x$CharData <- strike
+  template <- x$CharData
+  attrs <- attributes(template)
+  attrs$dim <- dim(strike)
+  attrs$width <- as.integer(ncol(strike))
+  attrs$dimnames <- NULL
+  attributes(strike) <- attrs
   
-  cmap <- chunk_map(x)
-  if (!is.null(attr(value, "space")) && "CharSpace" %in% cmap$field_name) {
+  # Patch CharLoc and CharData in descending offset order before re-mapping
+  cd_row <- cmap[cmap$field_name == "CharData", , drop = FALSE][1L, ]
+  cl_row <- cmap[cmap$field_name == "CharLoc", , drop = FALSE][1L, ]
+  cd_enc <- cpp_encode_chunk(strike, "amiga_bitmap", NA_real_, NULL)
+  cl_enc <- cpp_encode_chunk(as.integer(rbind(offsets, widths)), "uint16", as.numeric(cl_row$byte_length), NULL)
+  
+  if (cd_row$offset >= cl_row$offset) {
+    buf <- splice_bytes(buf, cd_row$offset, cd_row$byte_length, cd_enc)
+    buf <- splice_bytes(buf, cl_row$offset, cl_row$byte_length, cl_enc)
+  } else {
+    buf <- splice_bytes(buf, cl_row$offset, cl_row$byte_length, cl_enc)
+    buf <- splice_bytes(buf, cd_row$offset, cd_row$byte_length, cd_enc)
+  }
+  
+  x <- map_raw_data(buf, "diskfont", attr(x, "source_path"))
+  
+  cmap2 <- chunk_map(x)
+  if (!is.null(attr(value, "space")) && "CharSpace" %in% cmap2$field_name) {
     x$CharSpace <- as.integer(attr(value, "space"))
   }
-  if (!is.null(attr(value, "kern")) && "CharKern" %in% cmap$field_name) {
+  if (!is.null(attr(value, "kern")) && "CharKern" %in% cmap2$field_name) {
     x$CharKern <- as.integer(attr(value, "kern"))
   }
   x
