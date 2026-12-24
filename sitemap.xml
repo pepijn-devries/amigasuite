@@ -4,6 +4,8 @@
 <url><loc>https://pepijn-devries.github.io/amigasuite/authors.html</loc></url>
 <url><loc>https://pepijn-devries.github.io/amigasuite/index.html</loc></url>
 <url><loc>https://pepijn-devries.github.io/amigasuite/news/index.html</loc></url>
+<url><loc>https://pepijn-devries.github.io/amigasuite/reference/amiga_glyphs-set.html</loc></url>
+<url><loc>https://pepijn-devries.github.io/amigasuite/reference/amiga_glyphs.html</loc></url>
 <url><loc>https://pepijn-devries.github.io/amigasuite/reference/amigasuite-package.html</loc></url>
 <url><loc>https://pepijn-devries.github.io/amigasuite/reference/as_amiga_bitmap.html</loc></url>
 <url><loc>https://pepijn-devries.github.io/amigasuite/reference/cash-.amiga_raw.html</loc></url>
@@ -20,6 +22,7 @@
 <url><loc>https://pepijn-devries.github.io/amigasuite/reference/print.amiga_val.html</loc></url>
 <url><loc>https://pepijn-devries.github.io/amigasuite/reference/quantize_palette.html</loc></url>
 <url><loc>https://pepijn-devries.github.io/amigasuite/reference/read_amiga_raw.html</loc></url>
+<url><loc>https://pepijn-devries.github.io/amigasuite/reference/slice_amiga_bitmap.html</loc></url>
 <url><loc>https://pepijn-devries.github.io/amigasuite/reference/sub-sub-.amiga_raw.html</loc></url>
 <url><loc>https://pepijn-devries.github.io/amigasuite/reference/validate_amiga_raw.html</loc></url>
 <url><loc>https://pepijn-devries.github.io/amigasuite/reference/write_amiga_raw.html</loc></url>

@@ -2,6 +2,12 @@
 
 ## All functions
 
+- [`` `amiga_glyphs<-`() ``](https://pepijn-devries.github.io/amigasuite/reference/amiga_glyphs-set.md)
+  : Write an amiga_glyphs collection back into a diskfont object
+
+- [`amiga_glyphs()`](https://pepijn-devries.github.io/amigasuite/reference/amiga_glyphs.md)
+  : Extract or construct an Amiga diskfont glyph collection
+
 - [`as_amiga_bitmap()`](https://pepijn-devries.github.io/amigasuite/reference/as_amiga_bitmap.md)
   : Convert a Raster or Color Matrix to an Amiga Bitmap
 
@@ -39,6 +45,9 @@
 
 - [`read_amiga_raw()`](https://pepijn-devries.github.io/amigasuite/reference/read_amiga_raw.md)
   : Read a classic Commodore Amiga file into an indexed raw object
+
+- [`slice_amiga_bitmap()`](https://pepijn-devries.github.io/amigasuite/reference/slice_amiga_bitmap.md)
+  : Slice rectangular sub-regions from an Amiga bitmap
 
 - [`` `[[`( ``*`<amiga_raw>`*`)`](https://pepijn-devries.github.io/amigasuite/reference/sub-sub-.amiga_raw.md)
   : Extract and interpret a chunk or field by name or path
