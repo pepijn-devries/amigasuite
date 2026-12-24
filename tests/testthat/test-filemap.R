@@ -5,12 +5,13 @@ test_that("All test files are fully mapped", {
       path = system.file("example-files", package = "amigasuite"),
       filename = c("system-configuration", "mod.intro", "demo.bas",
                    "ball.shp", "r_logo.shp", "ilbm8lores.iff", "AmigaFFH.font",
-                   file.path("AmigaFFH", "8"), "disk.info"),
+                   file.path("AmigaFFH", "8"),
+                   file.path("icons", "disk.info")),
       format = c("system-configuration", "tracker-module", "amiga-basic",
                  "amiga-basic-shape", "amiga-basic-shape", "iff",
                  "font-contents", "diskfont", "workbench-icon")
     )
-  test_files$path[grepl("\\.info$|\\.iff$|AmigaFFH", test_files$filename)] <-
+  test_files$path[grepl("\\.iff$|AmigaFFH", test_files$filename)] <-
     test_path(file.path("fixtures"))
   test_files$filename <- file.path(test_files$path,
                                    test_files$filename)

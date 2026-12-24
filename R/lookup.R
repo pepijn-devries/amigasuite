@@ -28,11 +28,20 @@ u32_or <- function(a, b) {
 
 resolve_lookup_rows <- function(tables, g1 = NULL, g2 = NULL) {
   keys <- trimws(unlist(strsplit(tables, ",", fixed = TRUE)))
-  rows <- .lookup_lib[.lookup_lib$field_name %in% keys, , drop = FALSE]
+  rows <- do.call(rbind, lapply(keys, function(k) {
+    if (grepl(":", k, fixed = TRUE)) {
+      parts <- strsplit(k, ":", fixed = TRUE)[[1L]]
+      .lookup_lib[.lookup_lib$chunk_type == parts[1L] & .lookup_lib$field_name == parts[2L], , drop = FALSE]
+    } else {
+      .lookup_lib[.lookup_lib$field_name == k, , drop = FALSE]
+    }
+  }))
+  if (is.null(rows)) rows <- .lookup_lib[0L, , drop = FALSE]
   if (!is.null(g1)) rows <- rows[is.na(rows$group1) | !nzchar(rows$group1) | rows$group1 %in% g1, , drop = FALSE]
   if (!is.null(g2)) rows <- rows[is.na(rows$group2) | !nzchar(rows$group2) | rows$group2 %in% g2, , drop = FALSE]
   rows
 }
+
 
 apply_lookup <- function(val, table_name, mode = "singular", group1 = NULL, group2 = NULL) {
   if (length(table_name) > 1L) {
@@ -161,4 +170,16 @@ reverse_lookup <- function(val, table_name, mode = "singular", group1 = NULL, gr
     stop(sprintf("Expected a single value for '%s', got %d.", table_name, length(out)), call. = FALSE)
   }
   out
+}
+
+get_lookup_table <- function(tbl_name) {
+  if (grepl(":", tbl_name, fixed = TRUE)) {
+    parts <- strsplit(tbl_name, ":", fixed = TRUE)[[1L]]
+    .lookup_lib[
+      .lookup_lib$chunk_type == parts[1L] & .lookup_lib$field_name == parts[2L],
+      , drop = FALSE
+    ]
+  } else {
+    .lookup_lib[.lookup_lib$field_name == tbl_name, , drop = FALSE]
+  }
 }
