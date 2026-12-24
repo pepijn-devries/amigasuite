@@ -114,3 +114,52 @@ test_that("amiga_glyphs supports indexing, replacement, printing, and round-trip
   expect_error(glyphs[["A"]] <- short_g, "height")
   
 })
+
+test_that("amiga_glyphs list constructor, [<- replacement, and strike resizing work", {
+  f9_path <- testthat::test_path("fixtures", "AmigaFFH", "9")
+  skip_if_not(file.exists(f9_path), "AmigaFFH/9 fixture not available")
+  
+  fnt <- read_amiga_raw(f9_path, "diskfont")
+  glyphs <- amiga_glyphs(fnt)
+  
+  # 1. List constructor (unnamed auto-naming + validation errors)
+  gl_list <- amiga_glyphs(list(glyphs[["A"]], glyphs[["B"]], glyphs[[".notdef"]]), lo_char = 65L)
+  expect_s3_class(gl_list, "amiga_glyphs")
+  expect_identical(names(gl_list), c("A", "B", ".notdef"))
+  
+  mod <- read_amiga_raw(system.file("example-files", "mod.intro", package = "amigasuite"), "tracker-module")
+  expect_error(amiga_glyphs(mod), "diskfont")
+  expect_error(amiga_glyphs(list()), "non-empty list")
+  expect_error(amiga_glyphs(list(glyphs[["A"]], slice_amiga_bitmap(glyphs[["B"]], 0L, 4L, height = 4L)[[1L]])), "identical height")
+  
+  # 2. Vector sub-assignment ([<-) with single bitmap, list, and invalid input
+  g_a <- glyphs[["A"]]
+  g_b <- glyphs[["B"]]
+  glyphs["A"] <- g_a
+  glyphs[c("A", "B")] <- list(g_a, g_b)
+  expect_error(glyphs["A"] <- "invalid", "amiga_bitmap")
+  
+  # 3. Reject depth > 1 amiga_bitmap (e.g., multi-plane icon bitmap)
+  ic <- read_amiga_raw(system.file("example-files", "icons", "disk.info", package = "amigasuite"), "workbench-icon")
+  if (as.integer(attr(ic$FirstImageData, "depth")) > 1L) {
+    hi_depth <- slice_amiga_bitmap(ic$FirstImageData, 0L, 4L, height = nrow(g_a))[[1L]]
+    expect_error(glyphs[["A"]] <- hi_depth, "bit depth 1")
+  }
+  
+  # 4. Validation errors in amiga_glyphs<-
+  expect_error(amiga_glyphs(mod) <- glyphs, "diskfont")
+  expect_error(amiga_glyphs(fnt) <- list(g_a), "amiga_glyphs")
+  expect_error(amiga_glyphs(fnt) <- gl_list, "Expected")
+  
+  # 5. Strike-width resizing when glyphs widen past old tf_Modulo
+  wide_g <- slice_amiga_bitmap(fnt$CharData, x_offset = 0L, width = ncol(fnt$CharData))[[1L]]
+  for (nm in head(names(glyphs), 5L)) {
+    w_copy <- wide_g
+    w_copy[1L, seq_len(min(5L, ncol(w_copy)))] <- as.integer(1L - w_copy[1L, seq_len(min(5L, ncol(w_copy)))])
+    glyphs[[nm]] <- w_copy
+  }
+  old_mod <- as.integer(fnt$tf_Modulo)
+  amiga_glyphs(fnt) <- glyphs
+  expect_gt(as.integer(fnt$tf_Modulo), old_mod)
+  expect_identical(as.matrix(amiga_glyphs(fnt)[["A"]]), as.matrix(glyphs[["A"]]))
+})
