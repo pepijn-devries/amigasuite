@@ -117,15 +117,6 @@ apply_lookup <- function(val, table_name, mode = "singular", group1 = NULL, grou
   out
 }
 
-encode_lut_val <- function(x, tables, mode = "singular", g1 = NULL, g2 = NULL) {
-  if (is.numeric(x) || is.integer(x)) return(x)
-  if (is.list(x) && length(tables) > 1L) {
-    vals <- vapply(names(x), function(k) encode_lut_val(x[[k]], k, mode, g1, g2), numeric(1L))
-    return(Reduce(u32_or, vals, init = 0))
-  }
-  # ... match labels against resolve_lookup_rows(tables, g1, g2) and fold with u32_or ...
-}
-
 reverse_lookup <- function(val, table_name, mode = "singular", group1 = NULL, group2 = NULL) {
   if (is.numeric(val) || is.integer(val)) return(val)
   if (is.list(val) && length(table_name) > 1L) {
@@ -170,16 +161,4 @@ reverse_lookup <- function(val, table_name, mode = "singular", group1 = NULL, gr
     stop(sprintf("Expected a single value for '%s', got %d.", table_name, length(out)), call. = FALSE)
   }
   out
-}
-
-get_lookup_table <- function(tbl_name) {
-  if (grepl(":", tbl_name, fixed = TRUE)) {
-    parts <- strsplit(tbl_name, ":", fixed = TRUE)[[1L]]
-    .lookup_lib[
-      .lookup_lib$chunk_type == parts[1L] & .lookup_lib$field_name == parts[2L],
-      , drop = FALSE
-    ]
-  } else {
-    .lookup_lib[.lookup_lib$field_name == tbl_name, , drop = FALSE]
-  }
 }
