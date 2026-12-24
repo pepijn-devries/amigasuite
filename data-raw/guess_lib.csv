@@ -1,0 +1,48 @@
+file_type,action,check_type,offset,pattern,points,comments
+system-configuration,exclude,exact_size,,232,0,Preferences struct (struct Preferences) is always 232 bytes
+system-configuration,exclude,max_val,0,64,0,FontHeight (offset 0) is a small positive integer (typically 8 or 9)
+system-configuration,exclude,bytes_in,1,"0x00,0x01",0,PrinterPort (offset 1) must be PARALLEL_PRINTER (0) or SERIAL_PRINTER (1)
+system-configuration,score,exact_size,,232,60,Exact 232-byte Preferences file size
+system-configuration,score,filename_regex,,(?i)system-configuration$,40,Standard AmigaOS DEVS:system-configuration filename
+tracker-module,exclude,min_size,,600,0,Minimum size for a 15-sample SoundTracker module header (600 bytes)
+tracker-module,exclude,max_val,470,128,0,PatternOrderLength (offset 470 in 15-sample MOD) must be <= 128
+tracker-module,score,bytes_in,1080,"M.K.,M!K!,FLT4,FLT8,4CHN,6CHN,8CHN,2CHN,16CH,32CH",100,ProTracker / StarTrekker / FastTracker 31-sample signature at offset 1080
+tracker-module,score,min_size,,2108,15,Meets minimum 2108-byte size of a 31-sample module with at least 1 pattern
+tracker-module,score,filename_regex,,(?i)(^mod\.|\.mod$),30,Classic Amiga mod.* prefix or *.mod suffix
+tracker-module,score,min_size,,600,10,Baseline score for headerless 15-sample SoundTracker modules without M.K. marker
+amiga-basic,exclude,min_size,,4,0,Minimum size for AmigaBASIC magic word + terminator
+amiga-basic,exclude,bytes_eq,0,0xF500,0,Tokenized AmigaBASIC file header magic (0xF5 0x00)
+amiga-basic,score,bytes_eq,0,0xF500,100,Strong tokenized AmigaBASIC magic bytes
+amiga-basic,score,filename_regex,,(?i)\.bas$,20,Optional .bas file extension
+amiga-basic-protected,exclude,min_size,,4,0,Minimum size for protected AmigaBASIC header
+amiga-basic-protected,exclude,bytes_in,0,"0xF442,0xF4C2",0,Protected AmigaBASIC file header magic (0xF4 0x42 or 0xF4 0xC2)
+amiga-basic-protected,score,bytes_in,0,"0xF442,0xF4C2",100,Strong protected AmigaBASIC magic bytes
+amiga-basic-protected,score,filename_regex,,(?i)\.bas$,20,Optional .bas file extension
+amiga-basic-shape,exclude,min_size,,26,0,Minimum 26-byte AmigaBASIC PUT/GET shape header
+amiga-basic-shape,exclude,bytes_eq,0,0x0000000000000000,0,Reserved1 and Reserved2 (offsets 0..7) are zero in saved shapes
+amiga-basic-shape,score,min_size,,26,15,Baseline score for headerless AmigaBASIC shape files
+amiga-basic-shape,score,filename_regex,,(?i)\.shp$,30,Common AmigaBASIC shape file extension
+amiga-basic-bmap,exclude,min_size,,4,0,Minimum size for a single BMAP entry + 0x00 terminator
+amiga-basic-bmap,exclude,tail_bytes_eq,,0x00,0,BMAP files always end with a 0x00 terminator byte
+amiga-basic-bmap,score,min_size,,4,10,Low baseline score for headerless BMAP files
+amiga-basic-bmap,score,filename_regex,,(?i)\.bmap$,50,Standard AmigaBASIC library map (.bmap) extension
+workbench-icon,exclude,min_size,,78,0,Minimum 78-byte DiskObject header size for Workbench .info files
+workbench-icon,exclude,bytes_eq,0,0xE310,0,Must start with WB_DISKMAGIC (0xE310)
+workbench-icon,score,bytes_eq,0,0xE310,100,Strong Workbench icon magic number (0xE310)
+workbench-icon,score,filename_regex,,(?i)\.info$,25,Standard Workbench .info file extension
+diskfont,exclude,min_size,,142,0,Minimum byte length for AmigaDOS hunk header + DiskFontHeader + TextFont
+diskfont,exclude,bytes_eq,0,0x000003F3,0,Must start with AmigaDOS HUNK_HEADER magic (0x000003F3)
+diskfont,exclude,bytes_eq,50,0x0F80,0,Must carry DFH_ID magic (0x0F80) at DiskFontHeader offset 50
+diskfont,score,bytes_eq,50,0x0F80,60,DiskFontHeader DFH_ID marker (0x0F80) distinguishing diskfonts from general executables
+diskfont,score,bytes_eq,0,0x000003F3,80,AmigaDOS loadable executable HUNK_HEADER (0x000003F3)
+diskfont,score,filename_regex,,(?i)/[0-9]+$,20,Typical FONTS:<name>/<size> numeric filename convention
+font-contents,exclude,min_size,,4,0,Minimum 4-byte FontContentsHeader (fch_FileID + fch_NumEntries)
+font-contents,exclude,bytes_in,0,"0x0F00,0x0F02",0,Must start with FontContents (0x0F00) or TaggedFontContents (0x0F02) magic
+font-contents,exclude,size_mod,,4:260,0,File size minus 4-byte header must be a multiple of 260-byte FontContents entries
+font-contents,score,bytes_in,0,"0x0F00,0x0F02",100,Strong FontContents header magic (0x0F00 / 0x0F02)
+font-contents,score,filename_regex,,(?i)\.font$,25,Standard Amiga .font descriptor extension
+iff,exclude,min_size,,12,0,Minimum 12-byte IFF container header (ChunkID + ChunkSize + FormType)
+iff,exclude,bytes_in,0,"0x464F524D,0x4C495354,0x43415420",0,"Must start with IFF top-level group ID FORM (0x464F524D), LIST (0x4C495354), or CAT  (0x43415420)"
+iff,score,bytes_in,0,"0x464F524D,0x4C495354,0x43415420",100,Strong IFF top-level container magic (FORM/LIST/CAT )
+iff,score,bytes_in,8,"ILBM,8SVX,16SV,ANIM,SMUS,FTXT,PREF",30,Known Amiga IFF FormType subtype at offset 8
+iff,score,filename_regex,,(?i)\.(iff|ilbm|lbm|8svx|16sv|anim|smus|ftxt|pre|prefs)$,25,Common Amiga IFF file extensions

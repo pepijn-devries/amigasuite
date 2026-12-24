@@ -4,14 +4,15 @@
 \alias{read_amiga_raw}
 \title{Read a classic Commodore Amiga file into an indexed raw object}
 \usage{
-read_amiga_raw(path, file_type)
+read_amiga_raw(path, file_type = "guess")
 }
 \arguments{
 \item{path}{Path to the binary file. It can also be a
 \code{\link[adfExplorer:virtual_path]{adfExplorer::virtual_path()}} referencing a virtual file.}
 
 \item{file_type}{Format identifier matching \code{.format_lib} (e.g., \code{"iff"},
-\code{"tracker-module"}, \code{"system-configuration"}, \code{"font-contents"}, \code{"diskfont"}).}
+\code{"tracker-module"}, \code{"system-configuration"}, \code{"font-contents"}, \code{"diskfont"}).
+TODO default \code{"guess"}}
 }
 \value{
 A validated S3 object inheriting from \code{"amiga_raw"}.

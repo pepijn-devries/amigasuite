@@ -5,30 +5,43 @@
 #' @param x A `raw` vector containing the untouched file bytes.
 #' @param chunk_map A `data.frame` of byte offsets and lengths produced by `cpp_map_file()`.
 #' @param file_type Character scalar identifying the format (e.g. `"iff"`, `"tracker-module"`).
+#' TODO default `"guess"`
 #' @param source_path Optional character scalar recording the origin file path. It
 #' can also be a [adfExplorer::virtual_path()] referencing a virtual file.
 #' @return An S3 object of class `c("amiga_<type>", "amiga_raw")`.
 #' @keywords internal
-new_amiga_raw <- function(x, chunk_map, file_type, source_path = NA_character_) {
+new_amiga_raw <- function(
+    x, chunk_map, file_type = "guess", source_path = NA_character_) {
   stopifnot(
     is.raw(x),
-    is.data.frame(chunk_map),
+    missing(chunk_map) || is.data.frame(chunk_map),
     is.character(file_type),
     length(file_type) == 1L
   )
   
-  classes <- build_amiga_classes(x, chunk_map, file_type)
+  if (identical(file_type, "guess")) {
+    file_type <- guess_file_type(x, source_path = source_path)
+  }
+  
   if (!inherits(source_path, "virtual_path")) {
     source_path <- as.character(source_path)[1L]
   }
   
-  structure(
-    x,
-    chunk_map   = chunk_map,
-    file_type   = file_type,
-    source_path = source_path[1L],
-    class       = classes
-  )
+  if (missing(chunk_map)) {
+    
+    map_raw_data(x, file_type, source_path)
+    
+  } else {
+    classes <- build_amiga_classes(x, chunk_map, file_type)
+    
+    structure(
+      x,
+      chunk_map   = chunk_map,
+      file_type   = file_type,
+      source_path = source_path[1L],
+      class       = classes
+    )
+  }
 }
 
 # Derives normalized S3 class hierarchy (including IFF FormType subtype if present)
@@ -94,9 +107,10 @@ validate_amiga_raw <- function(x) {
 #'   [adfExplorer::virtual_path()] referencing a virtual file.
 #' @param file_type Format identifier matching `.format_lib` (e.g., `"iff"`,
 #'   `"tracker-module"`, `"system-configuration"`, `"font-contents"`, `"diskfont"`).
+#'   TODO default `"guess"`
 #' @return A validated S3 object inheriting from `"amiga_raw"`.
 #' @export
-read_amiga_raw <- function(path, file_type) {
+read_amiga_raw <- function(path, file_type = "guess") {
   raw_data <- 
     if (inherits(path, c("virtual_path", "adf_file_con"))) {
       read_adf_bytes(path)
@@ -108,7 +122,7 @@ read_amiga_raw <- function(path, file_type) {
       path <- normalizePath(path, mustWork = FALSE)
       readBin(path, what = "raw", n = file_size)
     }
-  map_raw_data(raw_data, file_type, path)
+  new_amiga_raw(raw_data, file_type = file_type, source_path = path)
 }
 
 #' Write an amiga_raw object back to disk losslessly
