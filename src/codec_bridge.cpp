@@ -1213,22 +1213,36 @@ SEXP cpp_encode_chunk(SEXP val,
     );
   }
   
-  if (amiga_type == "string_nullpadded") {
+  if (amiga_type == "string_null" || amiga_type == "string_nullpadded") {
     if (TYPEOF(val) != STRSXP || Rf_length(val) < 1) {
-      throw std::invalid_argument("Expected character vector for 'string_nullpadded'");
+      throw std::invalid_argument("Expected character vector for '" + amiga_type + "'");
     }
     std::string s(CHAR(STRING_ELT(val, 0)));
+    if (amiga_type == "string_null") {
+      if (fixed_len > 0) {
+        if (s.size() >= fixed_len) {
+          throw std::invalid_argument("String exceeds fixed null-terminated byte_length");
+        }
+        writable::raws out(fixed_len);
+        std::memset(RAW(out), 0, fixed_len);
+        if (!s.empty()) std::memcpy(RAW(out), s.data(), s.size());
+        return out;
+      }
+      writable::raws out(s.size() + 1);
+      if (!s.empty()) std::memcpy(RAW(out), s.data(), s.size());
+      RAW(out)[s.size()] = 0;
+      return out;
+    }
     if (fixed_len == 0) {
       throw std::invalid_argument("fixed byte_length required for 'string_nullpadded'");
     }
     writable::raws out(fixed_len);
     std::memset(RAW(out), 0, fixed_len);
     size_t copy_len = std::min(s.size(), fixed_len);
-    if (copy_len > 0) {
-      std::memcpy(RAW(out), s.data(), copy_len);
-    }
+    if (copy_len > 0) std::memcpy(RAW(out), s.data(), copy_len);
     return out;
   }
+  
   
   // Integer types: coerce numeric/integer vector to double vector for uniform bounds checking
   if (Rf_isNumeric(val) || TYPEOF(val) == LGLSXP) {

@@ -83,3 +83,19 @@ test_that("system-configuration enforces integer bounds and unknown field errors
   expect_error(cfg$KeyRptSpeed$Seconds <- -1L)
   expect_error(cfg$KeyRptSpeed$Seconds <- NA_integer_)
 })
+
+test_that("system-configuration edits string_null and palette0 fields cleanly", {
+  fl <- system.file("example-files", "system-configuration", package = "amigasuite")
+  sc <- read_amiga_raw(fl, "system-configuration")
+  
+  sc$PrinterFilename <- "foobar"
+  expect_identical(as.character(sc$PrinterFilename), "foobar")
+  
+  # Reject string that leaves no room for null terminator in fixed 30-byte field
+  expect_error(sc$PrinterFilename <- strrep("x", 30L), "null-terminated")
+  
+  pal <- sc$WBColors
+  pal[1L] <- "#112233"
+  sc$WBColors <- pal
+  expect_identical(as.character(sc$WBColors)[1L], "#112233")
+})

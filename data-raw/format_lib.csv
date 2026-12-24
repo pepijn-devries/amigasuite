@@ -247,7 +247,7 @@ amiga-basic-bmap,bmap_entry,Registers,expr:until_zero,1,1,,,,uint8,table:AmigaBM
 workbench-icon,file_body,Magic,2,1,1,,,,uint16,,,,Workbench icon magic number (0xE310),immutable
 workbench-icon,file_body,Version,2,1,1,,,,uint16,,,,Workbench icon format version (1),editable
 workbench-icon,file_body,Gadget,44,1,1,,,wb_gadget,struct,,,Embedded Intuition Gadget structure,,editable
-workbench-icon,file_body,Type,1,1,1,,,,uint8,table:WBIconType|mode:singular,,,"Icon type (1=Disk, 2=Drawer, 3=Tool, 4=Project, 5=Garbage, 6=Device, 7=Kick, 8=AppIcon)",editable
+workbench-icon,file_body,Type,1,1,1,,,,uint8,table:icon_header:ic_Type|mode:singular,,,"Icon type (1=Disk, 2=Drawer, 3=Tool, 4=Project, 5=Garbage, 6=Device, 7=Kick, 8=AppIcon)",editable
 workbench-icon,file_body,Pad1,1,1,1,,,,raw,,,,Alignment pad byte,immutable
 workbench-icon,file_body,DefaultToolPtr,4,1,1,,,,uint32,,,,Non-zero if DefaultTool string follows,derived
 workbench-icon,file_body,ToolTypesPtr,4,1,1,,,,uint32,,,,Non-zero if ToolTypes string array follows,derived
@@ -270,7 +270,7 @@ workbench-icon,wb_gadget,LeftEdge,2,1,1,,,,int16,,,,Gadget left edge,editable
 workbench-icon,wb_gadget,TopEdge,2,1,1,,,,int16,,,,Gadget top edge,editable
 workbench-icon,wb_gadget,Width,2,1,1,,,,int16,,,,Gadget hit-box width,editable
 workbench-icon,wb_gadget,Height,2,1,1,,,,int16,,,,Gadget hit-box height,editable
-workbench-icon,wb_gadget,Flags,2,1,1,,,,uint16,table:GadgetFlags|mode:multiple,,,Gadget flags (highlight mode),editable
+workbench-icon,wb_gadget,Flags,2,1,1,,,,uint16,table:icon_gadget:ga_Flags|mode:bitwise,,,Gadget flags (highlight mode),editable
 workbench-icon,wb_gadget,Activation,2,1,1,,,,uint16,table:GadgetActivation|mode:multiple,,,Gadget activation flags,editable
 workbench-icon,wb_gadget,GadgetType,2,1,1,,,,uint16,,,,Gadget type,editable
 workbench-icon,wb_gadget,GadgetRenderPtr,4,1,1,,,,uint32,,,,Non-zero if FirstImage follows,derived
@@ -279,7 +279,7 @@ workbench-icon,wb_gadget,GadgetText,4,1,1,,,,uint32,,,,Runtime IntuiText pointer
 workbench-icon,wb_gadget,MutualExclude,4,1,1,,,,uint32,,,,Mutual exclude mask,editable
 workbench-icon,wb_gadget,SpecialInfo,4,1,1,,,,uint32,,,,SpecialInfo pointer (0 on disk),immutable
 workbench-icon,wb_gadget,GadgetID,2,1,1,,,,uint16,,,,Gadget ID,editable
-workbench-icon,wb_gadget,UserData,4,1,1,,,,uint32,,,,"Icon revision in low byte (0 = OS 1.x, 1 = OS 2.0+)",editable
+workbench-icon,wb_gadget,UserData,4,1,1,,,,uint32,table:icon_gadget:ga_UserData|mode:singular,,,"Icon revision in low byte (0 = OS 1.x, 1 = OS 2.0+)",editable
 workbench-icon,wb_drawer_data,NewWindow,48,1,1,,,,raw,,,,Intuition NewWindow struct (48 bytes),editable
 workbench-icon,wb_drawer_data,CurrentX,4,1,1,,,,int32,,,,Horizontal drawer scroll offset,editable
 workbench-icon,wb_drawer_data,CurrentY,4,1,1,,,,int32,,,,Vertical drawer scroll offset,editable
