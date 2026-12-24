@@ -52,8 +52,6 @@ lookup_col_classes <- c(
   lookup_value = "character",
   bitmask      = "character",
   result       = "character",
-  group1       = "character",
-  group2       = "character",
   Comment      = "character"
 )
 

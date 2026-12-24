@@ -26,7 +26,7 @@ u32_or <- function(a, b) {
   (as.numeric(hi) * 0x10000) + (as.numeric(lo) %% 0x10000)
 }
 
-resolve_lookup_rows <- function(tables, g1 = NULL, g2 = NULL) {
+resolve_lookup_rows <- function(tables) {
   keys <- trimws(unlist(strsplit(tables, ",", fixed = TRUE)))
   rows <- do.call(rbind, lapply(keys, function(k) {
     if (grepl(":", k, fixed = TRUE)) {
@@ -36,19 +36,16 @@ resolve_lookup_rows <- function(tables, g1 = NULL, g2 = NULL) {
       .lookup_lib[.lookup_lib$field_name == k, , drop = FALSE]
     }
   }))
-  if (is.null(rows)) rows <- .lookup_lib[0L, , drop = FALSE]
-  if (!is.null(g1)) rows <- rows[is.na(rows$group1) | !nzchar(rows$group1) | rows$group1 %in% g1, , drop = FALSE]
-  if (!is.null(g2)) rows <- rows[is.na(rows$group2) | !nzchar(rows$group2) | rows$group2 %in% g2, , drop = FALSE]
-  rows
+  if (is.null(rows)) .lookup_lib[0L, , drop = FALSE] else rows
 }
 
 
-apply_lookup <- function(val, table_name, mode = "singular", group1 = NULL, group2 = NULL) {
+apply_lookup <- function(val, table_name, mode = "singular") {
   if (length(table_name) > 1L) {
     res <- stats::setNames(lapply(table_name, function(k) {
-      r <- resolve_lookup_rows(k, group1, group2)
+      r <- resolve_lookup_rows(k)
       m <- if (!is.null(r) && nrow(r) > 0L && all(r$bitmask == 0xFFFFFFFF)) "singular" else mode
-      apply_lookup(val, k, mode = m, group1 = group1, group2 = group2)
+      apply_lookup(val, k, mode = m)
     }), table_name)
     return(structure(res, raw_value = val, lookup_table = table_name, lookup_mode = mode,
                      amiga_type = attr(val, "amiga_type"), class = unique(c("amiga_lookup", "amiga_val", "list"))))
@@ -58,7 +55,7 @@ apply_lookup <- function(val, table_name, mode = "singular", group1 = NULL, grou
     attr(val, "lookup_table") <- table_name
     return(val)
   }
-  tbl <- resolve_lookup_rows(table_name, group1, group2)
+  tbl <- resolve_lookup_rows(table_name)
   if (nrow(tbl) == 0L) {
     attr(val, "lookup_table") <- table_name
     return(val)
@@ -117,17 +114,17 @@ apply_lookup <- function(val, table_name, mode = "singular", group1 = NULL, grou
   out
 }
 
-reverse_lookup <- function(val, table_name, mode = "singular", group1 = NULL, group2 = NULL) {
+reverse_lookup <- function(val, table_name, mode = "singular") {
   if (is.numeric(val) || is.integer(val)) return(val)
   if (is.list(val) && length(table_name) > 1L) {
-    parts <- vapply(names(val), function(k) reverse_lookup(val[[k]], k, mode, group1, group2), numeric(1L))
+    parts <- vapply(names(val), function(k) reverse_lookup(val[[k]], k, mode), numeric(1L))
     return(Reduce(u32_or, parts, init = 0))
   }
   if (is.factor(val)) val <- as.character(val)
   if (!is.character(val)) {
     stop("Expected character labels or numeric values for lookup field '", table_name, "'.", call. = FALSE)
   }
-  sub <- resolve_lookup_rows(table_name, group1, group2)
+  sub <- resolve_lookup_rows(table_name)
   
   if (nrow(sub) == 0L) {
     stop("Unknown lookup table: '", table_name, "'.", call. = FALSE)
