@@ -1,7 +1,7 @@
 
 <!-- README.md is generated from README.Rmd. Please edit that file -->
 
-# amigasuite
+# amigasuite <a href="https://pepijn-devries.github.io/amigasuite/"><img src="man/figures/logo.svg" align="right" height="139" alt="amigasuite website" /></a>
 
 <!-- badges: start -->
 
