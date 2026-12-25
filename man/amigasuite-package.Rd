@@ -6,6 +6,8 @@
 \alias{amigasuite-package}
 \title{amigasuite: Tools for Reading and Interpreting Commodore Amiga File Formats}
 \description{
+\if{html}{\figure{logo.svg}{options: style='float: right' alt='logo' width='120'}}
+
 Provides a declarative binary file mapper and bidirectional C++ codec for classic Commodore Amiga file formats, including system configurations, ProTracker modules, and Interchange File Format (IFF) containers. Binary files are retained losslessly as raw byte vectors annotated with structural offset maps, allowing fields to be decoded on demand with proper big-endian handling and re-encoded for round-trip editing.
 }
 \seealso{
