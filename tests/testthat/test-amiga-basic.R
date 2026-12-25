@@ -140,6 +140,6 @@ test_that("amiga-basic decodes SymbolTable with leading AmigaBASIC 1.2+ header b
     raw_bytes[seq.int(st_off + 1L, length(raw_bytes))]
   )
   
-  bas_12 <- new_amiga_raw(patched, file_type = "amiga-basic")
+  bas_12 <- amigasuite:::new_amiga_raw(patched, file_type = "amiga-basic")
   expect_identical(bas_12$Lines$Tokens, bas$Lines$Tokens)
 })
