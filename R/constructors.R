@@ -23,10 +23,8 @@ new_amiga_raw <- function(
     file_type <- guess_file_type(x, source_path = source_path)
   }
   
-  if (!inherits(source_path, "virtual_path")) {
-    source_path <- as.character(source_path)[1L]
-  }
-  
+  source_path <- source_path_string(source_path)
+
   if (missing(chunk_map)) {
     
     map_raw_data(x, file_type, source_path)
@@ -135,15 +133,15 @@ read_amiga_raw <- function(path, file_type = "guess") {
 write_amiga_raw <- function(x, path) {
   validate_amiga_raw(x)
   if (inherits(path, c("virtual_path", "adf_file_con"))) {
-    if (requireNamespace("adfExplorer")) {
-      path <- adfExplorer::adf_file_con(path, writable = TRUE)
-      on.exit(close.connection(path))
-    } else {
-      stop("Writing to a virtual path requires package 'adfExplorer'.",
-           call. = FALSE)
+    if (!requireNamespace("adfExplorer", quietly = TRUE)) {
+      stop("Writing to a virtual path requires package 'adfExplorer'.", call. = FALSE)
     }
+    con <- if (inherits(path, "adf_file_con")) path else adfExplorer::adf_file_con(path, writable = TRUE)
+    if (!inherits(path, "adf_file_con")) on.exit(close(con), add = TRUE)
+    adfExplorer::writeBin(as.raw(x), con = con)
+  } else {
+    writeBin(as.raw(x), con = path)
   }
-  writeBin(as.raw(x), con = path)
   invisible(path)
 }
 
@@ -188,4 +186,14 @@ read_adf_bytes <- function(target, writable = FALSE) {
   while (length(buf <- adfExplorer::readBin(con, "raw", n = 65536L)) > 0L)
     chunks[[length(chunks) + 1L]] <- buf
   unlist(chunks, use.names = FALSE)
+}
+
+source_path_string <- function(src) {
+  if (is.null(src) || inherits(src, "connection") || is.environment(src) || typeof(src) == "externalptr") {
+    return(NA_character_)
+  }
+  if (inherits(src, "virtual_path")) {
+    return(format(src)[1L])
+  }
+  as.character(src)[1L]
 }

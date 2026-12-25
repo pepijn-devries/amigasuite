@@ -16,9 +16,9 @@ print.amiga_raw <- function(x, tree = FALSE, max_depth = 2L, ...) {
   cat(sprintf("<%s> %s bytes | %d mapped nodes\n",
               cls_label, format(length(x), big.mark = ","), n_nodes))
   
-  src <- attr(x, "source_path", exact = TRUE)
-  if (!is.null(src) && !is.na(src) && nzchar(src)) {
-    cat(sprintf("Source: %s\n", basename(src)))
+  src_str <- source_path_string(attr(x, "source_path", exact = TRUE))
+  if (!is.na(src_str) && nzchar(src_str)) {
+    cat(sprintf("Source: %s\n", basename(src_str)))
   }
   
   if (tree && is.data.frame(cmap) && nrow(cmap) > 1L) {
