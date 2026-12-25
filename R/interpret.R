@@ -172,10 +172,8 @@ interpret_node <- function(x, cmap, file_type, node_row, simplify = TRUE, lookup
   # Apply lookup table after C++ decode when configured as stage=post
   if (lookup && identical(stage, "post") && "table" %in% names(deps)) {
     mode   <- if ("mode"   %in% names(deps)) deps[["mode"]]   else "singular"
-    group1 <- if ("group1" %in% names(deps)) deps[["group1"]] else NULL
-    group2 <- if ("group2" %in% names(deps)) deps[["group2"]] else NULL
     tables <- unname(deps[names(deps) == "table"])
-    val <- apply_lookup(val, table_name = tables, mode = mode, group1 = group1, group2 = group2)
+    val <- apply_lookup(val, table_name = tables, mode = mode)
   }
   
   attr(val, "node_id") <- node_row$node_id

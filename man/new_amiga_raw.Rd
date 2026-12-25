@@ -4,14 +4,15 @@
 \alias{new_amiga_raw}
 \title{Low-level constructor for amiga_raw objects}
 \usage{
-new_amiga_raw(x, chunk_map, file_type, source_path = NA_character_)
+new_amiga_raw(x, chunk_map, file_type = "guess", source_path = NA_character_)
 }
 \arguments{
 \item{x}{A \code{raw} vector containing the untouched file bytes.}
 
 \item{chunk_map}{A \code{data.frame} of byte offsets and lengths produced by \code{cpp_map_file()}.}
 
-\item{file_type}{Character scalar identifying the format (e.g. \code{"iff"}, \code{"tracker-module"}).}
+\item{file_type}{Character scalar identifying the format (e.g. \code{"iff"}, \code{"tracker-module"}).
+TODO default \code{"guess"}}
 
 \item{source_path}{Optional character scalar recording the origin file path. It
 can also be a \code{\link[adfExplorer:virtual_path]{adfExplorer::virtual_path()}} referencing a virtual file.}

@@ -52,8 +52,6 @@ lookup_col_classes <- c(
   lookup_value = "character",
   bitmask      = "character",
   result       = "character",
-  group1       = "character",
-  group2       = "character",
   Comment      = "character"
 )
 
@@ -89,6 +87,36 @@ stopifnot(
   !anyNA(.lookup_lib$result)
 )
 
-# --- 3. Save Both Internal Tables to R/sysdata.rda ---
-usethis::use_data(.format_lib, .lookup_lib, internal = TRUE, overwrite = TRUE)
+# --- 3. Load & Validate Guess Tables (.guess_lib) ---
+guess_col_classes <- c(
+  file_type  = "character",
+  action     = "character",
+  check_type = "character",
+  offset     = "character",
+  pattern    = "character",
+  points     = "character",
+  comments   = "character"
+)
 
+.guess_lib <- read.csv(
+  file             = "data-raw/guess_lib.csv",
+  colClasses       = guess_col_classes,
+  na.strings       = character(0),
+  strip.white      = FALSE,
+  stringsAsFactors = FALSE,
+  check.names      = FALSE
+)
+
+.guess_lib$offset <- as.numeric(.guess_lib$offset)
+.guess_lib$points <- as.numeric(.guess_lib$points)
+
+stopifnot(
+  identical(names(.guess_lib), names(guess_col_classes)),
+  all(nzchar(.guess_lib$file_type)),
+  all(nzchar(.guess_lib$pattern)),
+  all(nzchar(.guess_lib$action))
+)
+
+# --- 4. Save Both Internal Tables to R/sysdata.rda ---
+usethis::use_data(.format_lib, .lookup_lib, .guess_lib,
+                  internal = TRUE, overwrite = TRUE)
