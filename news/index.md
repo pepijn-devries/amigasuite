@@ -1,5 +1,5 @@
 # Changelog
 
-## amigasuite v0.0.0.9010
+## amigasuite v0.0.0.9011
 
 - Experimental package

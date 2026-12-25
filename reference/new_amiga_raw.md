@@ -5,7 +5,7 @@ Low-level constructor for amiga_raw objects
 ## Usage
 
 ``` r
-new_amiga_raw(x, chunk_map, file_type, source_path = NA_character_)
+new_amiga_raw(x, chunk_map, file_type = "guess", source_path = NA_character_)
 ```
 
 ## Arguments
@@ -22,7 +22,7 @@ new_amiga_raw(x, chunk_map, file_type, source_path = NA_character_)
 - file_type:
 
   Character scalar identifying the format (e.g. `"iff"`,
-  `"tracker-module"`).
+  `"tracker-module"`). TODO default `"guess"`
 
 - source_path:
 
