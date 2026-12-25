@@ -70,7 +70,8 @@ eval_guess_rule <- function(rule, raw_bytes, n, fname) {
 guess_file_type <- function(raw_bytes, source_path = NULL) {
   n <- length(raw_bytes)
   if (n == 0L) return("unknown")
-  fname <- if (!is.null(source_path) && nzchar(source_path)) basename(source_path) else ""
+  sp <- source_path_string(source_path)
+  fname <- if (!is.na(sp) && nzchar(sp)) basename(sp) else ""
   candidates <- unique(.guess_lib$file_type)
   keep <- vapply(candidates, function(ft) {
     ex_idx <- which(.guess_lib$file_type == ft & .guess_lib$action == "exclude")
