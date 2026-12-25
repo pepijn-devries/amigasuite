@@ -175,10 +175,14 @@ inline bool is_label_only_keyword(const std::string& upper_kw) {
 }  // namespace detail
 
 // Parse [len][chars...] symbol table entries
+// Parse [len][chars...] symbol table entries (skipping optional 1-byte AmigaBASIC 1.2+ header > 40)
 inline std::vector<std::string> parse_basic_symbols(const uint8_t* data,
                                                     size_t len) {
   std::vector<std::string> out;
   size_t i = 0;
+  if (len > 1 && data[0] > 40) {
+    i = 1;
+  }
   while (i < len) {
     const uint8_t n = data[i++];
     if (n == 0 || i + n > len) break;
