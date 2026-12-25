@@ -124,3 +124,22 @@ test_that("Immutable and derived AmigaBASIC fields reject direct assignment", {
     "derived"
   )
 })
+
+test_that("amiga-basic decodes SymbolTable with leading AmigaBASIC 1.2+ header byte (> 40)", {
+  bas_path <- system.file("example-files", "demo.bas", package = "amigasuite")
+  skip_if_not(file.exists(bas_path))
+  
+  bas <- read_amiga_raw(bas_path, "amiga-basic")
+  
+  # Prepend a 1-byte header (> 40, e.g. 0x74) to SymbolTable to simulate AmigaBASIC 1.2+ saves
+  raw_bytes <- as.raw(bas)
+  st_off <- subset(chunk_map(bas), field_name == "SymbolTable")$offset
+  patched <- c(
+    raw_bytes[seq_len(st_off)],
+    as.raw(0x74),
+    raw_bytes[seq.int(st_off + 1L, length(raw_bytes))]
+  )
+  
+  bas_12 <- new_amiga_raw(patched, file_type = "amiga-basic")
+  expect_identical(bas_12$Lines$Tokens, bas$Lines$Tokens)
+})
