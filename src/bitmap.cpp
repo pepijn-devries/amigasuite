@@ -4,17 +4,6 @@
 
 namespace amigasuite {
 
-inline Color3 rgb_to_lab(uint8_t r, uint8_t g, uint8_t b) {
-  static float lut[256]; static bool init = false;
-  if (!init) { for (int i = 0; i < 256; ++i) { float s = i / 255.f; lut[i] = (s <= 0.04045f) ? s / 12.92f : std::pow((s + 0.055f) / 1.055f, 2.4f); } init = true; }
-  float rl = lut[r], gl = lut[g], bl = lut[b];
-  auto f = [](float t) { return (t > 0.008856f) ? std::cbrtf(t) : (7.787f * t + 16.f / 116.f); };
-  float x = f((0.4124564f * rl + 0.3575761f * gl + 0.1804375f * bl) / 0.95047f);
-  float y = f( 0.2126729f * rl + 0.7151522f * gl + 0.0721750f * bl);
-  float z = f((0.0193339f * rl + 0.1191920f * gl + 0.9503041f * bl) / 1.08883f);
-  return {116.f * y - 16.f, 500.f * (x - y), 200.f * (y - z)};
-}
-
 inline uint8_t snap_channel(int v, int color_bits) {
   v = std::max(0, std::min(255, v));
   if (color_bits == 12) {
@@ -235,6 +224,7 @@ std::vector<Rgb8> seed_ham_centers(const std::vector<Rgb8>& u,
   std::vector<double> md(u.size(), 1e30);
   
   while (static_cast<int>(c.size()) < k) {
+    cpp11::check_user_interrupt();
     Color3 last_m = to_metric_space(c.back().r, c.back().g, c.back().b, space);
     size_t bi = 0;
     double bs = -1.0;
@@ -266,6 +256,7 @@ void refine_ham_centers(std::vector<Rgb8>& c,
   }
   
   for (int it = 0; it < 12; ++it) {
+    cpp11::check_user_interrupt();
     std::vector<Color3> cm(c.size());
     for (size_t j = 0; j < c.size(); ++j) {
       cm[j] = to_metric_space(c[j].r, c[j].g, c[j].b, space);
@@ -292,15 +283,21 @@ void refine_ham_centers(std::vector<Rgb8>& c,
       sw[bj] += w[i];
     }
     
+    bool changed = false;
     for (size_t j = 0; j < c.size(); ++j) {
       if (sw[j] > 0.0) {
-        c[j] = {
+        Rgb8 next_c{
           snap_channel(static_cast<int>(std::llround(sr[j] / sw[j])), color_bits),
           snap_channel(static_cast<int>(std::llround(sg[j] / sw[j])), color_bits),
           snap_channel(static_cast<int>(std::llround(sb[j] / sw[j])), color_bits)
         };
+        if (next_c.r != c[j].r || next_c.g != c[j].g || next_c.b != c[j].b) {
+          c[j] = next_c;
+          changed = true;
+        }
       }
     }
+    if (!changed) break;
   }
 }
 
@@ -433,6 +430,7 @@ std::vector<int32_t> encode_bitmap_pixels(
   const int ham_levels = 1 << ham_shift;
   
   for (int y = 0; y < height; ++y) {
+    if ((y & 63) == 0) cpp11::check_user_interrupt();
     Rgb8 prev = eff_pal.empty() ? Rgb8{0, 0, 0} : eff_pal[0];
     
     // <--- UPDATED: serpentine on odd rows for indexed/EHB; left-to-right for HAM
