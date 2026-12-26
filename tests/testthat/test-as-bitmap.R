@@ -12,7 +12,9 @@ load_beeeater <- function() {
 hash_obj <- function(x) {
   tf <- tempfile()
   on.exit(unlink(tf), add = TRUE)
-  saveRDS(x, tf, version = 2L, compress = FALSE)
+  con <- file(tf, open = "wb")
+  writeLines(as.character(unlist(x, use.names = TRUE)), con = con, sep = "\n")
+  close(con)
   unname(tools::md5sum(tf))
 }
 

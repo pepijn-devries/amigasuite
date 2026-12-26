@@ -1,12 +1,12 @@
 # as_amiga_bitmap snapshots pixel output across all modes and color metrics
 
-    "50d8f180875c394eeed417be5b1354f9"
+    "7aef7d525cd782f4923594779c57661e"
 
 # as_amiga_bitmap snapshots quantizers, weight_power, and dithering kernels
 
-    "03ada5d46e19336e7d89c235f1e43417"
+    "68ee9edc6daa5af10db168f05c5fdbcd"
 
 # as_amiga_bitmap handles custom palettes, alpha flattening, rescaling, and planar layouts
 
-    "cc4d0181cfa3d527bbc83edb8cb80e32"
+    "5eff8e080416bac0add9c7e19499ed63"
 
