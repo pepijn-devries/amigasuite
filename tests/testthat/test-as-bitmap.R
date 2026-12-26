@@ -104,8 +104,8 @@ test_that("as_amiga_bitmap handles custom palettes, alpha flattening, rescaling,
   for (lay in c("sequential", "interleaved", "sprite")) {
     w <- if (lay == "sprite") 16L else 32L
     m <- matrix(sample(0:3, 16L * w, replace = TRUE), nrow = 16L, ncol = w)
-    raw_planes <- cpp_encode_planar(m, depth = 2L, layout = lay, plane_pick = 0L)
-    decoded <- cpp_decode_planar(raw_planes, width = w, height = 16L, depth = 2L, layout = lay, plane_pick = 0L, plane_on_off = 0L)
+    raw_planes <- amigasuite:::cpp_encode_planar(m, depth = 2L, layout = lay, plane_pick = 0L)
+    decoded <- amigasuite:::cpp_decode_planar(raw_planes, width = w, height = 16L, depth = 2L, layout = lay, plane_pick = 0L, plane_on_off = 0L)
     expect_identical(decoded, m)
   }
   
