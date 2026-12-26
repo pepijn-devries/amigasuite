@@ -21,6 +21,7 @@ ColorSpace parse_color_space(const std::string& metric) {
 }
 
 Color3 to_metric_space(uint8_t r, uint8_t g, uint8_t b, ColorSpace space) {
+  auto snap_f = [](float v) { return std::round(v * 10000.0f) * 0.0001f; };
   switch (space) {
   case ColorSpace::LAB: {
     static float lut[256];
@@ -39,10 +40,10 @@ Color3 to_metric_space(uint8_t r, uint8_t g, uint8_t b, ColorSpace space) {
     float x = f((0.4124564f * rl + 0.3575761f * gl + 0.1804375f * bl) / 0.95047f);
     float y = f( 0.2126729f * rl + 0.7151522f * gl + 0.0721750f * bl);
     float z = f((0.0193339f * rl + 0.1191920f * gl + 0.9503041f * bl) / 1.08883f);
-    return {116.0f * y - 16.0f, 500.0f * (x - y), 200.0f * (y - z)};
+    return {snap_f(116.0f * y - 16.0f), snap_f(500.0f * (x - y)), snap_f(200.0f * (y - z))};
   }
   case ColorSpace::SQRT_RGB:
-    return {std::sqrt(r * 255.0f), std::sqrt(g * 255.0f), std::sqrt(b * 255.0f)};
+    return {snap_f(std::sqrt(r * 255.0f)), snap_f(std::sqrt(g * 255.0f)), snap_f(std::sqrt(b * 255.0f))};
   case ColorSpace::RGB:
     return {static_cast<float>(r), static_cast<float>(g), static_cast<float>(b)};
   }
