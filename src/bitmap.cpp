@@ -105,8 +105,8 @@ std::vector<Rgb8> quantize_palette(
   
   // Exact fast path if unique colors already fit in palette
   if (static_cast<int>(entries.size()) <= n_colors) {
-    std::sort(entries.begin(), entries.end(),
-              [](const HistEntry& a, const HistEntry& b) { return a.count > b.count; });
+    std::stable_sort(entries.begin(), entries.end(),
+                     [](const HistEntry& a, const HistEntry& b) { return a.count > b.count; });
     std::vector<Rgb8> pal;
     pal.reserve(entries.size());
     for (const auto& e : entries) pal.push_back({e.r, e.g, e.b});
@@ -156,12 +156,12 @@ std::vector<Rgb8> quantize_palette(
     boxes.erase(best_it);
     
     int axis = cur.split_axis;
-    std::sort(entries.begin() + cur.start, entries.begin() + cur.end,
-              [axis](const HistEntry& a, const HistEntry& b) {
-                float va = (axis == 0) ? a.m.c0 : ((axis == 1) ? a.m.c1 : a.m.c2);
-                float vb = (axis == 0) ? b.m.c0 : ((axis == 1) ? b.m.c1 : b.m.c2);
-                return va < vb;
-              });
+    std::stable_sort(entries.begin() + cur.start, entries.begin() + cur.end,
+                     [axis](const HistEntry& a, const HistEntry& b) {
+                       float va = (axis == 0) ? a.m.c0 : ((axis == 1) ? a.m.c1 : a.m.c2);
+                       float vb = (axis == 0) ? b.m.c0 : ((axis == 1) ? b.m.c1 : b.m.c2);
+                       return va < vb;
+                     });
     
     float min_v = (axis == 0) ? entries[cur.start].m.c0
     : ((axis == 1) ? entries[cur.start].m.c1 : entries[cur.start].m.c2);
@@ -209,8 +209,8 @@ std::vector<Rgb8> quantize_palette(
   }
   
   // Sort most frequent palette entries first
-  std::sort(raw_pal.begin(), raw_pal.end(),
-            [](const WeightedPal& a, const WeightedPal& b) { return a.weight > b.weight; });
+  std::stable_sort(raw_pal.begin(), raw_pal.end(),
+                   [](const WeightedPal& a, const WeightedPal& b) { return a.weight > b.weight; });
   
   std::vector<Rgb8> pal;
   pal.reserve(raw_pal.size());
