@@ -15,7 +15,7 @@ struct Color3 {
 };
 
 enum class ColorSpace {
-  LAB
+  LAB, SQRT_RGB, RGB
 };
 
 ColorSpace parse_color_space(const std::string& metric);
