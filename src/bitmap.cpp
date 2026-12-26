@@ -95,6 +95,13 @@ std::vector<Rgb8> quantize_palette(
     entries.push_back({r, g, b, kv.second, to_metric_space(r, g, b, space)});
   }
   
+  // Deterministic order across std::unordered_map implementations (libc++ vs libstdc++)
+  std::sort(entries.begin(), entries.end(), [](const HistEntry& a, const HistEntry& b) {
+    uint32_t ka = (uint32_t(a.r) << 16) | (uint32_t(a.g) << 8) | a.b;
+    uint32_t kb = (uint32_t(b.r) << 16) | (uint32_t(b.g) << 8) | b.b;
+    return ka < kb;
+  });
+  
   // Exact fast path if unique colors already fit in palette
   if (static_cast<int>(entries.size()) <= n_colors) {
     std::sort(entries.begin(), entries.end(),
@@ -329,8 +336,17 @@ std::vector<Rgb8> quantize_ham_palette(const uint32_t* px, int width, int height
     }
   }
   
-  std::vector<Rgb8> u; std::vector<double> wv;
-  for (const auto& kv : wt) { u.push_back({uint8_t(kv.first >> 16), uint8_t(kv.first >> 8), uint8_t(kv.first)}); wv.push_back(kv.second); }
+  std::vector<std::pair<uint32_t, double>> wt_items(wt.begin(), wt.end());
+  std::sort(wt_items.begin(), wt_items.end(),
+            [](const auto& a, const auto& b) { return a.first < b.first; });
+  std::vector<Rgb8> u;
+  std::vector<double> wv;
+  u.reserve(wt_items.size());
+  wv.reserve(wt_items.size());
+  for (const auto& kv : wt_items) {
+    u.push_back({uint8_t(kv.first >> 16), uint8_t(kv.first >> 8), uint8_t(kv.first)});
+    wv.push_back(kv.second);
+  }
   if (u.empty()) return {};
   auto pal = seed_ham_centers(u, wv, std::min<int>(n_colors, u.size()), space);
   refine_ham_centers(pal, u, wv, color_bits, space);
@@ -628,9 +644,14 @@ cpp11::writable::raws encode_planar(
 
 std::vector<Rgb8> run_kmeans_hist(const std::unordered_map<uint32_t, uint32_t>& h,
                                   int k, int bits, ColorSpace sp, float wp) {
+  std::vector<std::pair<uint32_t, uint32_t>> h_items(h.begin(), h.end());
+  std::sort(h_items.begin(), h_items.end(),
+            [](const auto& a, const auto& b) { return a.first < b.first; });
   std::vector<Rgb8> u;
   std::vector<double> wv;
-  for (const auto& kv : h) {
+  u.reserve(h_items.size());
+  wv.reserve(h_items.size());
+  for (const auto& kv : h_items) {
     u.push_back({uint8_t(kv.first >> 16), uint8_t(kv.first >> 8), uint8_t(kv.first)});
     wv.push_back(wp > 0.0f ? std::pow(double(kv.second), wp) : 1.0);
   }

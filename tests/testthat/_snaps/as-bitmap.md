@@ -4,9 +4,9 @@
 
 # as_amiga_bitmap snapshots quantizers, weight_power, and dithering kernels
 
-    "68ee9edc6daa5af10db168f05c5fdbcd"
+    "af9e818b011cf6955dbb4520f8515f43"
 
 # as_amiga_bitmap handles custom palettes, alpha flattening, rescaling, and planar layouts
 
-    "5eff8e080416bac0add9c7e19499ed63"
+    "c691b1222f0a9b82d52f46aefe8af761"
 

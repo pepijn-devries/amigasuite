@@ -18,6 +18,19 @@ hash_obj <- function(x) {
   unname(tools::md5sum(tf))
 }
 
+inspect_bitmap <- function(bmp, label = "") {
+  if (!identical(Sys.getenv("AMIGASUITE_INSPECT"), "MANUAL") || !interactive()) {
+    return(invisible(NULL))
+  }
+  plot(grDevices::as.raster(bmp))
+  if (nzchar(label)) graphics::title(main = label)
+  ans <- readline(sprintf("[%s] Approve image? (y/n): ", label))
+  testthat::expect_true(
+    tolower(trimws(ans)) %in% c("", "y", "yes"),
+    info = sprintf("Manual visual inspection rejected: %s", label)
+  )
+}
+
 test_that("as_amiga_bitmap snapshots pixel output across all modes and color metrics", {
   beeeater <- load_beeeater()
   crop64 <- beeeater[96:159, 128:191]
@@ -35,6 +48,7 @@ test_that("as_amiga_bitmap snapshots pixel output across all modes and color met
   for (m in c("indexed", "ehb", "ham6", "ham8", "direct")) {
     for (met in c("lab", "sqrt-rgb", "rgb")) {
       bmp <- as_amiga_bitmap(crop64, mode = m, metric = met)
+      inspect_bitmap(bmp, paste(m, met))
       expect_s3_class(bmp, "amiga_bitmap")
       expect_identical(dim(bmp), c(64L, 64L))
       res[[paste(m, met, sep = "_")]] <- extract_crop(bmp)
@@ -44,6 +58,8 @@ test_that("as_amiga_bitmap snapshots pixel output across all modes and color met
   
   # Verify full 320x256 dimensions on a single HAM6 pass
   bmp_full <- as_amiga_bitmap(beeeater, mode = "ham6", metric = "sqrt-rgb")
+  inspect_bitmap(bmp_full, paste(m, "ham6"))
+  
   expect_identical(dim(bmp_full), c(256L, 320L))
 })
 
@@ -56,6 +72,8 @@ test_that("as_amiga_bitmap snapshots quantizers, weight_power, and dithering ker
   for (q in c("auto", "median-cut", "kmeans", "ham-kmeans")) {
     for (wp in c(0, 0.5)) {
       bmp <- as_amiga_bitmap(crop, mode = "indexed", depth = 4L, quantizer = q, weight_power = wp)
+      inspect_bitmap(bmp, paste(q, wp))
+      
       rst <- as.matrix(grDevices::as.raster(bmp))
       res2[[paste("quant", q, wp, sep = "_")]] <- list(
         pixels = rst[1:4, 1:4],
@@ -71,6 +89,7 @@ test_that("as_amiga_bitmap snapshots quantizers, weight_power, and dithering ker
   )
   for (k in kernels) {
     bmp_d <- as_amiga_bitmap(crop, mode = "indexed", depth = 3L, dither = k)
+    inspect_bitmap(bmp_d, k)
     rst_d <- as.matrix(grDevices::as.raster(bmp_d))
     res2[[paste("dither", k, sep = "_")]] <- rst_d[1:6, 1:6]
   }
@@ -80,12 +99,14 @@ test_that("as_amiga_bitmap snapshots quantizers, weight_power, and dithering ker
 
 test_that("as_amiga_bitmap handles custom palettes, alpha flattening, rescaling, and planar layouts", {
   beeeater <- load_beeeater()
-  crop <- beeeater[1:32, 1:32]
+  crop <- beeeater[101:132, 101:132]
   res3 <- list()
   
   # Custom palette & exact few-color fast path
   pal4 <- c("#000000", "#FFFFFF", "#FF0000", "#00FF00")
   bmp_custom <- as_amiga_bitmap(crop, mode = "indexed", depth = 2L, palette = pal4)
+  inspect_bitmap(bmp_custom, "custom")
+  
   expect_identical(attr(bmp_custom, "palette", exact = TRUE), pal4)
   res3$custom <- as.matrix(grDevices::as.raster(bmp_custom))[1:4, 1:4]
   
@@ -98,6 +119,7 @@ test_that("as_amiga_bitmap handles custom palettes, alpha flattening, rescaling,
   
   # Aspect-ratio rescaling
   bmp_scaled <- as_amiga_bitmap(crop, mode = "indexed", depth = 4L, pixel_aspect = 2.0, rescale = TRUE)
+  inspect_bitmap(bmp_scaled, "aspect")
   expect_identical(dim(bmp_scaled), c(16L, 32L))
   
   # Planar round-trip across sequential, interleaved, and sprite layouts
