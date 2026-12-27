@@ -266,7 +266,7 @@ print.amiga_glyphs <- function(x, ...) {
   hi <- attr(x, "hi_char")
   h <- attr(x, "height")
   cat(sprintf("<amiga_glyphs: %d glyphs (ASCII %d..%d, height %d px)>\n", length(x), lo, hi, h))
-  preview <- head(names(x), 12L)
+  preview <- utils::head(names(x), 12L)
   cat("  Names:", paste(shQuote(preview), collapse = ", "), if (length(x) > 12L) ", ..." else "", "\n", sep = "")
   invisible(x)
 }

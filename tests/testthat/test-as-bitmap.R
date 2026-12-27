@@ -55,13 +55,13 @@ test_that("as_amiga_bitmap snapshots pixel output across all modes and color met
     }
   }
   sub_hashes <- vapply(res, hash_obj, character(1))
-  if (Sys.getenv("CI") != "") message(paste(capture.output(dput(res[["direct_rgb"]])), collapse = " ")) #TODO temp logging
   expect_snapshot_value(sub_hashes, style = "deparse")
   
   # Verify full 320x256 dimensions on a single HAM6 pass
   bmp_full <- as_amiga_bitmap(beeeater, mode = "ham6", metric = "sqrt-rgb")
   inspect_bitmap(bmp_full, paste(m, "ham6"))
   
+  expect_identical(res[["direct_rgb"]]$bg, matrix(c(...), 4, 4)) #TODO temp test
   expect_identical(dim(bmp_full), c(256L, 320L))
 })
 
