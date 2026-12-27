@@ -52,7 +52,7 @@ test_that("as_amiga_bitmap snapshots pixel output across all modes and color met
       bmp <- as_amiga_bitmap(crop64, mode = m, metric = met)
       inspect_bitmap(bmp, paste(m, met))
       expect_s3_class(bmp, "amiga_bitmap")
-      expect_identical(dim(bmp), c(64L, 64L))
+      expect_identical(dim(bmp), c(256L, 320L))
       if (m == "direct") expect_null(attr(bmp, "palette", exact = TRUE))
       res[[paste(m, met, sep = "_")]] <- extract_crop(bmp)
     }

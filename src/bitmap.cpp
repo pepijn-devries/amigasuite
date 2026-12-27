@@ -353,7 +353,9 @@ std::vector<Rgb8> quantize_ham_palette(const uint32_t* px, int width, int height
   auto pal = seed_ham_centers(u, wv, std::min<int>(n_colors, u.size()), space);
   refine_ham_centers(pal, u, wv, color_bits, space);
   if (!border_cnt.empty()) {
-    uint32_t bk = std::max_element(border_cnt.begin(), border_cnt.end(), [](auto& a, auto& b) { return a.second < b.second; })->first;
+    uint32_t bk = std::max_element(border_cnt.begin(), border_cnt.end(), [](const auto& a, const auto& b) {
+      return (a.second != b.second) ? (a.second < b.second) : (a.first > b.first);
+    })->first;
     int br = (bk >> 16) & 0xFF, bg = (bk >> 8) & 0xFF, bb = bk & 0xFF;
     size_t bi = 0; int bd = 1 << 30;
     for (size_t j = 0; j < pal.size(); ++j) {
@@ -363,6 +365,69 @@ std::vector<Rgb8> quantize_ham_palette(const uint32_t* px, int width, int height
     std::swap(pal[0], pal[bi]);
   }
   return pal;
+}
+
+std::vector<Rgb8> quantize_ehb_palette(const uint32_t* px, size_t n_pixels,
+                                       int color_bits, ColorSpace space, float wp) {
+  auto cands = quantize_palette(px, n_pixels, 64, color_bits, space, wp);
+  if (cands.size() <= 32) return cands;
+  
+  std::vector<Color3> cm(cands.size());
+  for (size_t i = 0; i < cands.size(); ++i) {
+    cm[i] = to_metric_space(cands[i].r, cands[i].g, cands[i].b, space);
+  }
+  
+  std::vector<bool> covered(cands.size(), false);
+  std::vector<Rgb8> base_pal;
+  base_pal.reserve(32);
+  
+  auto mark_covered = [&](Rgb8 b) {
+    Color3 bm = to_metric_space(b.r, b.g, b.b, space);
+    Color3 hm = to_metric_space(b.r >> 1, b.g >> 1, b.b >> 1, space);
+    for (size_t i = 0; i < cands.size(); ++i) {
+      if (!covered[i]) {
+        if (metric_dist_sq(cm[i], bm, space) < 1e-3f ||
+            metric_dist_sq(cm[i], hm, space) < 1e-3f) {
+          covered[i] = true;
+        }
+      }
+    }
+  };
+  
+  while (base_pal.size() < 32) {
+    size_t idx = cands.size();
+    for (size_t i = 0; i < cands.size(); ++i) {
+      if (!covered[i]) { idx = i; break; }
+    }
+    if (idx == cands.size()) break;
+    
+    Rgb8 pick = cands[idx];
+    if (pick.r <= 127 && pick.g <= 127 && pick.b <= 127) {
+      Rgb8 dbl{
+        snap_channel(std::min(255, int(pick.r) * 2), color_bits),
+        snap_channel(std::min(255, int(pick.g) * 2), color_bits),
+        snap_channel(std::min(255, int(pick.b) * 2), color_bits)
+      };
+      Color3 dm = to_metric_space(dbl.r, dbl.g, dbl.b, space);
+      float best_d = std::numeric_limits<float>::max();
+      size_t best_j = cands.size();
+      for (size_t j = 0; j < cands.size(); ++j) {
+        if (!covered[j] && j != idx) {
+          float d = metric_dist_sq(cm[j], dm, space);
+          if (d < best_d) { best_d = d; best_j = j; }
+        }
+      }
+      if (best_j < cands.size() && best_d < metric_dist_sq(cm[idx], dm, space)) {
+        pick = cands[best_j];
+      }
+    }
+    
+    base_pal.push_back(pick);
+    covered[idx] = true;
+    mark_covered(pick);
+  }
+  
+  return base_pal;
 }
 
 std::vector<int32_t> encode_bitmap_pixels(
@@ -759,6 +824,8 @@ SEXP cpp_encode_bitmap(
           amigasuite::snap_channel(b, color_bits)
         });
       }
+    } else if (mode == "ehb" && (quantizer == "auto" || quantizer == "median-cut")) {
+      pal = amigasuite::quantize_ehb_palette(px_ptr, total, color_bits, space, weight_power);
     } else {
       int n_colors = (mode == "ehb") ? 32 : ((mode == "ham6") ? 16 : ((mode == "ham8") ? 64 : (1 << depth)));
       std::string q_mode = (quantizer == "auto")

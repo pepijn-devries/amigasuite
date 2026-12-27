@@ -72,6 +72,11 @@ plot.amiga_bitmap <- function(x, asp = attr(x, "pixel_aspect") %||% 1.0,
 as.raster.amiga_bitmap <- function(x, ...) {
   mode <- attr(x, "mode") %||% "indexed"
   pal  <- attr(x, "palette")
+  if (identical(mode, "ehb") && length(pal) <= 32L) {
+    rgb_p <- grDevices::col2rgb(pal)
+    ehb_half <- sprintf("#%02X%02X%02X", bitwShiftR(rgb_p[1L, ], 1L), bitwShiftR(rgb_p[2L, ], 1L), bitwShiftR(rgb_p[3L, ], 1L))
+    pal <- c(pal, ehb_half)
+  }
   cols <- switch(mode,
                  ham6 = , ham8 = sprintf("#%06X", cpp_resolve_ham_rgb(x, attr(x, "depth"), pal)),
                  direct = sprintf("#%06X", as.integer(x)),
