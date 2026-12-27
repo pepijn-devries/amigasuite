@@ -40,7 +40,11 @@ as_amiga_bitmap <- function(x,
   metric    <- match.arg(metric)
   quantizer <- match.arg(quantizer)
   
-  mat <- as.matrix(grDevices::as.raster(x))
+  mat <- if (inherits(x, "raster")) {
+    as.matrix(x)
+  } else  {
+    as.matrix(grDevices::as.raster(x))
+  }
   if (isTRUE(rescale) && !isTRUE(all.equal(pixel_aspect, 1.0))) {
     new_h <- max(1L, as.integer(round(nrow(mat) / pixel_aspect)))
     row_idx <- as.integer(round(seq(1, nrow(mat), length.out = new_h)))
