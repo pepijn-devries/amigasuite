@@ -140,3 +140,16 @@ test_that("as_amiga_bitmap handles custom palettes, alpha flattening, rescaling,
   expect_error(quantize_palette(crop, weight_power = 1.5), "weight_power")
   expect_error(as_amiga_bitmap(crop, palette = "not-a-hex"), "invalid color name")
 })
+
+test_that("quantize_palette covers exact fast-path and quantizer options", {
+  few_cols <- matrix(c("#FF0000", "#00FF00", "#0000FF", "#FFFF00"), nrow = 2L, ncol = 2L)
+  pal_exact <- quantize_palette(few_cols, n_colors = 16L)
+  expect_length(pal_exact, 4L)
+  expect_setequal(pal_exact, c("#FF0000", "#00FF00", "#0000FF", "#FFFF00"))
+  
+  grad <- outer(0:15, 0:15, function(r, g) sprintf("#%02X%02X88", r * 17L, g * 17L))
+  pal_mc <- quantize_palette(grad, n_colors = 8L, quantizer = "median-cut", metric = "sqrt-rgb")
+  pal_km <- quantize_palette(grad, n_colors = 8L, quantizer = "kmeans", metric = "lab", weight_power = 0.5)
+  expect_length(pal_mc, 8L)
+  expect_length(pal_km, 8L)
+})
