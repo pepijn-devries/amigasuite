@@ -19,11 +19,18 @@ new_amiga_bitmap <- function(data,
                              plane_on_off = 0L,
                              compression = 0L) {
   stopifnot(is.matrix(data), is.integer(data))
+  pal <- if (!is.null(palette)) {
+    palette
+  } else if (identical(as.character(mode), "direct")) {
+    NULL
+  } else {
+    default_wb_palette(depth)
+  }
   structure(
     data,
     depth        = as.integer(depth),
     mode         = as.character(mode),
-    palette      = palette %||% default_wb_palette(depth),
+    palette      = pal,
     pixel_aspect = as.numeric(pixel_aspect),
     plane_pick   = as.integer(plane_pick),
     plane_on_off = as.integer(plane_on_off),
@@ -65,6 +72,11 @@ plot.amiga_bitmap <- function(x, asp = attr(x, "pixel_aspect") %||% 1.0,
 as.raster.amiga_bitmap <- function(x, ...) {
   mode <- attr(x, "mode") %||% "indexed"
   pal  <- attr(x, "palette")
+  if (identical(mode, "ehb") && length(pal) <= 32L) {
+    rgb_p <- grDevices::col2rgb(pal)
+    ehb_half <- sprintf("#%02X%02X%02X", bitwShiftR(rgb_p[1L, ], 1L), bitwShiftR(rgb_p[2L, ], 1L), bitwShiftR(rgb_p[3L, ], 1L))
+    pal <- c(pal, ehb_half)
+  }
   cols <- switch(mode,
                  ham6 = , ham8 = sprintf("#%06X", cpp_resolve_ham_rgb(x, attr(x, "depth"), pal)),
                  direct = sprintf("#%06X", as.integer(x)),
@@ -89,7 +101,8 @@ default_wb_palette <- function(depth) {
     "#AA8866", # 6: Tan
     "#FFAA99"  # 7: Peach
   )
-  n <- 2L^as.integer(depth)
+  
+  n <- 2L^min(as.integer(depth), 8L)
   if (n <= length(wb_colors)) {
     wb_colors[seq_len(n)]
   } else {

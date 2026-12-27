@@ -14,7 +14,8 @@
 #' @param pixel_aspect Target pixel height-to-width ratio (default `1.0`).
 #' @param rescale Logical; if `TRUE` and `pixel_aspect != 1`, resample rows by
 #'   `1 / pixel_aspect` so the image keeps its visual proportions.
-#' @param metric Perceptual color distance metric (default `"lab"`).
+#' @param quantizer TODO.
+#' @param metric Perceptual color distance metric (default `"lab"` TODO options).
 #' @param weight_power Frequency weighting exponent in `[0, 1]` for quantization.
 #' @param compression Integer compression flag stored on the bitmap (`0L` or `1L`).
 #' @return An `amiga_bitmap` S3 object.
@@ -30,14 +31,20 @@ as_amiga_bitmap <- function(x,
                             background = "#000000",
                             pixel_aspect = 1.0,
                             rescale = FALSE,
-                            metric = c("lab"),
+                            quantizer = c("auto", "median-cut", "kmeans", "ham-kmeans"),
+                            metric = c("sqrt-rgb", "lab", "rgb"),
                             weight_power = 0,
                             compression = 0L) {
-  mode   <- match.arg(mode)
-  dither <- match.arg(dither)
-  metric <- match.arg(metric)
+  mode      <- match.arg(mode)
+  dither    <- match.arg(dither)
+  metric    <- match.arg(metric)
+  quantizer <- match.arg(quantizer)
   
-  mat <- as.matrix(grDevices::as.raster(x))
+  mat <- if (inherits(x, "raster")) {
+    as.matrix(x)
+  } else  {
+    as.matrix(grDevices::as.raster(x))
+  }
   if (isTRUE(rescale) && !isTRUE(all.equal(pixel_aspect, 1.0))) {
     new_h <- max(1L, as.integer(round(nrow(mat) / pixel_aspect)))
     row_idx <- as.integer(round(seq(1, nrow(mat), length.out = new_h)))
@@ -71,6 +78,7 @@ as_amiga_bitmap <- function(x,
     palette      = pal_arg,
     dither       = dither,
     color_bits   = as.integer(color_bits),
+    quantizer    = quantizer,
     metric       = metric,
     weight_power = as.numeric(weight_power)
   )
@@ -98,7 +106,8 @@ as_amiga_bitmap <- function(x,
 #' @param n_colors Integer target number of palette colors (e.g., `4`, `16`, `32`).
 #' @param color_bits Hardware color precision: `12L` (OCS/ECS 4-bit/channel,
 #'   default) or `24L` (AGA 8-bit/channel).
-#' @param metric Perceptual color distance metric (currently `"lab"`).
+#' @param quantizer TODO
+#' @param metric Perceptual color distance metric (currently `"lab"` TODO options).
 #' @param background Background color used to composite semi-transparent pixels
 #'   before quantization (default `"#000000"`).
 #' @param weight_power Frequency weighting exponent in `[0, 1]` for quantization.
@@ -107,10 +116,12 @@ as_amiga_bitmap <- function(x,
 quantize_palette <- function(x,
                              n_colors = 16L,
                              color_bits = 12L,
-                             metric = c("lab"),
+                             quantizer = c("median-cut", "kmeans", "ham-kmeans"),
+                             metric = c("sqrt-rgb", "lab", "rgb"),
                              background = "#000000",
                              weight_power = 0) {
   metric <- match.arg(metric)
+  quantizer <- match.arg(quantizer)
   color_bits <- as.integer(color_bits)
   if (!color_bits %in% c(12L, 24L)) {
     stop("`color_bits` must be 12 or 24.", call. = FALSE)
@@ -129,5 +140,5 @@ quantize_palette <- function(x,
   b <- as.integer(round(rgba[3L, ] * alpha + bg[3L] * (1.0 - alpha)))
   
   packed_rgb <- bitwOr(bitwOr(bitwShiftL(r, 16L), bitwShiftL(g, 8L)), b)
-  cpp_quantize_palette(packed_rgb, as.integer(n_colors), color_bits, metric, weight_power)
+  cpp_quantize_palette(packed_rgb, as.integer(n_colors), color_bits, quantizer, metric, weight_power)
 }

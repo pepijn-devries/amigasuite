@@ -153,7 +153,7 @@ test_that("amiga_glyphs list constructor, [<- replacement, and strike resizing w
   
   # 5. Strike-width resizing when glyphs widen past old tf_Modulo
   wide_g <- slice_amiga_bitmap(fnt$CharData, x_offset = 0L, width = ncol(fnt$CharData))[[1L]]
-  for (nm in head(names(glyphs), 5L)) {
+  for (nm in utils::head(names(glyphs), 5L)) {
     w_copy <- wide_g
     w_copy[1L, seq_len(min(5L, ncol(w_copy)))] <- as.integer(1L - w_copy[1L, seq_len(min(5L, ncol(w_copy)))])
     glyphs[[nm]] <- w_copy

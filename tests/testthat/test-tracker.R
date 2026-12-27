@@ -86,7 +86,7 @@ test_that("tracker-module Patterns expand and shrink while keeping Samples intac
   # Shrink from 5 down to 3 patterns
   mod$Patterns <- mod$Patterns[1:3]
   expect_length(mod$Patterns, 3L)
-  expect_true(max(head(mod$PatternOrder, mod$PatternOrderLength)) <= 2L)
+  expect_true(max(utils::head(mod$PatternOrder, mod$PatternOrderLength)) <= 2L)
   expect_identical(as.integer(mod$Samples[[1L]]$Sample), orig_s1)
 })
 

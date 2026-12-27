@@ -15,7 +15,8 @@ as_amiga_bitmap(
   background = "#000000",
   pixel_aspect = 1,
   rescale = FALSE,
-  metric = c("lab"),
+  quantizer = c("auto", "median-cut", "kmeans", "ham-kmeans"),
+  metric = c("sqrt-rgb", "lab", "rgb"),
   weight_power = 0,
   compression = 0L
 )
@@ -44,7 +45,9 @@ palette is generated automatically.}
 \item{rescale}{Logical; if \code{TRUE} and \code{pixel_aspect != 1}, resample rows by
 \code{1 / pixel_aspect} so the image keeps its visual proportions.}
 
-\item{metric}{Perceptual color distance metric (default \code{"lab"}).}
+\item{quantizer}{TODO.}
+
+\item{metric}{Perceptual color distance metric (default \code{"lab"} TODO options).}
 
 \item{weight_power}{Frequency weighting exponent in \verb{[0, 1]} for quantization.}
 
