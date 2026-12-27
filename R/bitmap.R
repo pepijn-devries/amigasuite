@@ -96,7 +96,8 @@ default_wb_palette <- function(depth) {
     "#AA8866", # 6: Tan
     "#FFAA99"  # 7: Peach
   )
-  n <- 2L^as.integer(depth)
+  
+  n <- 2L^min(as.integer(depth), 8L)
   if (n <= length(wb_colors)) {
     wb_colors[seq_len(n)]
   } else {
