@@ -1,6 +1,13 @@
 # as_amiga_bitmap snapshots pixel output across all modes and color metrics
 
-    "6c70e5d88b3356d301bf505e5b860ee3"
+    c(indexed_lab = "87a50be536b3d22539a5cc4db95b6a48", "indexed_sqrt-rgb" = "16046e22fde26908fe1551bc1e9f18c3", 
+    indexed_rgb = "97be662d372c7a1091205e2667849330", ehb_lab = "835e604a36c4e89846c89d45f0da7568", 
+    "ehb_sqrt-rgb" = "337ee298d490bbc5dc4c82a7b096ccc8", ehb_rgb = "3e977818462a27cd99d0fbbba20d2f8c", 
+    ham6_lab = "9dc545fa687a3662a49f26950e254440", "ham6_sqrt-rgb" = "eb40e279cfea728b30f3548c279cac35", 
+    ham6_rgb = "24fa72420a0f719618cc5800f2df0a24", ham8_lab = "41b8a9268487913b5219fa40dabd9214", 
+    "ham8_sqrt-rgb" = "c3525e7d47c519e5c1f28a7ada751edb", ham8_rgb = "b1ad869410595d4917ca2fd93e0a1b30", 
+    direct_lab = "7a676662dea3bc2d9160365234974af8", "direct_sqrt-rgb" = "7a676662dea3bc2d9160365234974af8", 
+    direct_rgb = "7a676662dea3bc2d9160365234974af8")
 
 # as_amiga_bitmap snapshots quantizers, weight_power, and dithering kernels
 

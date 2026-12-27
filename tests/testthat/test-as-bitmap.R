@@ -54,7 +54,8 @@ test_that("as_amiga_bitmap snapshots pixel output across all modes and color met
       res[[paste(m, met, sep = "_")]] <- extract_crop(bmp)
     }
   }
-  expect_snapshot_value(hash_obj(res))
+  sub_hashes <- vapply(res, hash_obj, character(1))
+  expect_snapshot_value(sub_hashes, style = "deparse")
   
   # Verify full 320x256 dimensions on a single HAM6 pass
   bmp_full <- as_amiga_bitmap(beeeater, mode = "ham6", metric = "sqrt-rgb")
