@@ -19,6 +19,13 @@ new_amiga_bitmap <- function(data,
                              plane_on_off = 0L,
                              compression = 0L) {
   stopifnot(is.matrix(data), is.integer(data))
+  pal <- if (!is.null(palette)) {
+    palette
+  } else if (identical(as.character(mode), "direct")) {
+    NULL
+  } else {
+    default_wb_palette(depth)
+  }
   structure(
     data,
     depth        = as.integer(depth),
