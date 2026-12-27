@@ -102,7 +102,8 @@ as_amiga_bitmap <- function(x,
 #' @param n_colors Integer target number of palette colors (e.g., `4`, `16`, `32`).
 #' @param color_bits Hardware color precision: `12L` (OCS/ECS 4-bit/channel,
 #'   default) or `24L` (AGA 8-bit/channel).
-#' @param metric Perceptual color distance metric (currently `"lab"`).
+#' @param quantizer TODO
+#' @param metric Perceptual color distance metric (currently `"lab"` TODO options).
 #' @param background Background color used to composite semi-transparent pixels
 #'   before quantization (default `"#000000"`).
 #' @param weight_power Frequency weighting exponent in `[0, 1]` for quantization.
@@ -111,10 +112,12 @@ as_amiga_bitmap <- function(x,
 quantize_palette <- function(x,
                              n_colors = 16L,
                              color_bits = 12L,
-                             metric = c("lab"),
+                             quantizer = c("median-cut", "kmeans", "ham-kmeans"),
+                             metric = c("sqrt-rgb", "lab", "rgb"),
                              background = "#000000",
                              weight_power = 0) {
   metric <- match.arg(metric)
+  quantizer <- match.arg(quantizer)
   color_bits <- as.integer(color_bits)
   if (!color_bits %in% c(12L, 24L)) {
     stop("`color_bits` must be 12 or 24.", call. = FALSE)

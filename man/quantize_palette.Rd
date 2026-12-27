@@ -8,7 +8,8 @@ quantize_palette(
   x,
   n_colors = 16L,
   color_bits = 12L,
-  metric = c("lab"),
+  quantizer = c("median-cut", "kmeans", "ham-kmeans"),
+  metric = c("sqrt-rgb", "lab", "rgb"),
   background = "#000000",
   weight_power = 0
 )
@@ -22,7 +23,9 @@ R color strings.}
 \item{color_bits}{Hardware color precision: \code{12L} (OCS/ECS 4-bit/channel,
 default) or \code{24L} (AGA 8-bit/channel).}
 
-\item{metric}{Perceptual color distance metric (currently \code{"lab"}).}
+\item{quantizer}{TODO}
+
+\item{metric}{Perceptual color distance metric (currently \code{"lab"} TODO options).}
 
 \item{background}{Background color used to composite semi-transparent pixels
 before quantization (default \code{"#000000"}).}
