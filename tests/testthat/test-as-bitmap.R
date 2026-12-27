@@ -57,6 +57,10 @@ test_that("as_amiga_bitmap snapshots pixel output across all modes and color met
     }
   }
   sub_hashes <- vapply(res, hash_obj, character(1))
+  expect_identical(as.vector(res[["direct_rgb"]]$bg), c("#8E9358FF", "#7D8840FF", "#808A45FF", "#7D8642FF", "#828D48FF", 
+                                                        "#87924DFF", "#7D8645FF", "#79823FFF", "#7D8944FF", "#7C8642FF", 
+                                                        "#747E3CFF", "#717B39FF", "#7B8744FF", "#75803EFF", "#68712FFF", 
+                                                        "#6F7939FF"))
   expect_snapshot_value(sub_hashes, style = "deparse")
   
   # Verify full 320x256 dimensions on a single HAM6 pass
