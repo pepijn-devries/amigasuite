@@ -35,7 +35,7 @@ inspect_bitmap <- function(bmp, label = "") {
 
 test_that("as_amiga_bitmap snapshots pixel output across all modes and color metrics", {
   beeeater <- load_beeeater()
-  crop64 <- beeeater[96:159, 128:191]
+  crop64 <- beeeater
   
   extract_crop <- function(bmp) {
     rst <- as.matrix(grDevices::as.raster(bmp))
@@ -53,6 +53,7 @@ test_that("as_amiga_bitmap snapshots pixel output across all modes and color met
       inspect_bitmap(bmp, paste(m, met))
       expect_s3_class(bmp, "amiga_bitmap")
       expect_identical(dim(bmp), c(64L, 64L))
+      if (m == "direct") expect_null(attr(bmp, "palette", exact = TRUE))
       res[[paste(m, met, sep = "_")]] <- extract_crop(bmp)
     }
   }
@@ -71,7 +72,7 @@ test_that("as_amiga_bitmap snapshots pixel output across all modes and color met
 
 test_that("as_amiga_bitmap snapshots quantizers, weight_power, and dithering kernels", {
   beeeater <- load_beeeater()
-  crop <- beeeater[100:131, 130:161]
+  crop <- beeeater
   res2 <- list()
   
   # 1. All quantizer algorithms + weight_power settings
@@ -105,7 +106,7 @@ test_that("as_amiga_bitmap snapshots quantizers, weight_power, and dithering ker
 
 test_that("as_amiga_bitmap handles custom palettes, alpha flattening, rescaling, and planar layouts", {
   beeeater <- load_beeeater()
-  crop <- beeeater[101:132, 101:132]
+  crop <- beeeater
   res3 <- list()
   
   # Custom palette & exact few-color fast path
@@ -126,7 +127,7 @@ test_that("as_amiga_bitmap handles custom palettes, alpha flattening, rescaling,
   # Aspect-ratio rescaling
   bmp_scaled <- as_amiga_bitmap(crop, mode = "indexed", depth = 4L, pixel_aspect = 2.0, rescale = TRUE)
   inspect_bitmap(bmp_scaled, "aspect")
-  expect_identical(dim(bmp_scaled), c(16L, 32L))
+  expect_identical(dim(bmp_scaled), c(128L, 320L))
   
   # Planar round-trip across sequential, interleaved, and sprite layouts
   for (lay in c("sequential", "interleaved", "sprite")) {

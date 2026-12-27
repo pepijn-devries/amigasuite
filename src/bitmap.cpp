@@ -50,11 +50,12 @@ Color3 to_metric_space(uint8_t r, uint8_t g, uint8_t b, ColorSpace space) {
   return {static_cast<float>(r), static_cast<float>(g), static_cast<float>(b)};
 }
 
-float metric_dist_sq(const Color3& a, const Color3& b, ColorSpace /*space*/) {
-  float d0 = a.c0 - b.c0;
-  float d1 = a.c1 - b.c1;
-  float d2 = a.c2 - b.c2;
-  return d0 * d0 + d1 * d1 + d2 * d2;
+float metric_dist_sq(const Color3& a, const Color3& b, ColorSpace /* space */) {
+  double d0 = static_cast<double>(a.c0) - static_cast<double>(b.c0);
+  double d1 = static_cast<double>(a.c1) - static_cast<double>(b.c1);
+  double d2 = static_cast<double>(a.c2) - static_cast<double>(b.c2);
+  double sum = d0 * d0 + d1 * d1 + d2 * d2;
+  return static_cast<float>(std::round(sum * 100.0) * 0.01);
 }
 
 std::vector<Rgb8> quantize_palette(

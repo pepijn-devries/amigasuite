@@ -1,19 +1,19 @@
 # as_amiga_bitmap snapshots pixel output across all modes and color metrics
 
-    c(indexed_lab = "87a50be536b3d22539a5cc4db95b6a48", "indexed_sqrt-rgb" = "16046e22fde26908fe1551bc1e9f18c3", 
-    indexed_rgb = "97be662d372c7a1091205e2667849330", ehb_lab = "835e604a36c4e89846c89d45f0da7568", 
-    "ehb_sqrt-rgb" = "337ee298d490bbc5dc4c82a7b096ccc8", ehb_rgb = "3e977818462a27cd99d0fbbba20d2f8c", 
-    ham6_lab = "9dc545fa687a3662a49f26950e254440", "ham6_sqrt-rgb" = "eb40e279cfea728b30f3548c279cac35", 
-    ham6_rgb = "24fa72420a0f719618cc5800f2df0a24", ham8_lab = "41b8a9268487913b5219fa40dabd9214", 
-    "ham8_sqrt-rgb" = "c3525e7d47c519e5c1f28a7ada751edb", ham8_rgb = "b1ad869410595d4917ca2fd93e0a1b30", 
-    direct_lab = "8008478e929fdfaf6664ed15e993dfc9", "direct_sqrt-rgb" = "8008478e929fdfaf6664ed15e993dfc9", 
-    direct_rgb = "8008478e929fdfaf6664ed15e993dfc9")
+    c(indexed_lab = "7efc9d7f8b3b501facb789ca83507713", "indexed_sqrt-rgb" = "bc762da5f2c51419e51544aab1294dd1", 
+    indexed_rgb = "859edd34a8b5a2c40d2c7861dbc61156", ehb_lab = "0d24b92e2a36d7d6d6cbd9c8ec5c17a3", 
+    "ehb_sqrt-rgb" = "76b5558b54033b2d0f5dccb1541eebbb", ehb_rgb = "e554039089788219898ddcabd4e8a658", 
+    ham6_lab = "366a6e21f8ad49701a89cd56c9ebab56", "ham6_sqrt-rgb" = "711f7e3eb7fb75f4103a5d3d1fdabfa3", 
+    ham6_rgb = "b91fdffc4d636d79e25a56f3ad73e486", ham8_lab = "e01eef1f0501ddd3ce55065b4ceb6bbf", 
+    "ham8_sqrt-rgb" = "93f437ddb6cf9d8f5b1115a860ab8bbd", ham8_rgb = "220ff99f098dbc9d205ff76cc5b7db5b", 
+    direct_lab = "b4f61c3e374589982f14974cf270abcd", "direct_sqrt-rgb" = "b4f61c3e374589982f14974cf270abcd", 
+    direct_rgb = "b4f61c3e374589982f14974cf270abcd")
 
 # as_amiga_bitmap snapshots quantizers, weight_power, and dithering kernels
 
-    "d46a8bdb744f8add262e5e7822ab9c03"
+    "f34246ef2a76263036beeb6a0c7dbd34"
 
 # as_amiga_bitmap handles custom palettes, alpha flattening, rescaling, and planar layouts
 
-    "c691b1222f0a9b82d52f46aefe8af761"
+    "5eff8e080416bac0add9c7e19499ed63"
 
