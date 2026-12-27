@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">amigasuite</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9014</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9015</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -49,7 +49,8 @@
 <span>  background <span class="op">=</span> <span class="st">"#000000"</span>,</span>
 <span>  pixel_aspect <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  rescale <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  metric <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"lab"</span><span class="op">)</span>,</span>
+<span>  quantizer <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"auto"</span>, <span class="st">"median-cut"</span>, <span class="st">"kmeans"</span>, <span class="st">"ham-kmeans"</span><span class="op">)</span>,</span>
+<span>  metric <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"sqrt-rgb"</span>, <span class="st">"lab"</span>, <span class="st">"rgb"</span><span class="op">)</span>,</span>
 <span>  weight_power <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  compression <span class="op">=</span> <span class="fl">0L</span></span>
 <span><span class="op">)</span></span></code></pre></div>
@@ -100,8 +101,12 @@ palette is generated automatically.</p></dd>
 <code>1 / pixel_aspect</code> so the image keeps its visual proportions.</p></dd>
 
 
+<dt id="arg-quantizer">quantizer<a class="anchor" aria-label="anchor" href="#arg-quantizer"></a></dt>
+<dd><p>TODO.</p></dd>
+
+
 <dt id="arg-metric">metric<a class="anchor" aria-label="anchor" href="#arg-metric"></a></dt>
-<dd><p>Perceptual color distance metric (default <code>"lab"</code>).</p></dd>
+<dd><p>Perceptual color distance metric (default <code>"lab"</code> TODO options).</p></dd>
 
 
 <dt id="arg-weight-power">weight_power<a class="anchor" aria-label="anchor" href="#arg-weight-power"></a></dt>

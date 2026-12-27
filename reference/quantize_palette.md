@@ -11,7 +11,8 @@ quantize_palette(
   x,
   n_colors = 16L,
   color_bits = 12L,
-  metric = c("lab"),
+  quantizer = c("median-cut", "kmeans", "ham-kmeans"),
+  metric = c("sqrt-rgb", "lab", "rgb"),
   background = "#000000",
   weight_power = 0
 )
@@ -34,9 +35,13 @@ quantize_palette(
   Hardware color precision: `12L` (OCS/ECS 4-bit/channel, default) or
   `24L` (AGA 8-bit/channel).
 
+- quantizer:
+
+  TODO
+
 - metric:
 
-  Perceptual color distance metric (currently `"lab"`).
+  Perceptual color distance metric (currently `"lab"` TODO options).
 
 - background:
 

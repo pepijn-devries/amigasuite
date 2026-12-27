@@ -16,7 +16,8 @@ as_amiga_bitmap(
   background = "#000000",
   pixel_aspect = 1,
   rescale = FALSE,
-  metric = c("lab"),
+  quantizer = c("auto", "median-cut", "kmeans", "ham-kmeans"),
+  metric = c("sqrt-rgb", "lab", "rgb"),
   weight_power = 0,
   compression = 0L
 )
@@ -67,9 +68,13 @@ as_amiga_bitmap(
   Logical; if `TRUE` and `pixel_aspect != 1`, resample rows by
   `1 / pixel_aspect` so the image keeps its visual proportions.
 
+- quantizer:
+
+  TODO.
+
 - metric:
 
-  Perceptual color distance metric (default `"lab"`).
+  Perceptual color distance metric (default `"lab"` TODO options).
 
 - weight_power:
 
