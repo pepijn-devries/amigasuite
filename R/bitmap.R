@@ -17,7 +17,7 @@ new_amiga_bitmap <- function(data,
                              pixel_aspect = 1.0,
                              plane_pick = 0L,
                              plane_on_off = 0L,
-                             compression = 0L) {
+                             compression = c("none", "byterun1")) {
   stopifnot(is.matrix(data), is.integer(data))
   pal <- if (!is.null(palette)) {
     palette
@@ -26,6 +26,7 @@ new_amiga_bitmap <- function(data,
   } else {
     default_wb_palette(depth)
   }
+  compression <- match.arg(compression)
   structure(
     data,
     depth        = as.integer(depth),
@@ -34,7 +35,7 @@ new_amiga_bitmap <- function(data,
     pixel_aspect = as.numeric(pixel_aspect),
     plane_pick   = as.integer(plane_pick),
     plane_on_off = as.integer(plane_on_off),
-    compression  = as.integer(compression),
+    compression  = compression,
     class        = c("amiga_bitmap", "matrix", "array")
   )
 }
