@@ -17,7 +17,7 @@
 #' @param quantizer TODO.
 #' @param metric Perceptual color distance metric (default `"lab"` TODO options).
 #' @param weight_power Frequency weighting exponent in `[0, 1]` for quantization.
-#' @param compression Integer compression flag stored on the bitmap (`0L` or `1L`).
+#' @param compression Character compression flag stored on the bitmap (`"none"` or `"byterun1"`).
 #' @return An `amiga_bitmap` S3 object.
 #' @export
 as_amiga_bitmap <- function(x,
@@ -34,11 +34,12 @@ as_amiga_bitmap <- function(x,
                             quantizer = c("auto", "median-cut", "kmeans", "ham-kmeans"),
                             metric = c("sqrt-rgb", "lab", "rgb"),
                             weight_power = 0,
-                            compression = 0L) {
-  mode      <- match.arg(mode)
-  dither    <- match.arg(dither)
-  metric    <- match.arg(metric)
-  quantizer <- match.arg(quantizer)
+                            compression = c("none", "byterun1")) {
+  mode        <- match.arg(mode)
+  dither      <- match.arg(dither)
+  metric      <- match.arg(metric)
+  quantizer   <- match.arg(quantizer)
+  compression <- match.arg(compression)
   
   mat <- if (inherits(x, "raster")) {
     as.matrix(x)
@@ -90,7 +91,7 @@ as_amiga_bitmap <- function(x,
     mode         = mode,
     palette      = enc$palette,
     pixel_aspect = as.numeric(pixel_aspect),
-    compression  = as.integer(compression)
+    compression  = compression
   )
 }
 

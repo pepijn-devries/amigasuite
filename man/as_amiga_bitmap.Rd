@@ -18,7 +18,7 @@ as_amiga_bitmap(
   quantizer = c("auto", "median-cut", "kmeans", "ham-kmeans"),
   metric = c("sqrt-rgb", "lab", "rgb"),
   weight_power = 0,
-  compression = 0L
+  compression = c("none", "byterun1")
 )
 }
 \arguments{
@@ -51,7 +51,7 @@ palette is generated automatically.}
 
 \item{weight_power}{Frequency weighting exponent in \verb{[0, 1]} for quantization.}
 
-\item{compression}{Integer compression flag stored on the bitmap (\code{0L} or \code{1L}).}
+\item{compression}{Character compression flag stored on the bitmap (\code{"none"} or \code{"byterun1"}).}
 }
 \value{
 An \code{amiga_bitmap} S3 object.
