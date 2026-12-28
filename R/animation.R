@@ -10,7 +10,7 @@
 #' @param loop Logical indicating whether the animation should loop continuously
 #'   (default `TRUE`).
 #' @param compression Integer IFF `ANIM` delta-compression operation code stored
-#'   on the object: `0L` for uncompressed `BODY` frames or `5L` (default) for
+#'   on the object: `"none"` for uncompressed `BODY` frames or `"byterun1"` (default) for
 #'   vertical byte delta (`DLTA`) encoding.
 #'
 #' @return An S3 object of class `c("amiga_animation", "list")`.
@@ -19,7 +19,7 @@
 new_amiga_animation <- function(frames, fps = 50, loop = TRUE, compression = 5L) {
   stopifnot(is.list(frames), length(frames) >= 1L)
   structure(frames, fps = as.numeric(fps), loop = as.logical(loop),
-            compression = as.integer(compression), class = c("amiga_animation", "list"))
+            compression = as.character(compression), class = c("amiga_animation", "list"))
 }
 
 #' Coerce Objects to an Amiga Animation
@@ -34,8 +34,8 @@ new_amiga_animation <- function(frames, fps = 50, loop = TRUE, compression = 5L)
 #'   defaults to `NULL` so the rate is inferred from the `ANHD` timing header
 #'   when available (falling back to `50`).
 #' @param loop Logical indicating whether playback should loop (default `TRUE`).
-#' @param compression Integer IFF `ANIM` compression mode (`0L` or `5L`, default
-#'   `5L`).
+#' @param compression Integer IFF `ANIM` compression mode (`"byterun1"` or `"none"`, default
+#'   `"byterun1"`).
 #' @param ... Additional arguments passed to methods (for `list` inputs,
 #'   forwarded to [as_amiga_bitmap()] when coercing non-`amiga_bitmap` frames).
 #'
@@ -49,13 +49,13 @@ as_amiga_animation.amiga_animation <- function(x, ...) x
 
 #' @rdname as_amiga_animation
 #' @export
-as_amiga_animation.amiga_bitmap <- function(x, fps = 50, loop = TRUE, compression = 5L, ...) {
+as_amiga_animation.amiga_bitmap <- function(x, fps = 50, loop = TRUE, compression = c("byterun1", "none"), ...) {
   new_amiga_animation(list(x), fps = fps, loop = loop, compression = compression)
 }
 
 #' @rdname as_amiga_animation
 #' @export
-as_amiga_animation.list <- function(x, fps = 50, loop = TRUE, compression = 5L, ...) {
+as_amiga_animation.list <- function(x, fps = 50, loop = TRUE, compression = "byterun1", ...) {
   frames <- lapply(x, function(el) if (inherits(el, "amiga_bitmap")) el else as_amiga_bitmap(el, ...))
   new_amiga_animation(frames, fps = fps, loop = loop, compression = compression)
 }
@@ -151,7 +151,7 @@ as_amiga_animation.amiga_iff_anim <- function(
     frames      = frames,
     fps         = fps,
     loop        = attr(x, "loop", exact = TRUE) %||% TRUE,
-    compression = attr(x, "compression", exact = TRUE) %||% 5L
+    compression = attr(x, "compression", exact = TRUE) %||% "byterun1"
   )
 }
 
@@ -193,7 +193,7 @@ c.amiga_animation <- function(...) {
     frames      = frames,
     fps         = fps_all,
     loop        = attr(first, "loop", exact = TRUE) %||% TRUE,
-    compression = attr(first, "compression", exact = TRUE) %||% 5L
+    compression = attr(first, "compression", exact = TRUE) %||% "byterun1"
   )
 }
 
@@ -204,7 +204,7 @@ print.amiga_animation <- function(x, ...) {
   f1 <- x[[1L]]
   fps <- attr(x, "fps", exact = TRUE) %||% 50
   loop <- isTRUE(attr(x, "loop", exact = TRUE))
-  comp <- attr(x, "compression", exact = TRUE) %||% 5L
+  comp <- attr(x, "compression", exact = TRUE) %||% "byterun1"
   
   fps_lbl <- if (length(fps) == 1L) {
     sprintf("%g fps", fps)
@@ -221,7 +221,7 @@ print.amiga_animation <- function(x, ...) {
   loop_lbl <- if (loop) "loop" else "once"
   
   cat(sprintf(
-    "<amiga_animation: %d frame%s, %d x %d px, depth %d, mode '%s', %s%s, %s, compression=%d>\n",
+    "<amiga_animation: %d frame%s, %d x %d px, depth %d, mode '%s', %s%s, %s, compression=%s>\n",
     n_frames, if (n_frames == 1L) "" else "s",
     ncol(f1), nrow(f1),
     attr(f1, "depth") %||% 1L,
@@ -292,8 +292,8 @@ validate_amiga_animation <- function(x, check_palette = TRUE) {
     stop("'loop' attribute must be TRUE or FALSE.", call. = FALSE)
   }
   comp <- attr(x, "compression", exact = TRUE)
-  if (!is.integer(comp) || length(comp) != 1L || !comp %in% c(0L, 5L)) {
-    stop("'compression' attribute must be 0L or 5L.", call. = FALSE)
+  if (!is.integer(comp) || length(comp) != 1L || !comp %in% c("none", "byterun1")) {
+    stop("'compression' attribute must be \"byterun1\" or \"none\".", call. = FALSE)
   }
   
   invisible(x)

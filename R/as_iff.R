@@ -226,7 +226,7 @@ as_iff.amiga_animation <- function(
   n_logical <- length(frames)
   fps <- attr(x, "fps", exact = TRUE) %||% 50
   loop <- isTRUE(attr(x, "loop", exact = TRUE))
-  comp <- attr(x, "compression", exact = TRUE) %||% 5L
+  comp <- attr(x, "compression", exact = TRUE) %||% "byterun1"
   
   f1 <- frames[[1L]]
   w <- ncol(f1)
@@ -241,10 +241,10 @@ as_iff.amiga_animation <- function(
   # Append the 2 double-buffered loop-bridging frames when looping in Mode 5
   emit_frames <- frames
   emit_jiffies <- jiffies
-  if (loop && comp == 5L && n_logical >= 2L) {
+  if (loop && comp == "byterun1" && n_logical >= 2L) {
     emit_frames <- c(emit_frames, list(frames[[1L]], frames[[2L]]))
     emit_jiffies <- c(emit_jiffies, jiffies[1L], jiffies[2L])
-  } else if (loop && comp == 5L && n_logical == 1L) {
+  } else if (loop && comp == "byterun1" && n_logical == 1L) {
     emit_frames <- c(emit_frames, list(frames[[1L]], frames[[1L]]))
     emit_jiffies <- c(emit_jiffies, jiffies[1L], jiffies[1L])
   }

@@ -12,9 +12,15 @@ as_amiga_animation(x, ...)
 
 \method{as_amiga_animation}{amiga_animation}(x, ...)
 
-\method{as_amiga_animation}{amiga_bitmap}(x, fps = 50, loop = TRUE, compression = 5L, ...)
+\method{as_amiga_animation}{amiga_bitmap}(
+  x,
+  fps = 50,
+  loop = TRUE,
+  compression = c("byterun1", "none"),
+  ...
+)
 
-\method{as_amiga_animation}{list}(x, fps = 50, loop = TRUE, compression = 5L, ...)
+\method{as_amiga_animation}{list}(x, fps = 50, loop = TRUE, compression = "byterun1", ...)
 
 \method{as_amiga_animation}{amiga_iff_anim}(
   x,
@@ -40,8 +46,8 @@ when absent or \code{0}).}
 \item{loop}{Logical indicating whether playback should loop. Defaults to
 \code{NULL}, which infers looping from \code{DPAN} or trailing loop-bridging frames.}
 
-\item{compression}{Integer IFF \code{ANIM} compression mode (\code{0L} or \code{5L}, default
-\code{5L}).}
+\item{compression}{Integer IFF \code{ANIM} compression mode (\code{"byterun1"} or \code{"none"}, default
+\code{"byterun1"}).}
 
 \item{video_standard}{Character vertical blanking standard used to convert
 \code{ANHD} \code{RelTime} jiffies to frames per second when \code{fps} is \code{NULL}:

@@ -26,7 +26,7 @@ use \code{60} for NTSC), or a positive numeric vector with one entry per frame.}
 (default \code{TRUE}).}
 
 \item{compression}{Integer IFF \code{ANIM} delta-compression operation code stored
-on the object: \code{0L} for uncompressed \code{BODY} frames or \code{5L} (default) for
+on the object: \code{"none"} for uncompressed \code{BODY} frames or \code{"byterun1"} (default) for
 vertical byte delta (\code{DLTA}) encoding.}
 
 \item{x}{An amiga_animation object.}
