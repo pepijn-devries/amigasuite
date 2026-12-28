@@ -62,15 +62,26 @@ as_amiga_animation.list <- function(x, fps = 50, loop = TRUE, compression = 5L, 
 
 #' @rdname as_amiga_animation
 #' @param fps Numeric frame rate in frames per second. Defaults to `NULL`, which
-#'   infers the frame rate from `ANHD` `RelTime` jiffies (`60 / RelTime`,
-#'   falling back to `50` when absent or `0`).
+#'   infers the frame rate from `ANHD` `RelTime` jiffies (`50 / RelTime` under
+#'   `"PAL"` or `60 / RelTime` under `"NTSC"`, falling back to the vblank rate
+#'   when absent or `0`).
+#' @param video_standard Character vertical blanking standard used to convert
+#'   `ANHD` `RelTime` jiffies to frames per second when `fps` is `NULL`:
+#'   `"PAL"` (`50` Hz, default) or `"NTSC"` (`60` Hz).
 #' @param loop Logical indicating whether playback should loop. Defaults to
 #'   `NULL`, which infers looping from `DPAN` or trailing loop-bridging frames.
 #' @param trim_loop Logical; if `TRUE` (default), strips the two trailing
 #'   loop-bridging frames typically appended by Amiga `ANIM` encoders when they
 #'   duplicate the first two frames of the animation cycle.
 #' @export
-as_amiga_animation.amiga_iff_anim <- function(x, fps = NULL, loop = NULL, trim_loop = TRUE, ...) {
+as_amiga_animation.amiga_iff_anim <- function(
+    x,
+    fps = NULL,
+    video_standard = c("PAL", "NTSC"),
+    loop = NULL,
+    trim_loop = TRUE, ...) {
+  video_standard <- match.arg(video_standard)
+  tick_hz <- ifelse(video_standard == "PAL", 50, 60)
   cm <- chunk_map(x)
   nodes <- cm[cm$chunk_type %in% c("BODY", "DLTA") & cm$var_interpreter %in% c("iff_body", "anim_dlta"), ]
   frames <- lapply(nodes$node_id, function(id) interpret(x, id))
@@ -82,7 +93,7 @@ as_amiga_animation.amiga_iff_anim <- function(x, fps = NULL, loop = NULL, trim_l
       rel_vals <- vapply(rel_nodes$node_id, function(id) as.numeric(interpret(x, id)), numeric(1L))
       pos_rel <- rel_vals[rel_vals > 0]
       if (length(pos_rel) > 0L) {
-        fps <- 60 / pos_rel[1L]
+        fps <- tick_hz / pos_rel[1L]
       }
     }
     fps <- fps %||% 50
@@ -123,6 +134,7 @@ as_amiga_animation.amiga_iff_anim <- function(x, fps = NULL, loop = NULL, trim_l
 }
 
 #' @rdname new_amiga_animation
+#' @param x An amiga_animation object.
 #' @param i Integer, logical, or character index specifying frames to extract.
 #' @export
 `[.amiga_animation` <- function(x, i) {
@@ -144,6 +156,9 @@ as_amiga_animation.amiga_iff_anim <- function(x, fps = NULL, loop = NULL, trim_l
 }
 
 #' @rdname new_amiga_animation
+#' @param ... amiga_animation, amiga_bitmap, or `raster` objects to
+#'   concatenate (for `c.amiga_animation`), or additional arguments passed to
+#'   or from other methods (for `print.amiga_animation`).
 #' @export
 c.amiga_animation <- function(...) {
   dots <- list(...)

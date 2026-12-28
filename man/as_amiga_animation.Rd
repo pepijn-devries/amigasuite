@@ -16,7 +16,14 @@ as_amiga_animation(x, ...)
 
 \method{as_amiga_animation}{list}(x, fps = 50, loop = TRUE, compression = 5L, ...)
 
-\method{as_amiga_animation}{amiga_iff_anim}(x, fps = NULL, loop = NULL, trim_loop = TRUE, ...)
+\method{as_amiga_animation}{amiga_iff_anim}(
+  x,
+  fps = NULL,
+  video_standard = c("PAL", "NTSC"),
+  loop = NULL,
+  trim_loop = TRUE,
+  ...
+)
 }
 \arguments{
 \item{x}{Object to coerce (\code{amiga_animation}, \code{amiga_bitmap}, \code{list}, or
@@ -26,14 +33,19 @@ as_amiga_animation(x, ...)
 forwarded to \code{\link[=as_amiga_bitmap]{as_amiga_bitmap()}} when coercing non-\code{amiga_bitmap} frames).}
 
 \item{fps}{Numeric frame rate in frames per second. Defaults to \code{NULL}, which
-infers the frame rate from \code{ANHD} \code{RelTime} jiffies (\code{60 / RelTime},
-falling back to \code{50} when absent or \code{0}).}
+infers the frame rate from \code{ANHD} \code{RelTime} jiffies (\code{50 / RelTime} under
+\code{"PAL"} or \code{60 / RelTime} under \code{"NTSC"}, falling back to the vblank rate
+when absent or \code{0}).}
 
 \item{loop}{Logical indicating whether playback should loop. Defaults to
 \code{NULL}, which infers looping from \code{DPAN} or trailing loop-bridging frames.}
 
 \item{compression}{Integer IFF \code{ANIM} compression mode (\code{0L} or \code{5L}, default
 \code{5L}).}
+
+\item{video_standard}{Character vertical blanking standard used to convert
+\code{ANHD} \code{RelTime} jiffies to frames per second when \code{fps} is \code{NULL}:
+\code{"PAL"} (\code{50} Hz, default) or \code{"NTSC"} (\code{60} Hz).}
 
 \item{trim_loop}{Logical; if \code{TRUE} (default), strips the two trailing
 loop-bridging frames typically appended by Amiga \code{ANIM} encoders when they

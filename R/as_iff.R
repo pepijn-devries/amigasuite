@@ -95,8 +95,7 @@ aspect_to_pair <- function(asp) {
   }
 }
 
-#TODO use lookup for compression?
-build_ilbm_chunks <- function(x, compression = 1L, brush = FALSE,
+build_ilbm_chunks <- function(x, compression = c("byterun1", "none"), brush = FALSE,
                               grab = c(0L, 0L), transparent_color = 0L) {
   w <- ncol(x)
   h <- nrow(x)
@@ -104,13 +103,17 @@ build_ilbm_chunks <- function(x, compression = 1L, brush = FALSE,
   mode <- attr(x, "mode", exact = TRUE) %||% "indexed"
   pal <- attr(x, "palette", exact = TRUE)
   asp <- aspect_to_pair(attr(x, "pixel_aspect", exact = TRUE) %||% 1.0)
-  comp <- as.integer(compression)
-  if (!comp %in% c(0L, 1L)) {
-    stop("`compression` for ILBM must be 0 (none) or 1 (ByteRun1).", call. = FALSE)
+  comp <- match.arg(compression)
+  if (!comp %in% c("byterun1", "none")) {
+    stop("`compression` for ILBM must be \"none\" or \"byterun1\".", call. = FALSE)
   }
+  comp <- reverse_lookup(paste0("cmp", comp), "BMHD:Compression", mode = "singular")
   
   is_brush <- isTRUE(brush)
-  masking <- if (is_brush) 2L else 0L
+  masking <- ifelse(
+    is_brush,
+    reverse_lookup("mskHasMask", "BMHD:Masking", mode = "singular"),
+    reverse_lookup("mskNone", "BMHD:Masking", mode = "singular"))
   trans_col <- if (is_brush) as.integer(transparent_color) else 0L
   
   bmhd <- build_schema_chunk("BMHD", list(
@@ -165,8 +168,8 @@ build_ilbm_chunks <- function(x, compression = 1L, brush = FALSE,
 }
 
 #' @rdname as_iff
-#' @param compression Integer ILBM compression method (`1L` = ByteRun1 RLE,
-#'   default; `0L` = uncompressed).
+#' @param compression Integer ILBM compression method (`"byterun1"` RLE,
+#'   default; `"none"` = uncompressed).
 #' @param brush Logical; if `TRUE`, formats the `ILBM` as a Deluxe Paint brush
 #'   with `Masking = 2` (`TransparentColor`) and a `GRAB` hotspot chunk instead
 #'   of a full-screen `CAMG` viewport.
@@ -175,7 +178,7 @@ build_ilbm_chunks <- function(x, compression = 1L, brush = FALSE,
 #' @param transparent_color Integer color index treated as transparent when
 #'   `brush = TRUE` (default `0L`).
 #' @export
-as_iff.amiga_bitmap <- function(x, compression = 1L, brush = FALSE,
+as_iff.amiga_bitmap <- function(x, compression = c("byterun1", "none"), brush = FALSE,
                                 grab = c(0L, 0L), transparent_color = 0L, ...) {
   chunks <- build_ilbm_chunks(
     x,
@@ -203,12 +206,21 @@ build_anhd_chunk <- function(operation, w, h, rel_time = 1L, interleave = 0L) {
 }
 
 #' @rdname as_iff
-#' @param body_compression Integer ILBM compression method used for Frame 1's
-#'   initial `BODY` (and all frames when animation `compression == 0L`): `1L`
-#'   (ByteRun1 RLE, default) or `0L` (uncompressed).
+#' @param body_compression Character ILBM compression method used for Frame 1's
+#'   initial `BODY` (and all frames when animation `compression == 0L`):
+#'   `"byterun1"` (ByteRun1 PackBits RLE, default) or `"none"`
+#'   (uncompressed).
+#' @param video_standard Character vertical blanking standard used to convert
+#'   `fps` to `ANHD` `RelTime` jiffies: `"PAL"` (`50` Hz, default) or `"NTSC"`
+#'   (`60` Hz).
 #' @export
-as_iff.amiga_animation <- function(x, body_compression = 1L, ...) {
+as_iff.amiga_animation <- function(
+    x,
+    body_compression = c("byterun1", "none"),
+    video_standard = c("PAL", "NTSC"),...) {
   validate_amiga_animation(x)
+  video_standard <- match.arg(video_standard)
+  tick_hz <- ifelse(video_standard == "PAL", 50, 60)
   
   frames <- unclass(x)
   n_logical <- length(frames)
@@ -220,9 +232,8 @@ as_iff.amiga_animation <- function(x, body_compression = 1L, ...) {
   w <- ncol(f1)
   h <- nrow(f1)
   
-  #TODO let user choose PAL or NTSC
-  # Convert fps (single rate or per-frame vector) to 60 Hz NTSC jiffies
-  jiffies <- pmax(1L, as.integer(round(60 / fps)))
+  # Convert fps (single rate or per-frame vector) to jiffies
+  jiffies <- pmax(1L, as.integer(round(tick_hz / fps)))
   if (length(jiffies) == 1L) {
     jiffies <- rep(jiffies, n_logical)
   }
@@ -240,7 +251,6 @@ as_iff.amiga_animation <- function(x, body_compression = 1L, ...) {
   
   sub_forms <- vector("list", length(emit_frames))
 
-  ## TODO compression as reversed lookup  
   # Frame 1: full ILBM header (BMHD, CMAP, CAMG) + ANHD (Op 0) + BODY
   f1_chunks <- build_ilbm_chunks(f1, compression = body_compression, brush = FALSE)
   anhd_1 <- build_anhd_chunk(operation = 0L, w = w, h = h, rel_time = emit_jiffies[1L], interleave = 0L)

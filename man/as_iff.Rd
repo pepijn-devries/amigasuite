@@ -13,22 +13,27 @@ as_iff(x, ...)
 
 \method{as_iff}{amiga_bitmap}(
   x,
-  compression = 1L,
+  compression = c("byterun1", "none"),
   brush = FALSE,
   grab = c(0L, 0L),
   transparent_color = 0L,
   ...
 )
 
-\method{as_iff}{amiga_animation}(x, body_compression = 1L, ...)
+\method{as_iff}{amiga_animation}(
+  x,
+  body_compression = c("byterun1", "none"),
+  video_standard = c("PAL", "NTSC"),
+  ...
+)
 }
 \arguments{
 \item{x}{Object to convert.}
 
 \item{...}{Additional arguments passed to S3 methods.}
 
-\item{compression}{Integer ILBM compression method (\code{1L} = ByteRun1 RLE,
-default; \code{0L} = uncompressed).}
+\item{compression}{Integer ILBM compression method (\code{"byterun1"} RLE,
+default; \code{"none"} = uncompressed).}
 
 \item{brush}{Logical; if \code{TRUE}, formats the \code{ILBM} as a Deluxe Paint brush
 with \code{Masking = 2} (\code{TransparentColor}) and a \code{GRAB} hotspot chunk instead
@@ -40,9 +45,14 @@ stored in the \code{GRAB} chunk when \code{brush = TRUE} (default \code{c(0L, 0L
 \item{transparent_color}{Integer color index treated as transparent when
 \code{brush = TRUE} (default \code{0L}).}
 
-\item{body_compression}{Integer ILBM compression method used for Frame 1's
-initial \code{BODY} (and all frames when animation \code{compression == 0L}): \code{1L}
-(ByteRun1 RLE, default) or \code{0L} (uncompressed).}
+\item{body_compression}{Character ILBM compression method used for Frame 1's
+initial \code{BODY} (and all frames when animation \code{compression == 0L}):
+\code{"byterun1"} (ByteRun1 PackBits RLE, default) or \code{"none"}
+(uncompressed).}
+
+\item{video_standard}{Character vertical blanking standard used to convert
+\code{fps} to \code{ANHD} \code{RelTime} jiffies: \code{"PAL"} (\code{50} Hz, default) or \code{"NTSC"}
+(\code{60} Hz).}
 }
 \value{
 An S3 object inheriting from \code{"amiga_iff"} and \code{"amiga_raw"}.

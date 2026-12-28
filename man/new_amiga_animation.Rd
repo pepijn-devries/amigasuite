@@ -29,7 +29,13 @@ use \code{60} for NTSC), or a positive numeric vector with one entry per frame.}
 on the object: \code{0L} for uncompressed \code{BODY} frames or \code{5L} (default) for
 vertical byte delta (\code{DLTA}) encoding.}
 
+\item{x}{An amiga_animation object.}
+
 \item{i}{Integer, logical, or character index specifying frames to extract.}
+
+\item{...}{amiga_animation, amiga_bitmap, or \code{raster} objects to
+concatenate (for \code{c.amiga_animation}), or additional arguments passed to
+or from other methods (for \code{print.amiga_animation}).}
 }
 \value{
 An S3 object of class \code{c("amiga_animation", "list")}.

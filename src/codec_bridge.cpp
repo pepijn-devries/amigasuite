@@ -1258,9 +1258,12 @@ SEXP cpp_encode_chunk(SEXP val,
       return to_cpp11_raws(amigasuite::Codec::encode_string(s, fixed_len, false));
     }
     if (amiga_type == "string_null") {
+      if (fixed_len > 0 && s.size() >= fixed_len) {
+        throw std::invalid_argument("String exceeds fixed null-terminated byte_length");
+      }
       return to_cpp11_raws(amigasuite::Codec::encode_string(s, fixed_len, true));
     }
-    // string_nullpadded: allow variable-length (fixed_len == 0, e.g. IFF ANNO/NAME) or fixed-width truncation
+    // string_nullpadded: allow variable-length (fixed_len == 0) or fixed-width truncation
     size_t out_len = (fixed_len > 0) ? fixed_len : s.size();
     writable::raws out(out_len);
     if (out_len > 0) {
