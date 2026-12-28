@@ -7,7 +7,12 @@
 \alias{print.amiga_animation}
 \title{Construct an Amiga Animation Object}
 \usage{
-new_amiga_animation(frames, fps = 50, loop = TRUE, compression = 5L)
+new_amiga_animation(
+  frames,
+  fps = 50,
+  loop = TRUE,
+  compression = c("byterun1", "none")
+)
 
 \method{[}{amiga_animation}(x, i)
 

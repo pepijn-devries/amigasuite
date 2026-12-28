@@ -16,10 +16,11 @@
 #' @return An S3 object of class `c("amiga_animation", "list")`.
 #' @seealso [as_amiga_animation()], [as_amiga_bitmap()], [as_iff()]
 #' @export
-new_amiga_animation <- function(frames, fps = 50, loop = TRUE, compression = 5L) {
+new_amiga_animation <- function(frames, fps = 50, loop = TRUE, compression = c("byterun1", "none")) {
+  compression <- match.arg(compression)
   stopifnot(is.list(frames), length(frames) >= 1L)
   structure(frames, fps = as.numeric(fps), loop = as.logical(loop),
-            compression = as.character(compression), class = c("amiga_animation", "list"))
+            compression = compression, class = c("amiga_animation", "list"))
 }
 
 #' Coerce Objects to an Amiga Animation
@@ -55,7 +56,7 @@ as_amiga_animation.amiga_bitmap <- function(x, fps = 50, loop = TRUE, compressio
 
 #' @rdname as_amiga_animation
 #' @export
-as_amiga_animation.list <- function(x, fps = 50, loop = TRUE, compression = "byterun1", ...) {
+as_amiga_animation.list <- function(x, fps = 50, loop = TRUE, compression = c("byterun1", "none"), ...) {
   frames <- lapply(x, function(el) if (inherits(el, "amiga_bitmap")) el else as_amiga_bitmap(el, ...))
   new_amiga_animation(frames, fps = fps, loop = loop, compression = compression)
 }

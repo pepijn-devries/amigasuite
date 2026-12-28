@@ -20,7 +20,13 @@ as_amiga_animation(x, ...)
   ...
 )
 
-\method{as_amiga_animation}{list}(x, fps = 50, loop = TRUE, compression = "byterun1", ...)
+\method{as_amiga_animation}{list}(
+  x,
+  fps = 50,
+  loop = TRUE,
+  compression = c("byterun1", "none"),
+  ...
+)
 
 \method{as_amiga_animation}{amiga_iff_anim}(
   x,
