@@ -54,6 +54,13 @@ extern "C" SEXP _amigasuite_cpp_encode_chunk(SEXP val, SEXP amiga_type, SEXP byt
     return cpp11::as_sexp(cpp_encode_chunk(cpp11::as_cpp<cpp11::decay_t<SEXP>>(val), cpp11::as_cpp<cpp11::decay_t<std::string>>(amiga_type), cpp11::as_cpp<cpp11::decay_t<double>>(byte_length), cpp11::as_cpp<cpp11::decay_t<SEXP>>(context)));
   END_CPP11
 }
+// codec_bridge.cpp
+SEXP cpp_compress_byterun1(cpp11::raws data, int row_bytes);
+extern "C" SEXP _amigasuite_cpp_compress_byterun1(SEXP data, SEXP row_bytes) {
+  BEGIN_CPP11
+    return cpp11::as_sexp(cpp_compress_byterun1(cpp11::as_cpp<cpp11::decay_t<cpp11::raws>>(data), cpp11::as_cpp<cpp11::decay_t<int>>(row_bytes)));
+  END_CPP11
+}
 // map_file.cpp
 cpp11::data_frame cpp_map_file(cpp11::raws raw_vec, std::string file_type, cpp11::data_frame rules_df);
 extern "C" SEXP _amigasuite_cpp_map_file(SEXP raw_vec, SEXP file_type, SEXP rules_df) {
@@ -64,14 +71,15 @@ extern "C" SEXP _amigasuite_cpp_map_file(SEXP raw_vec, SEXP file_type, SEXP rule
 
 extern "C" {
 static const R_CallMethodDef CallEntries[] = {
-    {"_amigasuite_cpp_decode_chunk",     (DL_FUNC) &_amigasuite_cpp_decode_chunk,     6},
-    {"_amigasuite_cpp_decode_planar",    (DL_FUNC) &_amigasuite_cpp_decode_planar,    7},
-    {"_amigasuite_cpp_encode_bitmap",    (DL_FUNC) &_amigasuite_cpp_encode_bitmap,    9},
-    {"_amigasuite_cpp_encode_chunk",     (DL_FUNC) &_amigasuite_cpp_encode_chunk,     4},
-    {"_amigasuite_cpp_encode_planar",    (DL_FUNC) &_amigasuite_cpp_encode_planar,    4},
-    {"_amigasuite_cpp_map_file",         (DL_FUNC) &_amigasuite_cpp_map_file,         3},
-    {"_amigasuite_cpp_quantize_palette", (DL_FUNC) &_amigasuite_cpp_quantize_palette, 6},
-    {"_amigasuite_cpp_resolve_ham_rgb",  (DL_FUNC) &_amigasuite_cpp_resolve_ham_rgb,  3},
+    {"_amigasuite_cpp_compress_byterun1", (DL_FUNC) &_amigasuite_cpp_compress_byterun1, 2},
+    {"_amigasuite_cpp_decode_chunk",      (DL_FUNC) &_amigasuite_cpp_decode_chunk,      6},
+    {"_amigasuite_cpp_decode_planar",     (DL_FUNC) &_amigasuite_cpp_decode_planar,     7},
+    {"_amigasuite_cpp_encode_bitmap",     (DL_FUNC) &_amigasuite_cpp_encode_bitmap,     9},
+    {"_amigasuite_cpp_encode_chunk",      (DL_FUNC) &_amigasuite_cpp_encode_chunk,      4},
+    {"_amigasuite_cpp_encode_planar",     (DL_FUNC) &_amigasuite_cpp_encode_planar,     4},
+    {"_amigasuite_cpp_map_file",          (DL_FUNC) &_amigasuite_cpp_map_file,          3},
+    {"_amigasuite_cpp_quantize_palette",  (DL_FUNC) &_amigasuite_cpp_quantize_palette,  6},
+    {"_amigasuite_cpp_resolve_ham_rgb",   (DL_FUNC) &_amigasuite_cpp_resolve_ham_rgb,   3},
     {NULL, NULL, 0}
 };
 }

@@ -1014,6 +1014,42 @@ SEXP cpp_encode_chunk(SEXP val,
     throw std::invalid_argument("Unsupported value type for 'iff_body'");
   }
   
+  if (amiga_type == "anim_dlta") {
+    // Expects `val` = target frame amiga_bitmap (or list(curr = bmp, prev = prev_bmp))
+    SEXP curr_bmp = (TYPEOF(val) == VECSXP && !Rf_inherits(val, "amiga_bitmap"))
+    ? get_list_element(val, "curr")
+      : val;
+    if (!Rf_inherits(curr_bmp, "amiga_bitmap")) {
+      throw std::invalid_argument("Expected an 'amiga_bitmap' for 'anim_dlta'");
+    }
+    SEXP dims = Rf_getAttrib(curr_bmp, R_DimSymbol);
+    int h = INTEGER(dims)[0];
+    int w = INTEGER(dims)[1];
+    int depth = raw_to_int(Rf_getAttrib(curr_bmp, Rf_install("depth")), 1);
+    
+    cpp11::raws curr_planar = amigasuite::encode_planar(
+      cpp11::as_cpp<cpp11::integers_matrix<>>(curr_bmp), depth, "interleaved", 0
+    );
+    
+    SEXP prev_bmp = (TYPEOF(val) == VECSXP && !Rf_inherits(val, "amiga_bitmap"))
+      ? get_list_element(val, "prev")
+        : R_NilValue;
+    if (!Rf_inherits(prev_bmp, "amiga_bitmap")) {
+      throw std::invalid_argument("Reference 'prev' amiga_bitmap required for 'anim_dlta'");
+    }
+    cpp11::raws prev_planar = amigasuite::encode_planar(
+      cpp11::as_cpp<cpp11::integers_matrix<>>(prev_bmp), depth, "interleaved", 0
+    );
+    
+    auto packed = amigasuite::Codec::encode_anim_op5(
+      reinterpret_cast<const uint8_t*>(RAW(prev_planar)),
+      reinterpret_cast<const uint8_t*>(RAW(curr_planar)),
+      static_cast<size_t>(curr_planar.size()),
+      w, h, depth
+    );
+    return to_cpp11_raws(packed);
+  }
+  
   if (amiga_type == "amiga_bitmap") {
     if (!Rf_isMatrix(val) || TYPEOF(val) != INTSXP) {
       throw std::invalid_argument("Expected integer matrix for 'amiga_bitmap'");
@@ -1213,36 +1249,30 @@ SEXP cpp_encode_chunk(SEXP val,
     );
   }
   
-  if (amiga_type == "string_null" || amiga_type == "string_nullpadded") {
+  if (amiga_type == "string_ascii" || amiga_type == "string_null" || amiga_type == "string_nullpadded") {
     if (TYPEOF(val) != STRSXP || Rf_length(val) < 1) {
       throw std::invalid_argument("Expected character vector for '" + amiga_type + "'");
     }
     std::string s(CHAR(STRING_ELT(val, 0)));
+    if (amiga_type == "string_ascii") {
+      return to_cpp11_raws(amigasuite::Codec::encode_string(s, fixed_len, false));
+    }
     if (amiga_type == "string_null") {
-      if (fixed_len > 0) {
-        if (s.size() >= fixed_len) {
-          throw std::invalid_argument("String exceeds fixed null-terminated byte_length");
-        }
-        writable::raws out(fixed_len);
-        std::memset(RAW(out), 0, fixed_len);
-        if (!s.empty()) std::memcpy(RAW(out), s.data(), s.size());
-        return out;
+      if (fixed_len > 0 && s.size() >= fixed_len) {
+        throw std::invalid_argument("String exceeds fixed null-terminated byte_length");
       }
-      writable::raws out(s.size() + 1);
-      if (!s.empty()) std::memcpy(RAW(out), s.data(), s.size());
-      RAW(out)[s.size()] = 0;
-      return out;
+      return to_cpp11_raws(amigasuite::Codec::encode_string(s, fixed_len, true));
     }
-    if (fixed_len == 0) {
-      throw std::invalid_argument("fixed byte_length required for 'string_nullpadded'");
+    // string_nullpadded: allow variable-length (fixed_len == 0) or fixed-width truncation
+    size_t out_len = (fixed_len > 0) ? fixed_len : s.size();
+    writable::raws out(out_len);
+    if (out_len > 0) {
+      std::memset(RAW(out), 0, out_len);
+      size_t copy_len = std::min(s.size(), out_len);
+      if (copy_len > 0) std::memcpy(RAW(out), s.data(), copy_len);
     }
-    writable::raws out(fixed_len);
-    std::memset(RAW(out), 0, fixed_len);
-    size_t copy_len = std::min(s.size(), fixed_len);
-    if (copy_len > 0) std::memcpy(RAW(out), s.data(), copy_len);
     return out;
   }
-  
   
   // Integer types: coerce numeric/integer vector to double vector for uniform bounds checking
   if (Rf_isNumeric(val) || TYPEOF(val) == LGLSXP) {
@@ -1272,4 +1302,18 @@ SEXP cpp_encode_chunk(SEXP val,
   }
   
   throw std::invalid_argument("Unsupported amiga_type for encoding: " + amiga_type);
+}
+
+[[cpp11::register]]
+SEXP cpp_compress_byterun1(cpp11::raws data, int row_bytes) {
+  auto packed = amigasuite::Codec::compress_byterun1(
+    reinterpret_cast<const uint8_t*>(RAW(data)),
+    static_cast<size_t>(data.size()),
+    static_cast<size_t>(row_bytes)
+  );
+  cpp11::writable::raws out(packed.size());
+  if (!packed.empty()) {
+    std::memcpy(RAW(out), packed.data(), packed.size());
+  }
+  return out;
 }

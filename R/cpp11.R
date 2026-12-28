@@ -28,6 +28,10 @@ cpp_encode_chunk <- function(val, amiga_type, byte_length, context) {
   .Call(`_amigasuite_cpp_encode_chunk`, val, amiga_type, byte_length, context)
 }
 
+cpp_compress_byterun1 <- function(data, row_bytes) {
+  .Call(`_amigasuite_cpp_compress_byterun1`, data, row_bytes)
+}
+
 cpp_map_file <- function(raw_vec, file_type, rules_df) {
   .Call(`_amigasuite_cpp_map_file`, raw_vec, file_type, rules_df)
 }
