@@ -33,8 +33,14 @@ TODO
 - [`amiga_glyphs()`](https://pepijn-devries.github.io/amigasuite/reference/amiga_glyphs.md)
   : Extract or construct an Amiga diskfont glyph collection
 
+- [`as_amiga_animation()`](https://pepijn-devries.github.io/amigasuite/reference/as_amiga_animation.md)
+  : Coerce Objects to an Amiga Animation
+
 - [`as_amiga_bitmap()`](https://pepijn-devries.github.io/amigasuite/reference/as_amiga_bitmap.md)
   : Convert a Raster or Color Matrix to an Amiga Bitmap
+
+- [`as_iff()`](https://pepijn-devries.github.io/amigasuite/reference/as_iff.md)
+  : Convert an Amiga Media Object to an IFF Container
 
 - [`` `$`( ``*`<amiga_raw>`*`)`](https://pepijn-devries.github.io/amigasuite/reference/cash-.amiga_raw.md)
   :
@@ -49,6 +55,12 @@ TODO
 
 - [`names(`*`<amiga_raw>`*`)`](https://pepijn-devries.github.io/amigasuite/reference/names.amiga_raw.md)
   : Top-level field and chunk names for tab-completion
+
+- [`new_amiga_animation()`](https://pepijn-devries.github.io/amigasuite/reference/new_amiga_animation.md)
+  [`` `[`( ``*`<amiga_animation>`*`)`](https://pepijn-devries.github.io/amigasuite/reference/new_amiga_animation.md)
+  [`c(`*`<amiga_animation>`*`)`](https://pepijn-devries.github.io/amigasuite/reference/new_amiga_animation.md)
+  [`print(`*`<amiga_animation>`*`)`](https://pepijn-devries.github.io/amigasuite/reference/new_amiga_animation.md)
+  : Construct an Amiga Animation Object
 
 - [`new_amiga_bitmap()`](https://pepijn-devries.github.io/amigasuite/reference/new_amiga_bitmap.md)
   : Create an Amiga Indexed Bitmap Object
@@ -76,6 +88,9 @@ TODO
 
 - [`` `[[`( ``*`<amiga_raw>`*`)`](https://pepijn-devries.github.io/amigasuite/reference/sub-sub-.amiga_raw.md)
   : Extract and interpret a chunk or field by name or path
+
+- [`validate_amiga_animation()`](https://pepijn-devries.github.io/amigasuite/reference/validate_amiga_animation.md)
+  : Validate Structural Invariants of an Amiga Animation Object
 
 - [`validate_amiga_raw()`](https://pepijn-devries.github.io/amigasuite/reference/validate_amiga_raw.md)
   : Validate structural invariants of an amiga_raw object
