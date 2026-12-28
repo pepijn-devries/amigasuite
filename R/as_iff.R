@@ -160,7 +160,7 @@ build_ilbm_chunks <- function(x, compression = c("byterun1", "none"), brush = FA
   
   body_bytes <- cpp_encode_planar(x, depth, layout = "interleaved", plane_pick = 0L)
   if (comp == 1L) {
-    row_bytes <- ((w + 15L) %/% 16L) * 2L * depth
+    row_bytes <- ((w + 15L) %/% 16L) * 2L
     body_bytes <- cpp_compress_byterun1(body_bytes, row_bytes)
   }
   chunks[[length(chunks) + 1L]] <- wrap_iff_chunk("BODY", body_bytes)
