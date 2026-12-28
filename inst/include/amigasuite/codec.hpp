@@ -353,6 +353,132 @@ public:
     return out;
   }
   
+  // Encodes a single ANIM Op 5 (Byte Vertical Delta) chunk from two interleaved planar buffers
+  static std::vector<uint8_t> encode_anim_op5(
+      const uint8_t* prev,
+      const uint8_t* curr,
+      size_t buf_size,
+      int width,
+      int height,
+      int num_planes) {
+    size_t plane_row_bytes = static_cast<size_t>(((width + 15) / 16) * 2);
+    size_t line_stride = plane_row_bytes * static_cast<size_t>(num_planes);
+    size_t expected = line_stride * static_cast<size_t>(height);
+    if (buf_size < expected) {
+      throw std::invalid_argument("Planar buffers do not match width, height, and depth.");
+    }
+    
+    int max_planes = std::min(num_planes, 16);
+    ByteWriter out;
+    out.write_zeros(64); // 16 x uint32_t big-endian plane offset table
+    
+    for (int p = 0; p < max_planes; ++p) {
+      size_t plane_base = static_cast<size_t>(p) * plane_row_bytes;
+      bool plane_changed = false;
+      for (int r = 0; r < height && !plane_changed; ++r) {
+        size_t off = static_cast<size_t>(r) * line_stride + plane_base;
+        if (std::memcmp(prev + off, curr + off, plane_row_bytes) != 0) {
+          plane_changed = true;
+        }
+      }
+      if (!plane_changed) continue; // Offset stays 0
+      
+      uint32_t plane_offset = static_cast<uint32_t>(out.buf.size());
+      size_t hdr_pos = static_cast<size_t>(p) * 4;
+      out.buf[hdr_pos]     = static_cast<uint8_t>((plane_offset >> 24) & 0xFF);
+      out.buf[hdr_pos + 1] = static_cast<uint8_t>((plane_offset >> 16) & 0xFF);
+      out.buf[hdr_pos + 2] = static_cast<uint8_t>((plane_offset >> 8) & 0xFF);
+      out.buf[hdr_pos + 3] = static_cast<uint8_t>(plane_offset & 0xFF);
+      
+      for (size_t col = 0; col < plane_row_bytes; ++col) {
+        size_t op_count_pos = out.buf.size();
+        out.write_u8(0); // Placeholder for op_count (0..255)
+        uint8_t op_count = 0;
+        
+        bool col_changed = false;
+        for (int r = 0; r < height; ++r) {
+          size_t idx = static_cast<size_t>(r) * line_stride + plane_base + col;
+          if (prev[idx] != curr[idx]) { col_changed = true; break; }
+        }
+        if (!col_changed) continue;
+        
+        int r = 0;
+        while (r < height) {
+          // 1. Count unchanged rows to skip (1..127)
+          int skip = 0;
+          while (r + skip < height && skip < 127) {
+            size_t idx = static_cast<size_t>(r + skip) * line_stride + plane_base + col;
+            if (prev[idx] != curr[idx]) break;
+            ++skip;
+          }
+          if (skip > 0) {
+            bool more_changes = false;
+            for (int k = r + skip; k < height; ++k) {
+              size_t idx = static_cast<size_t>(k) * line_stride + plane_base + col;
+              if (prev[idx] != curr[idx]) { more_changes = true; break; }
+            }
+            if (!more_changes) break;
+            if (op_count == 255) throw std::runtime_error("ANIM Op 5 column exceeded 255 operations.");
+            out.write_u8(static_cast<uint8_t>(skip));
+            ++op_count;
+            r += skip;
+            continue;
+          }
+          
+          // 2. Vertical repeat run of >= 3 identical bytes (max 255)
+          uint8_t first_val = curr[static_cast<size_t>(r) * line_stride + plane_base + col];
+          int same = 1;
+          while (r + same < height && same < 255) {
+            size_t idx = static_cast<size_t>(r + same) * line_stride + plane_base + col;
+            if (curr[idx] != first_val) break;
+            ++same;
+          }
+          if (same >= 3) {
+            if (op_count == 255) throw std::runtime_error("ANIM Op 5 column exceeded 255 operations.");
+            out.write_u8(0x00);
+            out.write_u8(static_cast<uint8_t>(same));
+            out.write_u8(first_val);
+            ++op_count;
+            r += same;
+            continue;
+          }
+          
+          // 3. Literal vertical run (1..127 changed bytes)
+          int lit = 0;
+          while (r + lit < height && lit < 127) {
+            size_t idx = static_cast<size_t>(r + lit) * line_stride + plane_base + col;
+            if (lit > 0 && prev[idx] == curr[idx]) {
+              if (r + lit + 1 >= height ||
+                  prev[idx + line_stride] == curr[idx + line_stride]) {
+                break;
+              }
+            }
+            if (lit > 0 && r + lit + 2 < height) {
+              uint8_t v0 = curr[idx];
+              if (curr[idx + line_stride] == v0 &&
+                  curr[idx + 2 * line_stride] == v0) {
+                break;
+              }
+            }
+            ++lit;
+          }
+          if (op_count == 255) throw std::runtime_error("ANIM Op 5 column exceeded 255 operations.");
+          out.write_u8(static_cast<uint8_t>(0x80u | static_cast<uint8_t>(lit)));
+          for (int k = 0; k < lit; ++k) {
+            size_t idx = static_cast<size_t>(r + k) * line_stride + plane_base + col;
+            out.write_u8(curr[idx]);
+          }
+          ++op_count;
+          r += lit;
+        }
+        
+        out.buf[op_count_pos] = op_count;
+      }
+    }
+    
+    return out.buf;
+  }
+  
   static std::vector<std::string> expand_ehb_palette(const std::vector<std::string>& cmap) {
     std::vector<std::string> ehb = cmap;
     ehb.resize(64, "#000000");

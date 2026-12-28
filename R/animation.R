@@ -215,3 +215,71 @@ print.amiga_animation <- function(x, ...) {
   ))
   invisible(x)
 }
+
+#' Validate Structural Invariants of an Amiga Animation Object
+#'
+#' Checks that `x` inherits from `"amiga_animation"`, contains at least one
+#' amiga_bitmap frame, and that all frames share identical dimensions, bit
+#' depth, display mode, and (for non-direct modes) color palettes, along with
+#' valid playback attributes (`fps`, `loop`, and `compression`).
+#'
+#' @param x An object inheriting from `"amiga_animation"`.
+#' @param check_palette Logical; if `TRUE` (default), requires all non-direct
+#'   frames to share an identical `palette` attribute.
+#' @return Returns `x` invisibly if valid; otherwise throws an informative error.
+#' @export
+validate_amiga_animation <- function(x, check_palette = TRUE) {
+  if (!inherits(x, "amiga_animation") || !is.list(x)) {
+    stop("`x` must be a list with class 'amiga_animation'.", call. = FALSE)
+  }
+  if (length(x) < 1L) {
+    stop("`x` must contain at least one 'amiga_bitmap' frame.", call. = FALSE)
+  }
+  is_bmp <- vapply(x, inherits, logical(1L), "amiga_bitmap")
+  if (!all(is_bmp)) {
+    bad <- which(!is_bmp)[1L]
+    stop(sprintf("Frame %d must inherit from 'amiga_bitmap'.", bad), call. = FALSE)
+  }
+  
+  f1 <- x[[1L]]
+  d1 <- dim(f1)
+  depth1 <- as.integer(attr(f1, "depth", exact = TRUE) %||% 1L)
+  mode1 <- attr(f1, "mode", exact = TRUE) %||% "indexed"
+  pal1 <- attr(f1, "palette", exact = TRUE)
+  
+  for (i in seq_along(x)[-1L]) {
+    fi <- x[[i]]
+    if (!identical(dim(fi), d1)) {
+      stop(
+        sprintf(
+          "Frame %d dimensions (%d x %d) do not match frame 1 (%d x %d).",
+          i, ncol(fi), nrow(fi), d1[2L], d1[1L]
+        ),
+        call. = FALSE
+      )
+    }
+    if (!identical(as.integer(attr(fi, "depth", exact = TRUE) %||% 1L), depth1) ||
+        !identical(attr(fi, "mode", exact = TRUE) %||% "indexed", mode1)) {
+      stop(sprintf("Frame %d depth/mode does not match frame 1.", i), call. = FALSE)
+    }
+    if (isTRUE(check_palette) && !identical(mode1, "direct") &&
+        !identical(attr(fi, "palette", exact = TRUE), pal1)) {
+      stop(sprintf("Frame %d palette does not match frame 1.", i), call. = FALSE)
+    }
+  }
+  
+  fps <- attr(x, "fps", exact = TRUE)
+  if (!is.numeric(fps) || !length(fps) %in% c(1L, length(x)) || any(is.na(fps)) || any(fps <= 0)) {
+    stop("'fps' attribute must be a positive number or vector matching frame count.", call. = FALSE)
+  }
+  loop <- attr(x, "loop", exact = TRUE)
+  if (!is.logical(loop) || length(loop) != 1L || is.na(loop)) {
+    stop("'loop' attribute must be TRUE or FALSE.", call. = FALSE)
+  }
+  comp <- attr(x, "compression", exact = TRUE)
+  if (!is.integer(comp) || length(comp) != 1L || !comp %in% c(0L, 5L)) {
+    stop("'compression' attribute must be 0L or 5L.", call. = FALSE)
+  }
+  
+  invisible(x)
+}
