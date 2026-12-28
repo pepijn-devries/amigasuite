@@ -19,7 +19,7 @@ as_amiga_bitmap(
   quantizer = c("auto", "median-cut", "kmeans", "ham-kmeans"),
   metric = c("sqrt-rgb", "lab", "rgb"),
   weight_power = 0,
-  compression = 0L
+  compression = c("none", "byterun1")
 )
 ```
 
@@ -82,7 +82,8 @@ as_amiga_bitmap(
 
 - compression:
 
-  Integer compression flag stored on the bitmap (`0L` or `1L`).
+  Character compression flag stored on the bitmap (`"none"` or
+  `"byterun1"`).
 
 ## Value
 

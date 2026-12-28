@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">amigasuite</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9017</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9018</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -52,7 +52,7 @@
 <span>  quantizer <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"auto"</span>, <span class="st">"median-cut"</span>, <span class="st">"kmeans"</span>, <span class="st">"ham-kmeans"</span><span class="op">)</span>,</span>
 <span>  metric <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"sqrt-rgb"</span>, <span class="st">"lab"</span>, <span class="st">"rgb"</span><span class="op">)</span>,</span>
 <span>  weight_power <span class="op">=</span> <span class="fl">0</span>,</span>
-<span>  compression <span class="op">=</span> <span class="fl">0L</span></span>
+<span>  compression <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"byterun1"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -114,7 +114,7 @@ palette is generated automatically.</p></dd>
 
 
 <dt id="arg-compression">compression<a class="anchor" aria-label="anchor" href="#arg-compression"></a></dt>
-<dd><p>Integer compression flag stored on the bitmap (<code>0L</code> or <code>1L</code>).</p></dd>
+<dd><p>Character compression flag stored on the bitmap (<code>"none"</code> or <code>"byterun1"</code>).</p></dd>
 
 </dl></div>
     <div class="section level2">
