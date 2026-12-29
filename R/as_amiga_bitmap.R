@@ -1,3 +1,23 @@
+#' Coerce Objects to an Amiga Bitmap
+#' @param x Object to convert (`raster`, color matrix, `amiga_bitmap`, or `amiga_iff_ilbm`).
+#' @param ... Additional arguments passed to S3 methods.
+#' @return An `amiga_bitmap` S3 object.
+#' @export
+as_amiga_bitmap <- function(x, ...) UseMethod("as_amiga_bitmap")
+
+#' @rdname as_amiga_bitmap
+#' @export
+as_amiga_bitmap.amiga_bitmap <- function(x, ...) x
+
+#' @rdname as_amiga_bitmap
+#' @export
+as_amiga_bitmap.amiga_iff_ilbm <- function(x, ...) {
+  rows <- chunk_map(x)
+  hit <- rows$node_id[rows$chunk_type == "BODY" & rows$field_name == "Data"]
+  if (length(hit) == 0L) stop("No BODY chunk found in ILBM object.", call. = FALSE)
+  interpret(x, hit[1L])
+}
+
 #' Convert a Raster or Color Matrix to an Amiga Bitmap
 #'
 #' @param x A `raster` object (`grDevices::as.raster()`) or matrix of R color strings.
@@ -19,8 +39,9 @@
 #' @param weight_power Frequency weighting exponent in `[0, 1]` for quantization.
 #' @param compression Character compression flag stored on the bitmap (`"none"` or `"byterun1"`).
 #' @return An `amiga_bitmap` S3 object.
+#' @rdname as_amiga_bitmap
 #' @export
-as_amiga_bitmap <- function(x,
+as_amiga_bitmap.default <- function(x,
                             depth = 4L,
                             mode = c("indexed", "ehb", "ham6", "ham8", "direct"),
                             palette = NULL,
@@ -34,7 +55,8 @@ as_amiga_bitmap <- function(x,
                             quantizer = c("auto", "median-cut", "kmeans", "ham-kmeans"),
                             metric = c("sqrt-rgb", "lab", "rgb"),
                             weight_power = 0,
-                            compression = c("none", "byterun1")) {
+                            compression = c("none", "byterun1"),
+                            ...) {
   mode        <- match.arg(mode)
   dither      <- match.arg(dither)
   metric      <- match.arg(metric)
