@@ -18,9 +18,9 @@
 #' @export
 new_amiga_animation <- function(frames, fps = 50, loop = TRUE, compression = c("op5", "none")) {
   compression <- match.arg(compression)
-  stopifnot(is.list(frames), length(frames) >= 1L)
-  structure(frames, fps = as.numeric(fps), loop = as.logical(loop),
-            compression = compression, class = c("amiga_animation", "list"))
+  obj <- structure(frames, fps = as.numeric(fps), loop = as.logical(loop),
+                   compression = compression, class = c("amiga_animation", "list"))
+  validate_amiga_animation(obj)
 }
 
 #' Coerce Objects to an Amiga Animation
