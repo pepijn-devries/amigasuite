@@ -137,7 +137,7 @@ test_that("8SVX and 16SV audio round-trip across mono, stereo, loops, and delta 
       charToRaw("VHDR"), writeBin(20L, raw(), size = 4L, endian = "big"), vhdr,
       charToRaw("BODY"), writeBin(length(body_raw), raw(), size = 4L, endian = "big"), body_raw
     )
-    new_amiga_raw(c(charToRaw("FORM"), writeBin(length(inner), raw(), size = 4L, endian = "big"), inner), file_type = "iff")
+    amigasuite:::new_amiga_raw(c(charToRaw("FORM"), writeBin(length(inner), raw(), size = 4L, endian = "big"), inner), file_type = "iff")
   }
   
   # Fib nibble 9 (+1) and 7 (-1) => byte 0x97; initial 10 -> 11, 10
@@ -251,18 +251,18 @@ test_that("IFF LIST/PROP/CAT containers, stencil masks, odd-byte padding, and er
     charToRaw("BODY"), writeBin(length(body_masked), raw(), size = 4L, endian = "big"), body_masked
   )
   ilbm_form <- c(charToRaw("FORM"), writeBin(length(ilbm_inner), raw(), size = 4L, endian = "big"), ilbm_inner)
-  iff_masked <- new_amiga_raw(ilbm_form, file_type = "iff")
+  iff_masked <- amigasuite:::new_amiga_raw(ilbm_form, file_type = "iff")
   expect_equal(as.matrix(as_amiga_bitmap(iff_masked)), as.matrix(bmp), ignore_attr = TRUE)
   
   # 2. CAT container wrapping two FORM ILBM sub-forms
   cat_inner <- c(charToRaw("    "), ilbm_form, ilbm_form)
-  cat_iff <- new_amiga_raw(c(charToRaw("CAT "), writeBin(length(cat_inner), raw(), size = 4L, endian = "big"), cat_inner), file_type = "iff")
+  cat_iff <- amigasuite:::new_amiga_raw(c(charToRaw("CAT "), writeBin(length(cat_inner), raw(), size = 4L, endian = "big"), cat_inner), file_type = "iff")
   expect_s3_class(cat_iff, "amiga_iff")
   expect_identical(sum(chunk_map(cat_iff)$chunk_type == "BODY" & chunk_map(cat_iff)$field_name == "Data"), 2L)
   
   # 3. Error guards for missing BODY, invalid animation attributes, and malformed IFFs
   no_body_inner <- c(charToRaw("ILBM"), charToRaw("BMHD"), writeBin(20L, raw(), size = 4L, endian = "big"), bmhd_raw)
-  no_body_iff <- new_amiga_raw(c(charToRaw("FORM"), writeBin(length(no_body_inner), raw(), size = 4L, endian = "big"), no_body_inner), file_type = "iff")
+  no_body_iff <- amigasuite:::new_amiga_raw(c(charToRaw("FORM"), writeBin(length(no_body_inner), raw(), size = 4L, endian = "big"), no_body_inner), file_type = "iff")
   expect_error(as_amiga_bitmap(no_body_iff), "No BODY chunk")
   expect_error(new_amiga_animation(list()), "at least one")
   bad_anim <- structure(list(bmp), fps = -5, loop = TRUE, compression = "op5", class = c("amiga_animation", "list"))
