@@ -149,6 +149,13 @@ test_that("8SVX and 16SV audio round-trip across mono, stereo, loops, and delta 
   dec_exp <- get_iff_body(mk_delta_8svx(2L, 0x97L))
   expect_identical(as.vector(dec_exp), c(11L, 10L))
   expect_identical(attr(dec_exp, "compression"), "exponential")
+  
+  # Exercise string/factor SCompression context paths in cpp_decode_chunk()
+  raw_delta <- as.raw(c(0L, 10L, 0x97L))
+  dec_str_fib <- cpp_decode_chunk(raw_delta, 0, 3, "amiga_sample", FALSE, list(bits = 8L, SCompression = "FIBONACCI"))
+  dec_fac_exp <- cpp_decode_chunk(raw_delta, 0, 3, "amiga_sample", FALSE, list(bits = 8L, SCompression = factor("EXPONENTIAL")))
+  expect_identical(attr(dec_str_fib, "compression"), "fibonacci")
+  expect_identical(attr(dec_fac_exp, "compression"), "exponential")
 })
 
 test_that("ANIM animations and amiga_animation S3 methods round-trip and validate", {
@@ -295,4 +302,19 @@ test_that("in-place iff_body replacement and Fibonacci 8SVX encoding work", {
   )
   expect_type(enc_fib, "raw")
   expect_length(enc_fib, 4L) # 2-byte header + 2 packed nibble bytes for 4 samples
+})
+
+test_that("ANIM Op 5 vertical repeat runs (code == 0) encode and decode cleanly", {
+  pal <- c("#000000", "#FFFFFF")
+  m1 <- matrix("#000000", nrow = 6L, ncol = 8L)
+  m2 <- m1
+  m2[2:5, 1:8] <- "#FFFFFF" # 4 consecutive identical changed rows (0xFF) triggers Op 5 code == 0
+  
+  bmp2 <- as_amiga_bitmap(m2, depth = 1L, palette = pal)
+  anim_rep <- new_amiga_animation(
+    list(as_amiga_bitmap(m1, depth = 1L, palette = pal), bmp2),
+    fps = 25, loop = FALSE, compression = "op5"
+  )
+  dec_rep <- as_amiga_animation(as_iff(anim_rep))
+  expect_equal(as.matrix(dec_rep[[2L]]), as.matrix(bmp2), ignore_attr = TRUE)
 })
