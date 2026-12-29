@@ -7,22 +7,6 @@ using namespace cpp11;
 
 namespace {
 
-// Helper to extract the first element of a STRSXP or factor as std::string
-std::string first_string(SEXP s) {
-  if (Rf_isFactor(s)) {
-    SEXP lvls = Rf_getAttrib(s, R_LevelsSymbol);
-    int idx = Rf_asInteger(s);
-    if (lvls != R_NilValue && idx >= 1 && idx <= Rf_length(lvls)) {
-      return std::string(CHAR(STRING_ELT(lvls, idx - 1)));
-    }
-    return "";
-  }
-  if (TYPEOF(s) == STRSXP && Rf_length(s) > 0) {
-    return std::string(CHAR(STRING_ELT(s, 0)));
-  }
-  return "";
-}
-
 int raw_to_int(SEXP s, int fallback = 0) {
   if (s == R_NilValue) return fallback;
   if (Rf_isNumeric(s) && Rf_length(s) > 0) return Rf_asInteger(s);
