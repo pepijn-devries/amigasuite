@@ -265,3 +265,34 @@ test_that("IFF LIST/PROP/CAT containers, stencil masks, odd-byte padding, and er
   bad_anim_comp <- structure(list(bmp), fps = 50, loop = TRUE, compression = "bad", class = c("amiga_animation", "list"))
   expect_error(validate_amiga_animation(bad_anim_comp), "compression")
 })
+
+test_that("in-place iff_body replacement and Fibonacci 8SVX encoding work", {
+  # 1. Replace ILBM BODY in place via $Chunks (exercises iff_body -> amiga_bitmap & raw)
+  bmp1 <- as_amiga_bitmap(matrix(c("#000000", "#FFFFFF", "#000000", "#FFFFFF"), 2L, 2L), depth = 1L)
+  bmp2 <- as_amiga_bitmap(matrix(c("#FFFFFF", "#000000", "#FFFFFF", "#000000"), 2L, 2L), depth = 1L)
+  iff_img <- as_iff(bmp1, compression = "none")
+  
+  iff_img$Chunks[[4L]]$ChunkData$Data <- bmp2
+  expect_equal(as.matrix(as_amiga_bitmap(iff_img)), as.matrix(bmp2), ignore_attr = TRUE)
+  
+  # Raw replacement and invalid type guard on iff_body
+  raw_body1 <- cpp_encode_chunk(bmp1, "iff_body", NA_real_, NULL)
+  expect_type(raw_body1, "raw")
+  iff_img$Chunks[[4L]]$ChunkData$Data <- raw_body1
+  expect_equal(as.matrix(as_amiga_bitmap(iff_img)), as.matrix(bmp1), ignore_attr = TRUE)
+  expect_error(cpp_encode_chunk(123L, "iff_body", NA_real_, NULL), "Unsupported value type")
+  
+  # 2. Replace 8SVX BODY in place (exercises iff_body -> amiga_sample & Fibonacci compression)
+  s_plain <- new_amiga_sample(c(0L, 10L, 25L, 40L), sample_rate = 8363, bit_depth = 8L)
+  s_fib <- new_amiga_sample(c(0L, 10L, 25L, 40L), sample_rate = 8363, bit_depth = 8L, compression = "fibonacci")
+  iff_aud <- as_iff(s_plain)
+  vhdr_raw <- as.raw(iff_aud)[13:32]
+  vhdr_raw[16L] <- as.raw(1L) # SCompression = 1 (fibonacci)
+  
+  enc_fib <- cpp_encode_chunk(
+    s_fib, "iff_body", NA_real_,
+    list(fields = list(FormType = charToRaw("8SVX"), VHDR = vhdr_raw))
+  )
+  expect_type(enc_fib, "raw")
+  expect_length(enc_fib, 4L) # 2-byte header + 2 packed nibble bytes for 4 samples
+})
