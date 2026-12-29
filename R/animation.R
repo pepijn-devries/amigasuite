@@ -50,7 +50,7 @@ as_amiga_animation.amiga_animation <- function(x, ...) x
 
 #' @rdname as_amiga_animation
 #' @export
-as_amiga_animation.amiga_bitmap <- function(x, fps = 50, loop = TRUE, compression = c("byterun1", "none"), ...) {
+as_amiga_animation.amiga_bitmap <- function(x, fps = 50, loop = TRUE, compression = c("op5", "none"), ...) {
   new_amiga_animation(list(x), fps = fps, loop = loop, compression = compression)
 }
 
