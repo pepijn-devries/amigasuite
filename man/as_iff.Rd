@@ -46,7 +46,7 @@ stored in the \code{GRAB} chunk when \code{brush = TRUE} (default \code{c(0L, 0L
 \code{brush = TRUE} (default \code{0L}).}
 
 \item{body_compression}{Character ILBM compression method used for Frame 1's
-initial \code{BODY} (and all frames when animation \code{compression == 0L}):
+initial \code{BODY} (and all frames when animation \code{compression == "none"}):
 \code{"byterun1"} (ByteRun1 PackBits RLE, default) or \code{"none"}
 (uncompressed).}
 

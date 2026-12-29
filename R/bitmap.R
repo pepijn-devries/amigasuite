@@ -26,6 +26,10 @@ new_amiga_bitmap <- function(data,
   } else {
     default_wb_palette(depth)
   }
+  if (is.numeric(compression)) {
+    compression <- ifelse(as.integer(compression) == 1L, "byterun1", "none")
+  }
+  compression <- match.arg(compression)
   compression <- match.arg(compression)
   structure(
     data,

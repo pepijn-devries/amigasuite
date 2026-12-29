@@ -10,13 +10,13 @@
 #' @param loop Logical indicating whether the animation should loop continuously
 #'   (default `TRUE`).
 #' @param compression Integer IFF `ANIM` delta-compression operation code stored
-#'   on the object: `"none"` for uncompressed `BODY` frames or `"byterun1"` (default) for
+#'   on the object: `"none"` for uncompressed `BODY` frames or `"op5"` (default) for
 #'   vertical byte delta (`DLTA`) encoding.
 #'
 #' @return An S3 object of class `c("amiga_animation", "list")`.
 #' @seealso [as_amiga_animation()], [as_amiga_bitmap()], [as_iff()]
 #' @export
-new_amiga_animation <- function(frames, fps = 50, loop = TRUE, compression = c("byterun1", "none")) {
+new_amiga_animation <- function(frames, fps = 50, loop = TRUE, compression = c("op5", "none")) {
   compression <- match.arg(compression)
   stopifnot(is.list(frames), length(frames) >= 1L)
   structure(frames, fps = as.numeric(fps), loop = as.logical(loop),
@@ -56,7 +56,7 @@ as_amiga_animation.amiga_bitmap <- function(x, fps = 50, loop = TRUE, compressio
 
 #' @rdname as_amiga_animation
 #' @export
-as_amiga_animation.list <- function(x, fps = 50, loop = TRUE, compression = c("byterun1", "none"), ...) {
+as_amiga_animation.list <- function(x, fps = 50, loop = TRUE, compression = c("op5", "none"), ...) {
   frames <- lapply(x, function(el) if (inherits(el, "amiga_bitmap")) el else as_amiga_bitmap(el, ...))
   new_amiga_animation(frames, fps = fps, loop = loop, compression = compression)
 }
@@ -152,7 +152,7 @@ as_amiga_animation.amiga_iff_anim <- function(
     frames      = frames,
     fps         = fps,
     loop        = attr(x, "loop", exact = TRUE) %||% TRUE,
-    compression = attr(x, "compression", exact = TRUE) %||% "byterun1"
+    compression = attr(x, "compression", exact = TRUE) %||% "op5"
   )
 }
 
@@ -194,7 +194,7 @@ c.amiga_animation <- function(...) {
     frames      = frames,
     fps         = fps_all,
     loop        = attr(first, "loop", exact = TRUE) %||% TRUE,
-    compression = attr(first, "compression", exact = TRUE) %||% "byterun1"
+    compression = attr(first, "compression", exact = TRUE) %||% "op5"
   )
 }
 
@@ -205,7 +205,7 @@ print.amiga_animation <- function(x, ...) {
   f1 <- x[[1L]]
   fps <- attr(x, "fps", exact = TRUE) %||% 50
   loop <- isTRUE(attr(x, "loop", exact = TRUE))
-  comp <- attr(x, "compression", exact = TRUE) %||% "byterun1"
+  comp <- attr(x, "compression", exact = TRUE) %||% "op5"
   
   fps_lbl <- if (length(fps) == 1L) {
     sprintf("%g fps", fps)
@@ -293,8 +293,8 @@ validate_amiga_animation <- function(x, check_palette = TRUE) {
     stop("'loop' attribute must be TRUE or FALSE.", call. = FALSE)
   }
   comp <- attr(x, "compression", exact = TRUE)
-  if (!is.integer(comp) || length(comp) != 1L || !comp %in% c("none", "byterun1")) {
-    stop("'compression' attribute must be \"byterun1\" or \"none\".", call. = FALSE)
+  if (!is.character(comp) || length(comp) != 1L || !comp %in% c("none", "op5")) {
+    stop("'compression' attribute must be \"op5\" or \"none\".", call. = FALSE)
   }
   
   invisible(x)
