@@ -152,8 +152,8 @@ test_that("8SVX and 16SV audio round-trip across mono, stereo, loops, and delta 
   
   # Exercise string/factor SCompression context paths in cpp_decode_chunk()
   raw_delta <- as.raw(c(0L, 10L, 0x97L))
-  dec_str_fib <- cpp_decode_chunk(raw_delta, 0, 3, "amiga_sample", FALSE, list(bits = 8L, SCompression = "FIBONACCI"))
-  dec_fac_exp <- cpp_decode_chunk(raw_delta, 0, 3, "amiga_sample", FALSE, list(bits = 8L, SCompression = factor("EXPONENTIAL")))
+  dec_str_fib <- amigasuite:::cpp_decode_chunk(raw_delta, 0, 3, "amiga_sample", FALSE, list(bits = 8L, SCompression = "FIBONACCI"))
+  dec_fac_exp <- amigasuite:::cpp_decode_chunk(raw_delta, 0, 3, "amiga_sample", FALSE, list(bits = 8L, SCompression = factor("EXPONENTIAL")))
   expect_identical(attr(dec_str_fib, "compression"), "fibonacci")
   expect_identical(attr(dec_fac_exp, "compression"), "exponential")
 })

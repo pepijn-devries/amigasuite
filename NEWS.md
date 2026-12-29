@@ -1,4 +1,4 @@
-amigasuite v0.0.0.9025
+amigasuite v0.0.0.9026
 -------------
 
 * Experimental package
