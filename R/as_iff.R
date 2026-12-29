@@ -112,7 +112,7 @@ build_ilbm_chunks <- function(x, compression = c("byterun1", "none"), brush = FA
   is_brush <- isTRUE(brush)
   masking <- ifelse(
     is_brush,
-    reverse_lookup("mskHasMask", "BMHD:Masking", mode = "singular"),
+    reverse_lookup("mskHasTransparentColor", "BMHD:Masking", mode = "singular"),
     reverse_lookup("mskNone", "BMHD:Masking", mode = "singular"))
   trans_col <- if (is_brush) as.integer(transparent_color) else 0L
   

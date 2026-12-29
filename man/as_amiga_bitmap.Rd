@@ -2,9 +2,18 @@
 % Please edit documentation in R/as_amiga_bitmap.R
 \name{as_amiga_bitmap}
 \alias{as_amiga_bitmap}
-\title{Convert a Raster or Color Matrix to an Amiga Bitmap}
+\alias{as_amiga_bitmap.amiga_bitmap}
+\alias{as_amiga_bitmap.amiga_iff_ilbm}
+\alias{as_amiga_bitmap.default}
+\title{Coerce Objects to an Amiga Bitmap}
 \usage{
-as_amiga_bitmap(
+as_amiga_bitmap(x, ...)
+
+\method{as_amiga_bitmap}{amiga_bitmap}(x, ...)
+
+\method{as_amiga_bitmap}{amiga_iff_ilbm}(x, ...)
+
+\method{as_amiga_bitmap}{default}(
   x,
   depth = 4L,
   mode = c("indexed", "ehb", "ham6", "ham8", "direct"),
@@ -18,11 +27,14 @@ as_amiga_bitmap(
   quantizer = c("auto", "median-cut", "kmeans", "ham-kmeans"),
   metric = c("sqrt-rgb", "lab", "rgb"),
   weight_power = 0,
-  compression = c("none", "byterun1")
+  compression = c("none", "byterun1"),
+  ...
 )
 }
 \arguments{
 \item{x}{A \code{raster} object (\code{grDevices::as.raster()}) or matrix of R color strings.}
+
+\item{...}{Additional arguments passed to S3 methods.}
 
 \item{depth}{Integer bitplane depth (\code{1}–\code{8}, or \code{24} for \code{"direct"}).}
 
@@ -55,7 +67,11 @@ palette is generated automatically.}
 }
 \value{
 An \code{amiga_bitmap} S3 object.
+
+An \code{amiga_bitmap} S3 object.
 }
 \description{
+Coerce Objects to an Amiga Bitmap
+
 Convert a Raster or Color Matrix to an Amiga Bitmap
 }
