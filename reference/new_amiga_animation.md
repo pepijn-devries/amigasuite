@@ -11,7 +11,7 @@ new_amiga_animation(
   frames,
   fps = 50,
   loop = TRUE,
-  compression = c("byterun1", "none")
+  compression = c("op5", "none")
 )
 
 # S3 method for class 'amiga_animation'
@@ -44,8 +44,8 @@ print(x, ...)
 - compression:
 
   Integer IFF `ANIM` delta-compression operation code stored on the
-  object: `"none"` for uncompressed `BODY` frames or `"byterun1"`
-  (default) for vertical byte delta (`DLTA`) encoding.
+  object: `"none"` for uncompressed `BODY` frames or `"op5"` (default)
+  for vertical byte delta (`DLTA`) encoding.
 
 - x:
 

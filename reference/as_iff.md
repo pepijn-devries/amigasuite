@@ -65,7 +65,7 @@ as_iff(
 - body_compression:
 
   Character ILBM compression method used for Frame 1's initial `BODY`
-  (and all frames when animation `compression == 0L`): `"byterun1"`
+  (and all frames when animation `compression == "none"`): `"byterun1"`
   (ByteRun1 PackBits RLE, default) or `"none"` (uncompressed).
 
 - video_standard:
