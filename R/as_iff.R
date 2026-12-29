@@ -192,7 +192,7 @@ as_iff.amiga_bitmap <- function(x, compression = c("byterun1", "none"), brush = 
 
 build_anhd_chunk <- function(operation, w, h, rel_time = 1L, interleave = 0L) {
   build_schema_chunk("ANHD", list(
-    Operation  = as.integer(operation),
+    Operation  = ifelse(operation == "op5", 5L, 0L),
     Mask       = 0L,
     W          = as.integer(w),
     H          = as.integer(h),
@@ -207,7 +207,7 @@ build_anhd_chunk <- function(operation, w, h, rel_time = 1L, interleave = 0L) {
 
 #' @rdname as_iff
 #' @param body_compression Character ILBM compression method used for Frame 1's
-#'   initial `BODY` (and all frames when animation `compression == 0L`):
+#'   initial `BODY` (and all frames when animation `compression == "none"`):
 #'   `"byterun1"` (ByteRun1 PackBits RLE, default) or `"none"`
 #'   (uncompressed).
 #' @param video_standard Character vertical blanking standard used to convert
@@ -226,7 +226,7 @@ as_iff.amiga_animation <- function(
   n_logical <- length(frames)
   fps <- attr(x, "fps", exact = TRUE) %||% 50
   loop <- isTRUE(attr(x, "loop", exact = TRUE))
-  comp <- attr(x, "compression", exact = TRUE) %||% "byterun1"
+  comp <- attr(x, "compression", exact = TRUE) %||% "op5"
   
   f1 <- frames[[1L]]
   w <- ncol(f1)
@@ -241,10 +241,10 @@ as_iff.amiga_animation <- function(
   # Append the 2 double-buffered loop-bridging frames when looping in Mode 5
   emit_frames <- frames
   emit_jiffies <- jiffies
-  if (loop && comp == "byterun1" && n_logical >= 2L) {
+  if (loop && comp == "op5" && n_logical >= 2L) {
     emit_frames <- c(emit_frames, list(frames[[1L]], frames[[2L]]))
     emit_jiffies <- c(emit_jiffies, jiffies[1L], jiffies[2L])
-  } else if (loop && comp == "byterun1" && n_logical == 1L) {
+  } else if (loop && comp == "op5" && n_logical == 1L) {
     emit_frames <- c(emit_frames, list(frames[[1L]], frames[[1L]]))
     emit_jiffies <- c(emit_jiffies, jiffies[1L], jiffies[1L])
   }
@@ -254,15 +254,24 @@ as_iff.amiga_animation <- function(
   # Frame 1: full ILBM header (BMHD, CMAP, CAMG) + ANHD (Op 0) + BODY
   f1_chunks <- build_ilbm_chunks(f1, compression = body_compression, brush = FALSE)
   anhd_1 <- build_anhd_chunk(operation = 0L, w = w, h = h, rel_time = emit_jiffies[1L], interleave = 0L)
+  f1_extra <- list(anhd_1)
+  if (loop && comp == "op5") {
+    f1_extra[[length(f1_extra) + 1L]] <- build_schema_chunk("DPAN", list(
+      Version   = 4L,
+      NumFrames = as.integer(n_logical),
+      Flags     = 0L
+    ))
+  }
   sub_forms[[1L]] <- wrap_iff_form("ILBM", c(
     f1_chunks[-length(f1_chunks)],
-    list(anhd_1, f1_chunks[[length(f1_chunks)]])
+    f1_extra,
+    list(f1_chunks[[length(f1_chunks)]])
   ))
   
   # Frames 2..M: ANHD + either BODY (Op 0) or double-buffered Mode 5 DLTA (Op 5)
   for (i in seq_along(emit_frames)[-1L]) {
     anhd_i <- build_anhd_chunk(operation = comp, w = w, h = h, rel_time = emit_jiffies[i], interleave = 0L)
-    if (comp == 0L) {
+    if (comp == "none") {
       fi_chunks <- build_ilbm_chunks(emit_frames[[i]], compression = body_compression, brush = FALSE)
       sub_forms[[i]] <- wrap_iff_form("ILBM", list(anhd_i, fi_chunks[[length(fi_chunks)]]))
     } else {
@@ -277,13 +286,6 @@ as_iff.amiga_animation <- function(
       sub_forms[[i]] <- wrap_iff_form("ILBM", list(anhd_i, wrap_iff_chunk("DLTA", dlta_bytes)))
     }
   }
-  
-  # Include DPAN chunk recording logical frame count and loop flag
-  dpan <- build_schema_chunk("DPAN", list(
-    Version   = 1L,
-    NumFrames = as.integer(n_logical),
-    Flags     = if (loop) 1L else 0L
-  ))
-  
-  new_amiga_raw(wrap_iff_form("ANIM", c(list(dpan), sub_forms)), file_type = "iff")
+
+  new_amiga_raw(wrap_iff_form("ANIM", sub_forms), file_type = "iff")
 }

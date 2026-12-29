@@ -11,7 +11,7 @@ new_amiga_animation(
   frames,
   fps = 50,
   loop = TRUE,
-  compression = c("byterun1", "none")
+  compression = c("op5", "none")
 )
 
 \method{[}{amiga_animation}(x, i)
@@ -31,7 +31,7 @@ use \code{60} for NTSC), or a positive numeric vector with one entry per frame.}
 (default \code{TRUE}).}
 
 \item{compression}{Integer IFF \code{ANIM} delta-compression operation code stored
-on the object: \code{"none"} for uncompressed \code{BODY} frames or \code{"byterun1"} (default) for
+on the object: \code{"none"} for uncompressed \code{BODY} frames or \code{"op5"} (default) for
 vertical byte delta (\code{DLTA}) encoding.}
 
 \item{x}{An amiga_animation object.}
