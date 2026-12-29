@@ -1,3 +1,9 @@
+get_iff_body <- function(iff) {
+  cm <- chunk_map(iff)
+  nid <- cm$node_id[cm$chunk_type == "BODY" & cm$field_name == "Data"][1L]
+  interpret(iff, nid)
+}
+
 test_that("as_iff round-trips bitmaps across display modes, compression, and brushes", {
   set.seed(42L)
   pal_src <- sprintf("#%02X%02X%02X", sample(0:255, 64), sample(0:255, 64), sample(0:255, 64))
@@ -84,4 +90,178 @@ test_that("bundled example ILBM files parse and decode accurately", {
   on.exit(unlink(tmp), add = TRUE)
   write_amiga_raw(iff32, tmp)
   expect_identical(as.raw(read_amiga_raw(tmp)), as.raw(iff32))
+})
+
+test_that("8SVX and 16SV audio round-trip across mono, stereo, loops, and delta compression", {
+  # 1. 8-bit mono with loop points and volume
+  wav8 <- c(-120L, -60L, 0L, 64L, 127L, 32L, -16L, -80L)
+  s8 <- new_amiga_sample(wav8, sample_rate = 11025, bit_depth = 8L,
+                         loop = TRUE, loop_start = 2L, loop_length = 4L, volume = 0.5)
+  iff8 <- as_iff(s8)
+  expect_s3_class(iff8, "amiga_iff_8svx")
+  expect_false("CHAN" %in% chunk_map(iff8)$chunk_type)
+  
+  dec8 <- get_iff_body(iff8)
+  expect_s3_class(dec8, "amiga_sample")
+  expect_identical(as.vector(dec8), wav8)
+  expect_identical(attr(dec8, "bit_depth"), 8L)
+  expect_equal(attr(dec8, "sample_rate"), 11025)
+  expect_true(attr(dec8, "loop"))
+  expect_identical(attr(dec8, "loop_start"), 2L)
+  expect_identical(attr(dec8, "loop_length"), 4L)
+  expect_equal(attr(dec8, "volume"), 0.5, tolerance = 1e-4)
+  
+  # 2. 16-bit stereo (CHAN = 6)
+  wav16 <- cbind(c(-30000L, -500L, 1200L, 28000L), c(15000L, 0L, -12345L, 32000L))
+  s16 <- new_amiga_sample(wav16, sample_rate = 22050, bit_depth = 16L, loop = FALSE)
+  iff16 <- as_iff(s16)
+  expect_s3_class(iff16, "amiga_iff_16sv")
+  expect_true("CHAN" %in% chunk_map(iff16)$chunk_type)
+  
+  dec16 <- get_iff_body(iff16)
+  expect_equal(dec16, wav16, ignore_attr = TRUE)
+  expect_identical(attr(dec16, "bit_depth"), 16L)
+  expect_false(attr(dec16, "loop"))
+  
+  # 3. Synthetic 8SVX Fibonacci (SCompression = 1) and Exponential (SCompression = 2) delta streams
+  mk_delta_8svx <- function(comp_code, payload_bytes) {
+    vhdr <- c(
+      writeBin(c(4L, 0L, 0L), raw(), size = 4L, endian = "big"),
+      writeBin(8363L, raw(), size = 2L, endian = "big"),
+      as.raw(c(1L, comp_code)),
+      writeBin(65536L, raw(), size = 4L, endian = "big")
+    )
+    body_raw <- c(as.raw(c(0L, 10L)), as.raw(payload_bytes))
+    inner <- c(
+      charToRaw("8SVX"),
+      charToRaw("VHDR"), writeBin(20L, raw(), size = 4L, endian = "big"), vhdr,
+      charToRaw("BODY"), writeBin(length(body_raw), raw(), size = 4L, endian = "big"), body_raw
+    )
+    new_amiga_raw(c(charToRaw("FORM"), writeBin(length(inner), raw(), size = 4L, endian = "big"), inner), file_type = "iff")
+  }
+  
+  # Fib nibble 9 (+1) and 7 (-1) => byte 0x97; initial 10 -> 11, 10
+  dec_fib <- get_iff_body(mk_delta_8svx(1L, 0x97L))
+  expect_identical(as.vector(dec_fib), c(11L, 10L))
+  expect_identical(attr(dec_fib, "compression"), "fibonacci")
+  
+  # Exp nibble 9 (+1) and 7 (-1) => byte 0x97; initial 10 -> 11, 10
+  dec_exp <- get_iff_body(mk_delta_8svx(2L, 0x97L))
+  expect_identical(as.vector(dec_exp), c(11L, 10L))
+  expect_identical(attr(dec_exp, "compression"), "exponential")
+})
+
+test_that("ANIM animations and amiga_animation S3 methods round-trip and validate", {
+  pal <- c("#000000", "#FFFFFF", "#FF0000", "#00FF00")
+  f1 <- as_amiga_bitmap(matrix(c("#000000", "#FFFFFF", "#FF0000", "#00FF00"), 4L, 4L), depth = 2L, palette = pal)
+  f2 <- as_amiga_bitmap(matrix(c("#FFFFFF", "#000000", "#00FF00", "#FF0000"), 4L, 4L), depth = 2L, palette = pal)
+  f3 <- as_amiga_bitmap(matrix(c("#FF0000", "#00FF00", "#000000", "#FFFFFF"), 4L, 4L), depth = 2L, palette = pal)
+  
+  # 1. Mode 5 (op5) looped PAL animation round-trip + DPAN loop-tail trimming
+  anim_loop <- new_amiga_animation(list(f1, f2, f3), fps = 25, loop = TRUE, compression = "op5")
+  expect_invisible(validate_amiga_animation(anim_loop))
+  expect_output(print(anim_loop), "<amiga_animation: 3 frames, 4 x 4 px, depth 2, mode 'indexed', 25 fps")
+  
+  iff_anim <- as_iff(anim_loop, video_standard = "PAL")
+  expect_s3_class(iff_anim, "amiga_iff_anim")
+  
+  dec_trimmed <- as_amiga_animation(iff_anim, video_standard = "PAL", trim_loop = TRUE)
+  expect_length(dec_trimmed, 3L)
+  expect_equal(attr(dec_trimmed, "fps"), 25)
+  expect_true(attr(dec_trimmed, "loop"))
+  for (k in 1:3) {
+    expect_equal(as.matrix(dec_trimmed[[k]]), as.matrix(anim_loop[[k]]), ignore_attr = TRUE)
+  }
+  
+  # Untrimmed read exposes the 2 double-buffered loop-bridging tail frames (5 total)
+  dec_raw <- as_amiga_animation(iff_anim, video_standard = "PAL", trim_loop = FALSE)
+  expect_length(dec_raw, 5L)
+  
+  # 2. Uncompressed (compression = "none") + NTSC (60 Hz) + single-frame looped edge case
+  anim_ntsc <- new_amiga_animation(list(f1, f2), fps = 30, loop = FALSE, compression = "none")
+  iff_ntsc <- as_iff(anim_ntsc, body_compression = "none", video_standard = "NTSC")
+  dec_ntsc <- as_amiga_animation(iff_ntsc, video_standard = "NTSC")
+  expect_length(dec_ntsc, 2L)
+  expect_equal(attr(dec_ntsc, "fps"), 30)
+  expect_false(attr(dec_ntsc, "loop"))
+  
+  anim_1f <- as_amiga_animation(f1, fps = 50, loop = TRUE, compression = "op5")
+  expect_length(as_amiga_animation(as_iff(anim_1f)), 1L)
+  
+  # 3. Subsetting ([), concatenation (c), list coercion, and per-frame fps
+  anim_var <- new_amiga_animation(list(f1, f2, f3), fps = c(10, 25, 50), loop = FALSE)
+  expect_output(print(anim_var), "10\\.\\.50 fps")
+  sub_a <- anim_var[c(1L, 3L)]
+  expect_length(sub_a, 2L)
+  expect_identical(attr(sub_a, "fps"), c(10, 50))
+  expect_error(anim_var[0L], "Cannot subset")
+  
+  comb_a <- c(sub_a, f2, list(as.matrix(f3)))
+  expect_length(comb_a, 4L)
+  expect_error(c.amiga_animation(), "At least one object")
+  
+  from_list <- as_amiga_animation(list(f1, as.matrix(f2)), palette = pal, depth = 2L)
+  expect_length(from_list, 2L)
+  expect_identical(as_amiga_animation(from_list), from_list)
+  
+  # 4. Validation error paths
+  expect_error(validate_amiga_animation(list(f1)), "amiga_animation")
+  bad_dim <- as_amiga_bitmap(matrix("#000000", 2L, 4L), depth = 2L, palette = pal)
+  expect_error(new_amiga_animation(list(f1, bad_dim)), "dimensions")
+  bad_depth <- as_amiga_bitmap(matrix("#000000", 4L, 4L), depth = 1L, palette = pal[1:2])
+  expect_error(new_amiga_animation(list(f1, bad_depth)), "depth/mode")
+  bad_pal <- as_amiga_bitmap(matrix("#000000", 4L, 4L), depth = 2L, palette = rev(pal))
+  expect_error(new_amiga_animation(list(f1, bad_pal)), "palette")
+})
+
+test_that("IFF LIST/PROP/CAT containers, stencil masks, odd-byte padding, and error guards work", {
+  # 1. Synthetic ILBM with Masking = 1 (interleaved stencil plane) and odd-length ANNO chunk
+  bmp <- as_amiga_bitmap(matrix(c("#000000", "#FFFFFF", "#FF0000", "#00FF00"), 2L, 2L), depth = 2L)
+  iff_base <- as_iff(bmp, compression = "none")
+  cm_base <- chunk_map(iff_base)
+  raw_base <- as.raw(iff_base)
+  
+  bmhd_off <- cm_base$offset[cm_base$chunk_type == "BMHD" & cm_base$field_name == "ChunkData"][1L]
+  bmhd_raw <- raw_base[(bmhd_off + 1L):(bmhd_off + 20L)]
+  bmhd_raw[10L] <- as.raw(1L) # Masking = 1 (mskHasMask)
+  
+  cmap_off <- cm_base$offset[cm_base$chunk_type == "CMAP" & cm_base$field_name == "ChunkData"][1L]
+  cmap_len <- cm_base$byte_length[cm_base$chunk_type == "CMAP" & cm_base$field_name == "ChunkData"][1L]
+  cmap_raw <- raw_base[(cmap_off + 1L):(cmap_off + cmap_len)]
+  
+  body_off <- cm_base$offset[cm_base$chunk_type == "BODY" & cm_base$field_name == "Data"][1L]
+  body_len <- cm_base$byte_length[cm_base$chunk_type == "BODY" & cm_base$field_name == "Data"][1L]
+  body_raw <- raw_base[(body_off + 1L):(body_off + body_len)]
+  # Interleave a 2-byte mask plane (0xC0, 0x00) after each 4-byte (2-plane) scanline
+  body_masked <- c(body_raw[1:4], as.raw(c(0xC0, 0x00)), body_raw[5:8], as.raw(c(0xC0, 0x00)))
+  anno_txt <- charToRaw("OddText") # 7 bytes -> requires 1 pad byte
+  
+  ilbm_inner <- c(
+    charToRaw("ILBM"),
+    charToRaw("BMHD"), writeBin(20L, raw(), size = 4L, endian = "big"), bmhd_raw,
+    charToRaw("CMAP"), writeBin(length(cmap_raw), raw(), size = 4L, endian = "big"), cmap_raw,
+    charToRaw("ANNO"), writeBin(length(anno_txt), raw(), size = 4L, endian = "big"), anno_txt, as.raw(0L),
+    charToRaw("BODY"), writeBin(length(body_masked), raw(), size = 4L, endian = "big"), body_masked
+  )
+  ilbm_form <- c(charToRaw("FORM"), writeBin(length(ilbm_inner), raw(), size = 4L, endian = "big"), ilbm_inner)
+  iff_masked <- new_amiga_raw(ilbm_form, file_type = "iff")
+  expect_equal(as.matrix(as_amiga_bitmap(iff_masked)), as.matrix(bmp), ignore_attr = TRUE)
+  
+  # 2. CAT container wrapping two FORM ILBM sub-forms
+  cat_inner <- c(charToRaw("    "), ilbm_form, ilbm_form)
+  cat_iff <- new_amiga_raw(c(charToRaw("CAT "), writeBin(length(cat_inner), raw(), size = 4L, endian = "big"), cat_inner), file_type = "iff")
+  expect_s3_class(cat_iff, "amiga_iff")
+  expect_identical(sum(chunk_map(cat_iff)$chunk_type == "BODY" & chunk_map(cat_iff)$field_name == "Data"), 2L)
+  
+  # 3. Error guards for missing BODY, invalid animation attributes, and malformed IFFs
+  no_body_inner <- c(charToRaw("ILBM"), charToRaw("BMHD"), writeBin(20L, raw(), size = 4L, endian = "big"), bmhd_raw)
+  no_body_iff <- new_amiga_raw(c(charToRaw("FORM"), writeBin(length(no_body_inner), raw(), size = 4L, endian = "big"), no_body_inner), file_type = "iff")
+  expect_error(as_amiga_bitmap(no_body_iff), "No BODY chunk")
+  expect_error(new_amiga_animation(list()), "at least one")
+  bad_anim <- structure(list(bmp), fps = -5, loop = TRUE, compression = "op5", class = c("amiga_animation", "list"))
+  expect_error(validate_amiga_animation(bad_anim), "fps")
+  bad_anim_loop <- structure(list(bmp), fps = 50, loop = NA, compression = "op5", class = c("amiga_animation", "list"))
+  expect_error(validate_amiga_animation(bad_anim_loop), "loop")
+  bad_anim_comp <- structure(list(bmp), fps = 50, loop = TRUE, compression = "bad", class = c("amiga_animation", "list"))
+  expect_error(validate_amiga_animation(bad_anim_comp), "compression")
 })
