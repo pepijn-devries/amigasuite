@@ -17,7 +17,7 @@ as_amiga_animation(
   x,
   fps = 50,
   loop = TRUE,
-  compression = c("byterun1", "none"),
+  compression = c("op5", "none"),
   ...
 )
 

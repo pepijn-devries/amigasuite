@@ -1,10 +1,21 @@
-# Convert a Raster or Color Matrix to an Amiga Bitmap
+# Coerce Objects to an Amiga Bitmap
+
+Coerce Objects to an Amiga Bitmap
 
 Convert a Raster or Color Matrix to an Amiga Bitmap
 
 ## Usage
 
 ``` r
+as_amiga_bitmap(x, ...)
+
+# S3 method for class 'amiga_bitmap'
+as_amiga_bitmap(x, ...)
+
+# S3 method for class 'amiga_iff_ilbm'
+as_amiga_bitmap(x, ...)
+
+# Default S3 method
 as_amiga_bitmap(
   x,
   depth = 4L,
@@ -19,7 +30,8 @@ as_amiga_bitmap(
   quantizer = c("auto", "median-cut", "kmeans", "ham-kmeans"),
   metric = c("sqrt-rgb", "lab", "rgb"),
   weight_power = 0,
-  compression = c("none", "byterun1")
+  compression = c("none", "byterun1"),
+  ...
 )
 ```
 
@@ -30,6 +42,10 @@ as_amiga_bitmap(
   A `raster` object
   ([`grDevices::as.raster()`](https://rdrr.io/r/grDevices/as.raster.html))
   or matrix of R color strings.
+
+- ...:
+
+  Additional arguments passed to S3 methods.
 
 - depth:
 
@@ -86,5 +102,7 @@ as_amiga_bitmap(
   `"byterun1"`).
 
 ## Value
+
+An `amiga_bitmap` S3 object.
 
 An `amiga_bitmap` S3 object.

@@ -12,7 +12,7 @@
   : Coerce Objects to an Amiga Animation
 
 - [`as_amiga_bitmap()`](https://pepijn-devries.github.io/amigasuite/reference/as_amiga_bitmap.md)
-  : Convert a Raster or Color Matrix to an Amiga Bitmap
+  : Coerce Objects to an Amiga Bitmap
 
 - [`as_iff()`](https://pepijn-devries.github.io/amigasuite/reference/as_iff.md)
   : Convert an Amiga Media Object to an IFF Container
