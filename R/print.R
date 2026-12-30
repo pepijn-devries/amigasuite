@@ -126,3 +126,83 @@ print.amiga_struct_list <- function(x, max_items = 10L, ...) {
   }
   invisible(x)
 }
+
+#' @rdname new_amiga_animation
+#' @export
+print.amiga_animation <- function(x, ...) {
+  n_frames <- length(x)
+  f1 <- x[[1L]]
+  fps <- attr(x, "fps", exact = TRUE) %||% 50
+  loop <- isTRUE(attr(x, "loop", exact = TRUE))
+  comp <- attr(x, "compression", exact = TRUE) %||% "op5"
+  
+  fps_lbl <- if (length(fps) == 1L) {
+    sprintf("%g fps", fps)
+  } else {
+    sprintf("%g..%g fps", min(fps), max(fps))
+  }
+  dur_sec <- if (length(fps) == 1L && fps > 0) {
+    sprintf(" (%.2f s)", n_frames / fps)
+  } else if (length(fps) == n_frames && all(fps > 0)) {
+    sprintf(" (%.2f s)", sum(1 / fps))
+  } else {
+    ""
+  }
+  loop_lbl <- if (loop) "loop" else "once"
+  
+  cat(sprintf(
+    "<amiga_animation: %d frame%s, %d x %d px, depth %d, mode '%s', %s%s, %s, compression=%s>\n",
+    n_frames, if (n_frames == 1L) "" else "s",
+    ncol(f1), nrow(f1),
+    attr(f1, "depth") %||% 1L,
+    attr(f1, "mode") %||% "indexed",
+    fps_lbl, dur_sec, loop_lbl, comp
+  ))
+  invisible(x)
+}
+
+#' @export
+print.amiga_bitmap <- function(x, ...) {
+  cat(sprintf(
+    "<amiga_bitmap: %d x %d px, depth %d, mode '%s', aspect %.2f>\n",
+    ncol(x), nrow(x), attr(x, "depth"), attr(x, "mode"),
+    attr(x, "pixel_aspect") %||% 1.0
+  ))
+  invisible(x)
+}
+
+#' @export
+print.amiga_sample <- function(x, ...) {
+  n_samples <- nrow(x)
+  n_ch      <- ncol(x)
+  rate      <- attr(x, "sample_rate") %||% NA_real_
+  bits      <- attr(x, "bit_depth") %||% 8L
+  has_loop  <- isTRUE(attr(x, "loop"))
+  l_start   <- attr(x, "loop_start") %||% 0L
+  l_len     <- attr(x, "loop_length") %||% 0L
+  comp      <- attr(x, "compression") %||% "none"
+  
+  ch_lbl   <- if (n_ch == 2L) "stereo" else "mono"
+  dur_sec  <- if (!is.na(rate) && rate > 0) sprintf(" (%.3f s)", n_samples / rate) else ""
+  loop_lbl <- if (has_loop) sprintf("loop [%d..%d]", l_start, l_start + l_len) else "one-shot"
+  
+  cat(sprintf(
+    "<amiga_sample: %d frames, %d-bit %s @ %g Hz%s, %s, compression=%s>\n",
+    n_samples, bits, ch_lbl, rate, dur_sec, loop_lbl, comp
+  ))
+  
+  if (n_samples > 0L) {
+    preview_n <- min(n_samples, 6L)
+    vals <- x[seq_len(preview_n), , drop = FALSE]
+    if (n_ch == 1L) {
+      cat("  [1:", preview_n, "] ", paste(vals[, 1L], collapse = " "),
+          if (n_samples > preview_n) " ..." else "", "\n", sep = "")
+    } else {
+      cat("  L [1:", preview_n, "] ", paste(vals[, 1L], collapse = " "),
+          if (n_samples > preview_n) " ..." else "", "\n", sep = "")
+      cat("  R [1:", preview_n, "] ", paste(vals[, 2L], collapse = " "),
+          if (n_samples > preview_n) " ..." else "", "\n", sep = "")
+    }
+  }
+  invisible(x)
+}

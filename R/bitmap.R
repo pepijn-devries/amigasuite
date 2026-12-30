@@ -45,16 +45,6 @@ new_amiga_bitmap <- function(data,
 }
 
 #' @export
-print.amiga_bitmap <- function(x, ...) {
-  cat(sprintf(
-    "<amiga_bitmap: %d x %d px, depth %d, mode '%s', aspect %.2f>\n",
-    ncol(x), nrow(x), attr(x, "depth"), attr(x, "mode"),
-    attr(x, "pixel_aspect") %||% 1.0
-  ))
-  invisible(x)
-}
-
-#' @export
 plot.amiga_bitmap <- function(x, asp = attr(x, "pixel_aspect") %||% 1.0,
                               interpolate = FALSE, ...) {
   op <- graphics::par(mar = c(0, 0, 0, 0))

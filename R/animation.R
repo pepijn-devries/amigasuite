@@ -198,40 +198,6 @@ c.amiga_animation <- function(...) {
   )
 }
 
-#' @rdname new_amiga_animation
-#' @export
-print.amiga_animation <- function(x, ...) {
-  n_frames <- length(x)
-  f1 <- x[[1L]]
-  fps <- attr(x, "fps", exact = TRUE) %||% 50
-  loop <- isTRUE(attr(x, "loop", exact = TRUE))
-  comp <- attr(x, "compression", exact = TRUE) %||% "op5"
-  
-  fps_lbl <- if (length(fps) == 1L) {
-    sprintf("%g fps", fps)
-  } else {
-    sprintf("%g..%g fps", min(fps), max(fps))
-  }
-  dur_sec <- if (length(fps) == 1L && fps > 0) {
-    sprintf(" (%.2f s)", n_frames / fps)
-  } else if (length(fps) == n_frames && all(fps > 0)) {
-    sprintf(" (%.2f s)", sum(1 / fps))
-  } else {
-    ""
-  }
-  loop_lbl <- if (loop) "loop" else "once"
-  
-  cat(sprintf(
-    "<amiga_animation: %d frame%s, %d x %d px, depth %d, mode '%s', %s%s, %s, compression=%s>\n",
-    n_frames, if (n_frames == 1L) "" else "s",
-    ncol(f1), nrow(f1),
-    attr(f1, "depth") %||% 1L,
-    attr(f1, "mode") %||% "indexed",
-    fps_lbl, dur_sec, loop_lbl, comp
-  ))
-  invisible(x)
-}
-
 #' Validate Structural Invariants of an Amiga Animation Object
 #'
 #' Checks that `x` inherits from `"amiga_animation"`, contains at least one

@@ -82,7 +82,7 @@ tracker-module,tracker_sample_info,Volume,1,1,1,,,,uint8,,,,,editable
 tracker-module,tracker_sample_info,Wloopstart,2,1,1,,,,uint16,,,,,editable
 tracker-module,tracker_sample_info,Wloopend,2,1,1,,,,uint16,,,,,editable
 tracker-module,tracker_patterns,Pattern,expr:256 * num_tracker_channels,1,1,,,,tracker_pattern,table:ProTrackerNotes|mode:closest|stage:pre,,"64xN pattern cell data.frame (row, channel, note, period, sample, effect)",,editable
-tracker-module,tracker_samples,Sample,expr:inherit,1,1,,,,amiga_sample,"field:SampleInfo[i]$Wloopstart|field:SampleInfo[i]$Wloopend|field:SampleInfo[i]$Finetune|field:SampleInfo[i]$Volume|bits:8|stage:pre","expr:root$SampleInfo[i]$Length = new_bytes / 2",Amiga 8-bit signed PCM audio sample with loop metadata,editable
+tracker-module,tracker_samples,Sample,expr:inherit,1,1,,,,amiga_sample,"field:SampleInfo[i]$Wloopstart|field:SampleInfo[i]$Wloopend|field:SampleInfo[i]$Finetune|field:SampleInfo[i]$Volume|bits:8|stage:pre","expr:root$SampleInfo[i]$Length = new_bytes / 2",Amiga 8-bit signed PCM audio sample with loop metadata,,editable
 iff,file_body,ChunkID,4,1,1,,,,string_ascii,,,,Top-level container ID (FORM/LIST/CAT ),immutable
 iff,file_body,ChunkSize,4,1,1,,,,uint32,,,,Size of container excluding 8-byte header,derived
 iff,file_body,FormType,4,1,1,,,,string_ascii,,,,IFF form subtype (ILBM/8SVX/16SV/ANIM/SMUS/FTXT/PREF),immutable
@@ -118,8 +118,8 @@ iff,VHDR,SamplesPerSec,2,1,1,,,,uint16,,,,Playback sampling rate in Hz,editable
 iff,VHDR,CtOctave,1,1,1,,,,uint8,,,,Number of octaves of waveforms,editable
 iff,VHDR,SCompression,1,1,1,,,,uint8,table:8SVXCompression|mode:singular,,,0=None,editable
 iff,VHDR,Volume,4,1,1,,,,uint32,,,,Fixed-point playback volume (0x10000 = 1.0),editable
-iff,8SVX,BODY,expr:inherit,1,1,,,,amiga_sample,"field:VHDR$SamplesPerSec|field:VHDR$OneShotHiSamples|field:VHDR$RepeatHiSamples|field:VHDR$Volume|field:VHDR$SCompression|field:CHAN$Channel|bits:8|stage:pre",,IFF 8SVX 8-bit PCM or delta-compressed audio sample,editable
-iff,16SV,BODY,expr:inherit,1,1,,,,amiga_sample,"field:VHDR$SamplesPerSec|field:VHDR$OneShotHiSamples|field:VHDR$RepeatHiSamples|field:VHDR$Volume|field:VHDR$SCompression|field:CHAN$Channel|bits:16|stage:pre",,IFF 16SV 16-bit big-endian PCM audio sample,editable
+iff,8SVX,BODY,expr:inherit,1,1,,,,amiga_sample,"field:VHDR$SamplesPerSec|field:VHDR$OneShotHiSamples|field:VHDR$RepeatHiSamples|field:VHDR$Volume|field:VHDR$SCompression|field:CHAN$Channel|bits:8|stage:pre",,IFF 8SVX 8-bit PCM or delta-compressed audio sample,,editable
+iff,16SV,BODY,expr:inherit,1,1,,,,amiga_sample,"field:VHDR$SamplesPerSec|field:VHDR$OneShotHiSamples|field:VHDR$RepeatHiSamples|field:VHDR$Volume|field:VHDR$SCompression|field:CHAN$Channel|bits:16|stage:pre",,IFF 16SV 16-bit big-endian PCM audio sample,,editable
 iff,NAME,Text,expr:inherit,1,1,,,,string_nullpadded,,,,Voice/image name string,editable
 iff,ANNO,Text,expr:inherit,1,1,,,,string_nullpadded,,,,Annotation / creator comment string,editable
 iff,(c) ,Text,expr:inherit,1,1,,,,string_nullpadded,,,,Copyright notice string (note trailing space),editable
@@ -193,7 +193,7 @@ diskfont,file_body,LastHunk,4,1,1,,,,uint32,,,,Last hunk index (0),immutable
 diskfont,file_body,HunkSizeSpec,4,1,1,,,,uint32,,,,Size in longwords,derived
 diskfont,file_body,HunkCodeMagic,4,1,1,,,,uint32,,,,0x000003E9 HUNK_CODE,immutable
 diskfont,file_body,CodeLongwords,4,1,1,,,,uint32,,,,Payload length in 32-bit longwords,derived
-diskfont,file_body,ReturnCode,4,1,1,,,,raw,,,,MOVEQ #-1,immutable
+diskfont,file_body,ReturnCode,4,1,1,,,,raw,,,"MOVEQ #-1",,immutable
 diskfont,file_body,dfh_Node,14,1,1,,,,raw,,,,Exec Node structure,editable
 diskfont,file_body,dfh_FileID,2,1,1,,,,uint16,,,,0x0F80 DFH_ID,immutable
 diskfont,file_body,dfh_Revision,2,1,1,,,,uint16,,,,Font revision,editable
@@ -217,7 +217,7 @@ diskfont,file_body,tf_CharKern,4,1,1,,,,uint32,,,,Offset (from byte 32) to kerni
 diskfont,file_body,CharLoc,4,expr:tf_HiChar - tf_LoChar + 2,1,,expr:32 + tf_CharLoc,,uint16,,,,Pairs of (bitOffset,editable
 diskfont,file_body,CharSpace,2,expr:tf_HiChar - tf_LoChar + 2,1,expr:tf_CharSpace,expr:32 + tf_CharSpace,,int16,,,,Proportional character widths,editable
 diskfont,file_body,CharKern,2,expr:tf_HiChar - tf_LoChar + 2,1,expr:tf_CharKern,expr:32 + tf_CharKern,,int16,,,,Character kerning offsets,editable
-diskfont,file_body,CharData,expr:tf_Modulo * tf_YSize,1,1,,expr:32 + tf_CharData,,amiga_bitmap,field:tf_Modulo|field:tf_YSize|depth:1|layout:sequential|compression:none|pixel_aspect:2|stage:pre,,1-bit planar glyph strike bitmap,editable
+diskfont,file_body,CharData,expr:tf_Modulo * tf_YSize,1,1,,expr:32 + tf_CharData,,amiga_bitmap,field:tf_Modulo|field:tf_YSize|depth:1|layout:sequential|compression:none|pixel_aspect:2|stage:pre,,1-bit planar glyph strike bitmap,,editable
 diskfont,file_body,HunkTail,expr:endoffile,1,1,,expr:32 + CodeLongwords * 4,,raw,,,,HUNK_RELOC32 and HUNK_END blocks,editable
 amiga-basic,file_body,Magic,2,1,1,,,,raw,,,,File header (0xF5 0x00 = tokenized; 0xF4 0xC2 = protected),immutable
 amiga-basic,file_body,Lines,,expr:until_zero,1,,,amiga_basic_line,struct_list,,,Tokenized program lines ending at 0x00 terminator,,editable

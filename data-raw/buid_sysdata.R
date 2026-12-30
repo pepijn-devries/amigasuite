@@ -24,6 +24,7 @@ format_col_classes <- c(
   file             = "data-raw/format_lib.csv",
   colClasses       = format_col_classes,
   na.strings       = character(0),
+  comment.char     = "",
   strip.white      = FALSE,
   stringsAsFactors = FALSE,
   check.names      = FALSE
@@ -59,6 +60,7 @@ lookup_col_classes <- c(
   file             = "data-raw/lookup_lib.csv",
   colClasses       = lookup_col_classes,
   na.strings       = character(0),
+  comment.char     = "",
   strip.white      = FALSE,
   stringsAsFactors = FALSE,
   check.names      = FALSE
@@ -102,6 +104,7 @@ guess_col_classes <- c(
   file             = "data-raw/guess_lib.csv",
   colClasses       = guess_col_classes,
   na.strings       = character(0),
+  comment.char     = "",
   strip.white      = FALSE,
   stringsAsFactors = FALSE,
   check.names      = FALSE

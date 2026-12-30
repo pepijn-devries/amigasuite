@@ -55,42 +55,6 @@ new_amiga_sample <- function(data,
 }
 
 #' @export
-print.amiga_sample <- function(x, ...) {
-  n_samples <- nrow(x)
-  n_ch      <- ncol(x)
-  rate      <- attr(x, "sample_rate") %||% NA_real_
-  bits      <- attr(x, "bit_depth") %||% 8L
-  has_loop  <- isTRUE(attr(x, "loop"))
-  l_start   <- attr(x, "loop_start") %||% 0L
-  l_len     <- attr(x, "loop_length") %||% 0L
-  comp      <- attr(x, "compression") %||% "none"
-  
-  ch_lbl   <- if (n_ch == 2L) "stereo" else "mono"
-  dur_sec  <- if (!is.na(rate) && rate > 0) sprintf(" (%.3f s)", n_samples / rate) else ""
-  loop_lbl <- if (has_loop) sprintf("loop [%d..%d]", l_start, l_start + l_len) else "one-shot"
-  
-  cat(sprintf(
-    "<amiga_sample: %d frames, %d-bit %s @ %g Hz%s, %s, compression=%s>\n",
-    n_samples, bits, ch_lbl, rate, dur_sec, loop_lbl, comp
-  ))
-  
-  if (n_samples > 0L) {
-    preview_n <- min(n_samples, 6L)
-    vals <- x[seq_len(preview_n), , drop = FALSE]
-    if (n_ch == 1L) {
-      cat("  [1:", preview_n, "] ", paste(vals[, 1L], collapse = " "),
-          if (n_samples > preview_n) " ..." else "", "\n", sep = "")
-    } else {
-      cat("  L [1:", preview_n, "] ", paste(vals[, 1L], collapse = " "),
-          if (n_samples > preview_n) " ..." else "", "\n", sep = "")
-      cat("  R [1:", preview_n, "] ", paste(vals[, 2L], collapse = " "),
-          if (n_samples > preview_n) " ..." else "", "\n", sep = "")
-    }
-  }
-  invisible(x)
-}
-
-#' @export
 summary.amiga_sample <- function(object, ...) {
   rate <- attr(object, "sample_rate") %||% NA_real_
   list(
