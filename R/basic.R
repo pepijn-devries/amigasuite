@@ -21,12 +21,18 @@ new_amiga_basic <- function(code = character(0), protected = FALSE) {
   lines <- lines[nzchar(trimws(lines))]
   
   if (length(lines) > 0L) {
-    bas_obj <- new_amiga_raw(as.raw(c(0xF5L, 0x80L, 0x01L, 0x00L, 0x00L)), file_type = "amiga-basic")
-    bas_obj$Lines <- lines
+    lut <- .lookup_lib[trimws(.lookup_lib$chunk_type) == "amiga_basic_body", , drop = FALSE]
+    enc <- cpp_encode_chunk(lines, "amiga_basic_tokens", NA_real_, list(lookup = lut, fields = list()))
+    recs <- lapply(enc$value, function(tok) {
+      c(as.raw(length(tok) + 1L), tok)
+    })
+    sym <- if (length(enc$SymbolTable) > 0L) c(as.raw(c(0x00L, 0x48L)), enc$SymbolTable) else raw(0L)
+    plain_raw <- c(as.raw(c(0xF5L, 0x00L)), unlist(recs, use.names = FALSE), as.raw(0x00L), sym)
   } else {
-    bas_obj <- new_amiga_raw(as.raw(c(0xF5L, 0x80L, 0x00L, 0x00L)), file_type = "amiga-basic")
+    plain_raw <- as.raw(c(0xF5L, 0x00L, 0x00L, 0x00L))
   }
   
+  bas_obj <- new_amiga_raw(plain_raw, file_type = "amiga-basic")
   if (!isTRUE(protected)) {
     return(bas_obj)
   }

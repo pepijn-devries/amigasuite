@@ -961,24 +961,7 @@ SEXP cpp_encode_chunk(SEXP val,
     // 3. Compact `syms` across all program lines and remap indices in place
     bool symbols_compacted = amigasuite::compact_basic_symbols(all_lines, syms, tbl);
     
-    // 4. When resizing a list element-by-element (has_ctx_last), mark non-final elements with 0x80
-    bool has_ctx_last = false;
-    bool ctx_is_last = true;
-    SEXP is_last_sexp = get_list_element(context, "is_last");
-    if (is_last_sexp != R_NilValue && TYPEOF(is_last_sexp) == LGLSXP && Rf_xlength(is_last_sexp) >= 1) {
-      has_ctx_last = true;
-      ctx_is_last = LOGICAL(is_last_sexp)[0] == TRUE;
-    }
-    if (has_ctx_last && !ctx_is_last && !all_lines.empty() && !all_lines.back().empty()) {
-      auto& ln = all_lines.back();
-      if (ln.back() == 0x00) {
-        ln.back() = 0x80;
-      } else {
-        ln.push_back(0x80);
-      }
-    }
-    
-    // 5. Build `encoded` list of raw token vectors
+    // 4. Build `encoded` list of raw token vectors
     bool return_all = symbols_compacted || (modified_positions.size() == all_lines.size());
     std::vector<size_t> out_indices;
     if (return_all) {
@@ -998,7 +981,7 @@ SEXP cpp_encode_chunk(SEXP val,
       SET_VECTOR_ELT(encoded, static_cast<R_xlen_t>(idx), r_vec);
     }
     
-    // 6. Serialize compacted `syms` as Pascal strings
+    // 5. Serialize compacted `syms` as Pascal strings
     size_t total_sym_bytes = 0;
     for (const auto& s : syms) {
       total_sym_bytes += 1 + (s.size() > 255 ? 255 : s.size());

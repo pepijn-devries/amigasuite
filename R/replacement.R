@@ -113,7 +113,7 @@ apply_struct_list_size_effects <- function(rule, raw_bytes, cmap, file_type, old
   raw_bytes
 }
 
-encode_leaf_field <- function(obj, tbl, row, rec, is_last = NULL) {
+encode_leaf_field <- function(obj, tbl, row, rec) {
   fname <- row$field_name[1L]
   val <- if (is.list(rec) && fname %in% names(rec)) rec[[fname]] else NULL
   if (nzchar(row$struct_type[1L])) {
@@ -149,8 +149,7 @@ encode_leaf_field <- function(obj, tbl, row, rec, is_last = NULL) {
   } else {
     NULL
   }
-  if (!is.null(ctx) && !is.null(is_last)) ctx$is_last <- isTRUE(is_last)
-  
+
   blen <- if (startsWith(row$byte_length[1L], "expr:")) {
     NA_real_
   } else {
@@ -208,13 +207,13 @@ encode_derived_size <- function(sub, k, payload_n, rec) {
   cpp_encode_chunk(val, sub$var_interpreter[k], blen, NULL)
 }
 
-encode_struct_element <- function(obj, tbl, ft, st, rec, is_last = NULL) {
+encode_struct_element <- function(obj, tbl, ft, st, rec) {
   sub <- .format_lib[.format_lib$file_type == ft & .format_lib$chunk_type == st, , drop = FALSE]
   parts <- vector("list", nrow(sub))
   extras <- list()
   for (k in seq_len(nrow(sub))) {
     if (sub$mutability[k] != "derived") {
-      p <- encode_leaf_field(obj, tbl, sub[k, ], rec, is_last = is_last)
+      p <- encode_leaf_field(obj, tbl, sub[k, ], rec)
       ex <- attr(p, "extra_edits", exact = TRUE)
       if (!is.null(ex)) extras[names(ex)] <- ex
       parts[[k]] <- p
@@ -230,7 +229,7 @@ encode_struct_element <- function(obj, tbl, ft, st, rec, is_last = NULL) {
   out
 }
 
-gather_edits <- function(x, cmap, ftype, rows, val, is_last = NULL) {
+gather_edits <- function(x, cmap, ftype, rows, val) {
   pid <- rows$parent_id[1L]
   parent_ct <- if (is.na(pid) || pid <= 1L) "file_body" else cmap$chunk_type[cmap$node_id == pid][1L]
   spec <- .format_lib[.format_lib$file_type == ftype & .format_lib$chunk_type == parent_ct & .format_lib$field_name == rows$field_name[1L], , drop = FALSE]
@@ -239,17 +238,17 @@ gather_edits <- function(x, cmap, ftype, rows, val, is_last = NULL) {
   
   if (is_list_field) return(gather_list_edits(x, cmap, ftype, rows, val))
   if (identical(rows$var_interpreter[1L], "struct")) return(gather_struct_edits(x, cmap, ftype, rows[1L, ], val))
-  make_leaf_patch(x, cmap, ftype, rows, val, is_last = is_last)
+  make_leaf_patch(x, cmap, ftype, rows, val)
 }
 
-gather_struct_edits <- function(x, cmap, ftype, parent_row, val, is_last = NULL) {
+gather_struct_edits <- function(x, cmap, ftype, parent_row, val) {
   kids <- cmap[!is.na(cmap$parent_id) & cmap$parent_id == parent_row$node_id, , drop = FALSE]
   if (nrow(kids) == 1L && kids$field_name[1L] %in% names(val)) {
-    return(gather_edits(x, cmap, ftype, kids[1L, , drop = FALSE], val[[kids$field_name[1L]]], is_last = is_last))
+    return(gather_edits(x, cmap, ftype, kids[1L, , drop = FALSE], val[[kids$field_name[1L]]]))
   }
   cur <- interpret_node(x, cmap, ftype, parent_row)
   unlist(lapply(intersect(names(val), kids$field_name), function(nm) {
-    if (identical(val[[nm]], cur[[nm]])) list() else gather_edits(x, cmap, ftype, kids[kids$field_name == nm, , drop = FALSE], val[[nm]], is_last = is_last)
+    if (identical(val[[nm]], cur[[nm]])) list() else gather_edits(x, cmap, ftype, kids[kids$field_name == nm, , drop = FALSE], val[[nm]])
   }), recursive = FALSE)
 }
 
@@ -288,11 +287,6 @@ order_list_patches <- function(add_patches, mod_patches, del_patches) {
   c(add_patches, mod_patches, del_patches)
 }
 
-attach_last_flag <- function(ctx, is_last) {
-  if (!is.null(ctx) && !is.null(is_last)) ctx$is_last <- isTRUE(is_last)
-  ctx
-}
-
 gather_list_edits <- function(obj, tbl, ft, rows, val) {
   elems <- tbl[!is.na(tbl$parent_id) & tbl$parent_id == rows$parent_id[1L] & tbl$field_name == rows$field_name[1L] & tbl$var_interpreter == "struct", , drop = FALSE]
   elems <- elems[order(elems$offset), , drop = FALSE]
@@ -315,7 +309,7 @@ gather_list_edits <- function(obj, tbl, ft, rows, val) {
   }
   add_patches <- list()
   if (length(val) > nrow(elems)) {
-    new_items <- lapply((nrow(elems) + 1L):length(val), function(j) encode_struct_element(obj, tbl, ft, st, val[[j]], is_last = (j == length(val))))
+    new_items <- lapply((nrow(elems) + 1L):length(val), function(j) encode_struct_element(obj, tbl, ft, st, val[[j]]))
     add_patches <- list(list(
       parent_id = elems$parent_id[1L],
       offset = elems$offset[nrow(elems)] + elems$byte_length[nrow(elems)] + elems$pad_bytes[nrow(elems)],
@@ -338,7 +332,7 @@ gather_list_edits <- function(obj, tbl, ft, rows, val) {
     }
   }
   
-  mod_patches <- unlist(lapply(seq_len(min(nrow(elems), length(val))), function(i) gather_struct_edits(obj, tbl, ft, elems[i, , drop = FALSE], val[[i]], is_last = (i == length(val)))), recursive = FALSE)
+  mod_patches <- unlist(lapply(seq_len(min(nrow(elems), length(val))), function(i) gather_struct_edits(obj, tbl, ft, elems[i, , drop = FALSE], val[[i]])), recursive = FALSE)
   
   del_patches <- list()
   if (length(val) < nrow(elems)) {
@@ -360,14 +354,13 @@ gather_list_edits <- function(obj, tbl, ft, rows, val) {
   edits
 }
 
-make_leaf_patch <- function(obj, tbl, ft, nodes, val, is_last = NULL) {
+make_leaf_patch <- function(obj, tbl, ft, nodes, val) {
   spec <- .format_lib[.format_lib$file_type == ft & .format_lib$chunk_type == nodes$chunk_type[1L] & .format_lib$field_name == nodes$field_name[1L], , drop = FALSE]
   if (nrow(spec) == 1L && spec$mutability[1L] %in% c("immutable", "derived")) stop(sprintf("Field '%s' is %s and cannot be modified.", nodes$field_name[1L], spec$mutability[1L]), call. = FALSE)
   deps <- if (nrow(spec) == 1L && nzchar(spec$interpret_dependencies[1L])) parse_dependencies(spec$interpret_dependencies[1L]) else character(0)
   stg <- if ("stage" %in% names(deps)) deps[["stage"]] else "post"
   if (identical(stg, "post") && "table" %in% names(deps)) val <- reverse_lookup(val, deps[["table"]], if ("mode" %in% names(deps)) deps[["mode"]] else "singular")
   ctx <- if (identical(stg, "pre")) build_decode_context(obj, tbl, nodes[1L, ], spec, deps) else NULL
-  if (!is.null(ctx) && !is.null(is_last)) ctx$is_last <- isTRUE(is_last)
   if (!is.null(ctx)) ctx$target_node_ids <- as.integer(nodes$node_id)
   enc <- cpp_encode_chunk(val, nodes$var_interpreter[1L], if (nrow(spec) == 1L && startsWith(spec$byte_length[1L], "expr:")) NA_real_ else as.numeric(nodes$byte_length[1L]), ctx)
   chunks <- if (is.list(enc) && !is.raw(enc)) enc[["value"]] else list(enc)
