@@ -155,6 +155,9 @@ test_that("new_amiga_basic constructs empty, single-line, and multi-line program
   expect_identical(as.integer(blank$Terminator), 0L)
   one_ln <- new_amiga_basic('PRINT "hi"')
   expect_identical(as.character(one_ln$Lines$Tokens), 'PRINT "hi"')
+  multi <- new_amiga_basic("10 a = 1\n20 PRINT \"hello world\"")
+  expect_identical(as.character(multi$Lines$Tokens), c("10 a = 1", '20 PRINT "hello world"'))
+  expect_identical(as.character(multi$SymbolTable), "a")
 })
 
 test_that("protected 0xF4 programs decrypt, edit in-place, and round-trip", {
@@ -164,4 +167,8 @@ test_that("protected 0xF4 programs decrypt, edit in-place, and round-trip", {
   dec$Lines$Tokens[1L] <- '10 n = 9 : PRINT n'
   enc$ProtectedData <- dec
   expect_identical(enc$ProtectedData$Lines$Tokens[1L], '10 n = 9 : PRINT n')
+  tmp_p <- tempfile(fileext = ".bas")
+  on.exit(unlink(tmp_p), add = TRUE)
+  write_amiga_raw(enc, tmp_p)
+  expect_identical(attr(read_amiga_raw(tmp_p), "file_type"), "amiga-basic-protected")
 })
