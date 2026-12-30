@@ -86,3 +86,32 @@ test_that("print.amiga_glyphs formats short and truncated glyph collections", {
   expect_true(any(grepl("<amiga_glyphs: 15 glyphs", out_long)))
   expect_true(any(grepl("\\.\\.\\.", out_long)))
 })
+
+test_that("print.amiga_raw tree mode and print.amiga_struct_list cover all branches", {
+  mod <- read_amiga_raw(system.file("example-files", "mod.intro", package = "amigasuite"))
+  
+  # tree = TRUE covers print_chunk_tree (run_len > 1L, scalar, nested struct, max_depth, and leaf stop)
+  out_tree1 <- capture.output(print(mod, tree = TRUE, max_depth = 1L))
+  expect_true(any(grepl("Structure:", out_tree1)))
+  expect_true(any(grepl("SampleInfo\\[1\\.\\.31\\]", out_tree1)))
+  
+  out_tree3 <- capture.output(print(mod, tree = TRUE, max_depth = 3L))
+  expect_true(any(grepl("Length", out_tree3)))
+  
+  # print.amiga_struct_list: non-list elements, max_items truncation, and fallback header
+  expect_output(print(mod$Patterns), "\\[1\\] <")
+  expect_output(print(mod$Samples, max_items = 2L), "\\.\\.\\. and 29 more entries")
+  
+  no_ctype <- mod$Patterns
+  attr(no_ctype, "chunk_type") <- NULL
+  expect_output(print(no_ctype), "<amiga_struct_list \\(")
+  
+  # IFF Chunks cover ChunkID + ChunkSize branch in print.amiga_struct_list
+  iff_files <- list.files(system.file("example-files", package = "amigasuite"), pattern = "\\.(iff|ilbm|8svx)$", full.names = TRUE)
+  if (length(iff_files) > 0L) {
+    iff_obj <- read_amiga_raw(iff_files[1L])
+    if ("Chunks" %in% names(iff_obj)) {
+      expect_output(print(iff_obj$Chunks), "\\[1\\] [A-Z0-9]{4}")
+    }
+  }
+})
