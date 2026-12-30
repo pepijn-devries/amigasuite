@@ -37,6 +37,9 @@
   [`print(`*`<amiga_animation>`*`)`](https://pepijn-devries.github.io/amigasuite/reference/new_amiga_animation.md)
   : Construct an Amiga Animation Object
 
+- [`new_amiga_basic()`](https://pepijn-devries.github.io/amigasuite/reference/new_amiga_basic.md)
+  : Construct a Tokenized or Protected AmigaBASIC File Object
+
 - [`new_amiga_bitmap()`](https://pepijn-devries.github.io/amigasuite/reference/new_amiga_bitmap.md)
   : Create an Amiga Indexed Bitmap Object
 
