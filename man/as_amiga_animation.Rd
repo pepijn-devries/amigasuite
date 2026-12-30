@@ -44,16 +44,15 @@ as_amiga_animation(x, ...)
 \item{...}{Additional arguments passed to methods (for \code{list} inputs,
 forwarded to \code{\link[=as_amiga_bitmap]{as_amiga_bitmap()}} when coercing non-\code{amiga_bitmap} frames).}
 
-\item{fps}{Numeric frame rate in frames per second. Defaults to \code{NULL}, which
-infers the frame rate from \code{ANHD} \code{RelTime} jiffies (\code{50 / RelTime} under
-\code{"PAL"} or \code{60 / RelTime} under \code{"NTSC"}, falling back to the vblank rate
-when absent or \code{0}).}
+\item{fps}{Numeric frame rate in frames per second (default \code{50} for PAL;
+use \code{60} for NTSC), or a positive numeric vector with one entry per frame.}
 
-\item{loop}{Logical indicating whether playback should loop. Defaults to
-\code{NULL}, which infers looping from \code{DPAN} or trailing loop-bridging frames.}
+\item{loop}{Logical indicating whether the animation should loop continuously
+(default \code{TRUE}).}
 
-\item{compression}{Integer IFF \code{ANIM} compression mode (\code{"byterun1"} or \code{"none"}, default
-\code{"byterun1"}).}
+\item{compression}{Character IFF \code{ANIM} delta-compression operation code stored
+on the object: \code{"none"} for uncompressed \code{BODY} frames or \code{"op5"} (default) for
+vertical byte delta (\code{DLTA}) encoding.}
 
 \item{video_standard}{Character vertical blanking standard used to convert
 \code{ANHD} \code{RelTime} jiffies to frames per second when \code{fps} is \code{NULL}:
@@ -67,7 +66,7 @@ duplicate the first two frames of the animation cycle.}
 An S3 object of class \code{c("amiga_animation", "list")}.
 }
 \description{
-Converts a \code{list} of frames (each an amiga_bitmap, \code{raster}, or color
-matrix), a single amiga_bitmap, or an amiga_iff object containing an
-\code{ANIM} form into an \code{amiga_animation} object.
+Converts a \code{list} of frames (each an \code{amiga_bitmap}, \code{raster}, or colour
+matrix), a single \code{amiga_bitmap}, or an \code{amiga_iff_animation}
+into an \code{amiga_animation} object.
 }

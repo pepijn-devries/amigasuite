@@ -1,20 +1,24 @@
 #' Construct an Amiga Animation Object
 #'
-#' Low-level constructor that validates a list of uniform amiga_bitmap frames
+#' Low-level constructor that validates a list of uniform `amiga_bitmap` frames
 #' and attaches animation playback attributes (`fps`, `loop`, and `compression`).
 #'
-#' @param frames A non-empty `list` of amiga_bitmap objects sharing identical
+#' @param frames A non-empty `list` of `amiga_bitmap` objects sharing identical
 #'   dimensions (`nrow`, `ncol`), `depth`, and `mode`.
 #' @param fps Numeric frame rate in frames per second (default `50` for PAL;
 #'   use `60` for NTSC), or a positive numeric vector with one entry per frame.
 #' @param loop Logical indicating whether the animation should loop continuously
 #'   (default `TRUE`).
-#' @param compression Integer IFF `ANIM` delta-compression operation code stored
+#' @param compression Character IFF `ANIM` delta-compression operation code stored
 #'   on the object: `"none"` for uncompressed `BODY` frames or `"op5"` (default) for
 #'   vertical byte delta (`DLTA`) encoding.
-#'
 #' @return An S3 object of class `c("amiga_animation", "list")`.
 #' @seealso [as_amiga_animation()], [as_amiga_bitmap()], [as_iff()]
+#' @examples
+#' f1 <- as_amiga_bitmap(matrix(c("#000000", "#FFFFFF"), 2, 2))
+#' f2 <- as_amiga_bitmap(matrix(c("#FFFFFF", "#000000"), 2, 2))
+#' anim <- new_amiga_animation(list(f1, f2), fps = 25)
+#' anim2 <- c(anim, f1)
 #' @export
 new_amiga_animation <- function(frames, fps = 50, loop = TRUE, compression = c("op5", "none")) {
   compression <- match.arg(compression)
@@ -25,18 +29,13 @@ new_amiga_animation <- function(frames, fps = 50, loop = TRUE, compression = c("
 
 #' Coerce Objects to an Amiga Animation
 #'
-#' Converts a `list` of frames (each an amiga_bitmap, `raster`, or color
-#' matrix), a single amiga_bitmap, or an amiga_iff object containing an
-#' `ANIM` form into an `amiga_animation` object.
+#' Converts a `list` of frames (each an `amiga_bitmap`, `raster`, or colour
+#' matrix), a single `amiga_bitmap`, or an `amiga_iff_animation`
+#' into an `amiga_animation` object.
 #'
 #' @param x Object to coerce (`amiga_animation`, `amiga_bitmap`, `list`, or
 #'   `amiga_iff` with form type `"ANIM"`).
-#' @param fps Numeric frame rate in frames per second. For `amiga_iff` inputs,
-#'   defaults to `NULL` so the rate is inferred from the `ANHD` timing header
-#'   when available (falling back to `50`).
-#' @param loop Logical indicating whether playback should loop (default `TRUE`).
-#' @param compression Integer IFF `ANIM` compression mode (`"byterun1"` or `"none"`, default
-#'   `"byterun1"`).
+#' @inheritParams new_amiga_animation
 #' @param ... Additional arguments passed to methods (for `list` inputs,
 #'   forwarded to [as_amiga_bitmap()] when coercing non-`amiga_bitmap` frames).
 #'
@@ -62,15 +61,9 @@ as_amiga_animation.list <- function(x, fps = 50, loop = TRUE, compression = c("o
 }
 
 #' @rdname as_amiga_animation
-#' @param fps Numeric frame rate in frames per second. Defaults to `NULL`, which
-#'   infers the frame rate from `ANHD` `RelTime` jiffies (`50 / RelTime` under
-#'   `"PAL"` or `60 / RelTime` under `"NTSC"`, falling back to the vblank rate
-#'   when absent or `0`).
 #' @param video_standard Character vertical blanking standard used to convert
 #'   `ANHD` `RelTime` jiffies to frames per second when `fps` is `NULL`:
 #'   `"PAL"` (`50` Hz, default) or `"NTSC"` (`60` Hz).
-#' @param loop Logical indicating whether playback should loop. Defaults to
-#'   `NULL`, which infers looping from `DPAN` or trailing loop-bridging frames.
 #' @param trim_loop Logical; if `TRUE` (default), strips the two trailing
 #'   loop-bridging frames typically appended by Amiga `ANIM` encoders when they
 #'   duplicate the first two frames of the animation cycle.
@@ -135,7 +128,7 @@ as_amiga_animation.amiga_iff_anim <- function(
 }
 
 #' @rdname new_amiga_animation
-#' @param x An amiga_animation object.
+#' @param x An `amiga_animation` object.
 #' @param i Integer, logical, or character index specifying frames to extract.
 #' @export
 `[.amiga_animation` <- function(x, i) {
@@ -157,7 +150,7 @@ as_amiga_animation.amiga_iff_anim <- function(
 }
 
 #' @rdname new_amiga_animation
-#' @param ... amiga_animation, amiga_bitmap, or `raster` objects to
+#' @param ... `amiga_animation`, `amiga_bitmap`, or `raster` objects to
 #'   concatenate (for `c.amiga_animation`), or additional arguments passed to
 #'   or from other methods (for `print.amiga_animation`).
 #' @export
@@ -201,14 +194,20 @@ c.amiga_animation <- function(...) {
 #' Validate Structural Invariants of an Amiga Animation Object
 #'
 #' Checks that `x` inherits from `"amiga_animation"`, contains at least one
-#' amiga_bitmap frame, and that all frames share identical dimensions, bit
-#' depth, display mode, and (for non-direct modes) color palettes, along with
+#' `amiga_bitmap` frame, and that all frames share identical dimensions, bit
+#' depth, display mode, and (for non-direct modes) colour palettes, along with
 #' valid playback attributes (`fps`, `loop`, and `compression`).
 #'
 #' @param x An object inheriting from `"amiga_animation"`.
 #' @param check_palette Logical; if `TRUE` (default), requires all non-direct
 #'   frames to share an identical `palette` attribute.
 #' @return Returns `x` invisibly if valid; otherwise throws an informative error.
+#' @examples
+#' f1 <- as_amiga_bitmap(matrix(c("#000000", "#FFFFFF"), 2, 2))
+#' f2 <- as_amiga_bitmap(matrix(c("#FFFFFF", "#000000"), 2, 2))
+#' anim <- new_amiga_animation(list(f1, f2), fps = 25)
+#' anim2 <- c(anim, f1)
+#' validate_amiga_animation(anim2[1:2])
 #' @export
 validate_amiga_animation <- function(x, check_palette = TRUE) {
   if (!inherits(x, "amiga_animation") || !is.list(x)) {

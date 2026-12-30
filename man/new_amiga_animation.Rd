@@ -21,7 +21,7 @@ new_amiga_animation(
 \method{print}{amiga_animation}(x, ...)
 }
 \arguments{
-\item{frames}{A non-empty \code{list} of amiga_bitmap objects sharing identical
+\item{frames}{A non-empty \code{list} of \code{amiga_bitmap} objects sharing identical
 dimensions (\code{nrow}, \code{ncol}), \code{depth}, and \code{mode}.}
 
 \item{fps}{Numeric frame rate in frames per second (default \code{50} for PAL;
@@ -30,15 +30,15 @@ use \code{60} for NTSC), or a positive numeric vector with one entry per frame.}
 \item{loop}{Logical indicating whether the animation should loop continuously
 (default \code{TRUE}).}
 
-\item{compression}{Integer IFF \code{ANIM} delta-compression operation code stored
+\item{compression}{Character IFF \code{ANIM} delta-compression operation code stored
 on the object: \code{"none"} for uncompressed \code{BODY} frames or \code{"op5"} (default) for
 vertical byte delta (\code{DLTA}) encoding.}
 
-\item{x}{An amiga_animation object.}
+\item{x}{An \code{amiga_animation} object.}
 
 \item{i}{Integer, logical, or character index specifying frames to extract.}
 
-\item{...}{amiga_animation, amiga_bitmap, or \code{raster} objects to
+\item{...}{\code{amiga_animation}, \code{amiga_bitmap}, or \code{raster} objects to
 concatenate (for \code{c.amiga_animation}), or additional arguments passed to
 or from other methods (for \code{print.amiga_animation}).}
 }
@@ -46,8 +46,14 @@ or from other methods (for \code{print.amiga_animation}).}
 An S3 object of class \code{c("amiga_animation", "list")}.
 }
 \description{
-Low-level constructor that validates a list of uniform amiga_bitmap frames
+Low-level constructor that validates a list of uniform \code{amiga_bitmap} frames
 and attaches animation playback attributes (\code{fps}, \code{loop}, and \code{compression}).
+}
+\examples{
+f1 <- as_amiga_bitmap(matrix(c("#000000", "#FFFFFF"), 2, 2))
+f2 <- as_amiga_bitmap(matrix(c("#FFFFFF", "#000000"), 2, 2))
+anim <- new_amiga_animation(list(f1, f2), fps = 25)
+anim2 <- c(anim, f1)
 }
 \seealso{
 \code{\link[=as_amiga_animation]{as_amiga_animation()}}, \code{\link[=as_amiga_bitmap]{as_amiga_bitmap()}}, \code{\link[=as_iff]{as_iff()}}
