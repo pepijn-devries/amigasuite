@@ -113,19 +113,131 @@ apply_struct_list_size_effects <- function(rule, raw_bytes, cmap, file_type, old
   raw_bytes
 }
 
-encode_struct_element <- function(ft, st, rec) {
+encode_leaf_field <- function(obj, tbl, row, rec) {
+  fname <- row$field_name[1L]
+  val <- if (is.list(rec) && fname %in% names(rec)) rec[[fname]] else NULL
+  if (nzchar(row$struct_type[1L])) {
+    return(encode_struct_element(obj, tbl, row$file_type[1L], row$struct_type[1L], val))
+  }
+  
+  deps <- if (nzchar(row$interpret_dependencies[1L])) {
+    parse_dependencies(row$interpret_dependencies[1L])
+  } else {
+    character(0)
+  }
+  stg <- if ("stage" %in% names(deps)) deps[["stage"]] else "post"
+  
+  if (identical(stg, "post") && "table" %in% names(deps)) {
+    val <- reverse_lookup(
+      val,
+      deps[["table"]],
+      if ("mode" %in% names(deps)) deps[["mode"]] else "singular"
+    )
+  }
+  
+  ctx <- if (identical(stg, "pre")) {
+    dummy_node <- data.frame(
+      node_id = NA_integer_,
+      parent_id = NA_integer_,
+      chunk_type = row$chunk_type[1L],
+      field_name = fname,
+      offset = 0L,
+      byte_length = NA_real_,
+      stringsAsFactors = FALSE
+    )
+    build_decode_context(obj, tbl, dummy_node, row, deps)
+  } else {
+    NULL
+  }
+
+  blen <- if (startsWith(row$byte_length[1L], "expr:")) {
+    NA_real_
+  } else {
+    suppressWarnings(as.numeric(row$byte_length[1L]))
+  }
+  
+  enc <- cpp_encode_chunk(val, row$var_interpreter[1L], blen, ctx)
+  if (is.list(enc) && !is.raw(enc)) {
+    res <- enc[["value"]][[1L]]
+    extra_nms <- setdiff(names(enc), c("value", "value_node_ids"))
+    if (length(extra_nms) > 0L) {
+      attr(res, "extra_edits") <- enc[extra_nms]
+    }
+    return(res)
+  }
+  enc
+}
+
+encode_derived_size <- function(sub, k, payload_n, rec) {
+  fname <- sub$field_name[k]
+  val <- rec[[fname]]
+  
+  if (is.null(val)) {
+    siblings <- sub[-k, , drop = FALSE]
+    
+    # 1. Check sibling size_field assignments: "expr:<fname> = <formula>"
+    sf_pat <- paste0("^expr:\\s*", fname, "\\s*=")
+    sf_hits <- grep(sf_pat, siblings$size_field)
+    if (length(sf_hits) > 0L) {
+      rhs <- sub(sf_pat, "", siblings$size_field[sf_hits[1L]])
+      val <- eval(parse(text = rhs), envir = list(new_bytes = payload_n))
+    } else {
+      # 2. Check sibling byte_length expressions: "expr:<fname> [+- offset]"
+      bl_pat <- paste0("^expr:\\s*", fname, "(?:\\s*([+-])\\s*([0-9]+))?\\s*$")
+      for (bl in siblings$byte_length) {
+        m <- regexec(bl_pat, bl)
+        parts <- regmatches(bl, m)[[1L]]
+        if (length(parts) >= 1L && nzchar(parts[1L])) {
+          op <- if (length(parts) >= 2L) parts[2L] else ""
+          off <- if (length(parts) >= 3L && nzchar(parts[3L])) as.numeric(parts[3L]) else 0
+          val <- if (identical(op, "-")) {
+            payload_n + off
+          } else if (identical(op, "+")) {
+            payload_n - off
+          } else {
+            payload_n
+          }
+          break
+        }
+      }
+    }
+  }
+  
+  blen <- suppressWarnings(as.numeric(sub$byte_length[k]))
+  cpp_encode_chunk(val, sub$var_interpreter[k], blen, NULL)
+}
+
+encode_struct_element <- function(obj, tbl, ft, st, rec) {
   sub <- .format_lib[.format_lib$file_type == ft & .format_lib$chunk_type == st, , drop = FALSE]
-  raw_parts <- lapply(seq_len(nrow(sub)), function(k) {
-    val <- rec[[sub$field_name[k]]]
-    if (nzchar(sub$struct_type[k])) encode_struct_element(ft, sub$struct_type[k], val) else cpp_encode_chunk(val, sub$var_interpreter[k], suppressWarnings(as.numeric(sub$byte_length[k])), NULL)
-  })
-  unlist(raw_parts, use.names = FALSE)
+  parts <- vector("list", nrow(sub))
+  extras <- list()
+  for (k in seq_len(nrow(sub))) {
+    if (sub$mutability[k] != "derived") {
+      p <- encode_leaf_field(obj, tbl, sub[k, ], rec)
+      ex <- attr(p, "extra_edits", exact = TRUE)
+      if (!is.null(ex)) extras[names(ex)] <- ex
+      parts[[k]] <- p
+    }
+  }
+  for (k in seq_len(nrow(sub))) {
+    if (sub$mutability[k] == "derived") {
+      parts[[k]] <- encode_derived_size(sub, k, sum(lengths(parts)), rec)
+    }
+  }
+  out <- unlist(parts, use.names = FALSE)
+  if (length(extras) > 0L) attr(out, "extra_edits") <- extras
+  out
 }
 
 gather_edits <- function(x, cmap, ftype, rows, val) {
-  if (identical(rows$var_interpreter[1L], "struct_list") || nrow(rows) > 1L) return(gather_list_edits(x, cmap, ftype, rows, val))
+  pid <- rows$parent_id[1L]
+  parent_ct <- if (is.na(pid) || pid <= 1L) "file_body" else cmap$chunk_type[cmap$node_id == pid][1L]
+  spec <- .format_lib[.format_lib$file_type == ftype & .format_lib$chunk_type == parent_ct & .format_lib$field_name == rows$field_name[1L], , drop = FALSE]
+  is_list_field <- (nrow(spec) == 1L && identical(spec$var_interpreter[1L], "struct_list")) ||
+    identical(rows$var_interpreter[1L], "struct_list") || nrow(rows) > 1L
+  
+  if (is_list_field) return(gather_list_edits(x, cmap, ftype, rows, val))
   if (identical(rows$var_interpreter[1L], "struct")) return(gather_struct_edits(x, cmap, ftype, rows[1L, ], val))
-  # Encode single leaf node + any side_effects / size_field into a list of patch records
   make_leaf_patch(x, cmap, ftype, rows, val)
 }
 
@@ -157,10 +269,34 @@ update_amiga_node <- function(obj, rows, val) {
   map_raw_data(buf, ft, attr(obj, "source_path"))
 }
 
+coerce_atomic_list <- function(val, ft, st) {
+  sub <- .format_lib[
+    trimws(.format_lib$file_type) == trimws(ft) &
+      trimws(.format_lib$chunk_type) == trimws(st),
+    , drop = FALSE
+  ]
+  ed_cols <- trimws(sub$field_name[!is.na(sub$mutability) & trimws(sub$mutability) == "editable"])
+  if (length(ed_cols) == 1L) {
+    lapply(as.list(val), function(v) stats::setNames(list(v), ed_cols))
+  } else {
+    as.list(val)
+  }
+}
+
+order_list_patches <- function(add_patches, mod_patches, del_patches) {
+  c(add_patches, mod_patches, del_patches)
+}
+
 gather_list_edits <- function(obj, tbl, ft, rows, val) {
   elems <- tbl[!is.na(tbl$parent_id) & tbl$parent_id == rows$parent_id[1L] & tbl$field_name == rows$field_name[1L] & tbl$var_interpreter == "struct", , drop = FALSE]
   elems <- elems[order(elems$offset), , drop = FALSE]
   if (all(rows$var_interpreter == "struct")) elems <- elems[elems$node_id %in% rows$node_id, , drop = FALSE]
+  st <- if (nrow(elems) > 0L) elems$chunk_type[1L] else rows$struct_type[1L]
+  # Core atomic-coercion & empty-list fallback pattern
+  if (is.atomic(val) && !is.null(val)) {
+    val <- coerce_atomic_list(val, ft, st)
+  }
+  
   if (is.data.frame(val)) {
     cur <- records_to_df(lapply(seq_len(nrow(elems)), function(i) interpret_node(obj, tbl, ft, elems[i, , drop = FALSE])))
     return(unlist(lapply(intersect(names(val), names(cur)), function(col) {
@@ -171,9 +307,44 @@ gather_list_edits <- function(obj, tbl, ft, rows, val) {
       make_leaf_patch(obj, tbl, ft, krows[order(krows$offset), , drop = FALSE][changed, , drop = FALSE], v_new[changed])
     }), recursive = FALSE))
   }
-  edits <- unlist(lapply(seq_len(min(nrow(elems), length(val))), function(i) gather_struct_edits(obj, tbl, ft, elems[i, , drop = FALSE], val[[i]])), recursive = FALSE)
-  if (length(val) > nrow(elems)) edits <- c(edits, list(list(parent_id = elems$parent_id[1L], offset = elems$offset[nrow(elems)] + elems$byte_length[nrow(elems)] + elems$pad_bytes[nrow(elems)], old_len = 0L, new_bytes = unlist(lapply((nrow(elems) + 1L):length(val), function(j) encode_struct_element(ft, elems$chunk_type[1L], val[[j]]))))))
-  if (length(val) < nrow(elems)) edits <- c(edits, list(list(parent_id = elems$parent_id[1L], offset = elems$offset[length(val) + 1L], old_len = sum(elems$byte_length[(length(val) + 1L):nrow(elems)] + elems$pad_bytes[(length(val) + 1L):nrow(elems)]), new_bytes = raw(0))))
+  add_patches <- list()
+  if (length(val) > nrow(elems)) {
+    new_items <- lapply((nrow(elems) + 1L):length(val), function(j) encode_struct_element(obj, tbl, ft, st, val[[j]]))
+    add_patches <- list(list(
+      parent_id = elems$parent_id[1L],
+      offset = elems$offset[nrow(elems)] + elems$byte_length[nrow(elems)] + elems$pad_bytes[nrow(elems)],
+      old_len = 0L,
+      new_bytes = unlist(new_items, use.names = FALSE)
+    ))
+    for (item in new_items) {
+      ex <- attr(item, "extra_edits", exact = TRUE)
+      for (nm in names(ex)) {
+        row <- tbl[tbl$field_name == nm, , drop = FALSE]
+        if (nrow(row) == 1L) {
+          add_patches[[length(add_patches) + 1L]] <- list(
+            parent_id = row$parent_id[1L],
+            offset = row$offset[1L],
+            old_len = row$byte_length[1L],
+            new_bytes = ex[[nm]]
+          )
+        }
+      }
+    }
+  }
+  
+  mod_patches <- unlist(lapply(seq_len(min(nrow(elems), length(val))), function(i) gather_struct_edits(obj, tbl, ft, elems[i, , drop = FALSE], val[[i]])), recursive = FALSE)
+  
+  del_patches <- list()
+  if (length(val) < nrow(elems)) {
+    del_patches <- list(list(
+      parent_id = elems$parent_id[1L],
+      offset = elems$offset[length(val) + 1L],
+      old_len = sum(elems$byte_length[(length(val) + 1L):nrow(elems)] + elems$pad_bytes[(length(val) + 1L):nrow(elems)]),
+      new_bytes = raw(0)
+    ))
+  }
+  
+  edits <- c(add_patches, mod_patches, del_patches)
   if (length(val) != nrow(elems)) {
     pid <- elems$parent_id[1L]
     parent_ct <- if (is.na(pid) || pid <= 1L) "file_body" else tbl$chunk_type[tbl$node_id == pid][1L]
@@ -198,32 +369,6 @@ make_leaf_patch <- function(obj, tbl, ft, nodes, val) {
   if (is.list(enc) && !is.raw(enc)) for (nm in setdiff(names(enc), c("value", "value_node_ids"))) { r <- tbl[tbl$field_name == nm, , drop = FALSE]; if (nrow(r) == 1L) out[[length(out) + 1L]] <- list(parent_id = r$parent_id[1L], offset = r$offset[1L], old_len = r$byte_length[1L], new_bytes = enc[[nm]]) }
   for (idx in seq_len(nrow(nodes))) { se <- apply_size_side_effect(spec, nodes[idx, , drop = FALSE], length(chunks[[idx]]), tbl); if (!is.null(se)) out[[length(out) + 1L]] <- list(parent_id = se$row$parent_id, offset = se$row$offset, old_len = se$row$byte_length, new_bytes = se$bytes) }
   out
-}
-
-gather_list_edits <- function(obj, tbl, ft, rows, val) {
-  elems <- tbl[!is.na(tbl$parent_id) & tbl$parent_id == rows$parent_id[1L] & tbl$field_name == rows$field_name[1L] & tbl$var_interpreter == "struct", , drop = FALSE]
-  elems <- elems[order(elems$offset), , drop = FALSE]
-  if (all(rows$var_interpreter == "struct")) elems <- elems[elems$node_id %in% rows$node_id, , drop = FALSE]
-  if (is.data.frame(val)) {
-    cur <- records_to_df(lapply(seq_len(nrow(elems)), function(i) interpret_node(obj, tbl, ft, elems[i, , drop = FALSE])))
-    return(unlist(lapply(intersect(names(val), names(cur)), function(col) {
-      v_new <- as.vector(val[[col]]); v_old <- as.vector(cur[[col]])
-      changed <- which(v_new != v_old | is.na(v_new) != is.na(v_old))
-      if (length(changed) == 0L) return(list())
-      krows <- tbl[tbl$parent_id %in% elems$node_id & tbl$field_name == col, , drop = FALSE]
-      make_leaf_patch(obj, tbl, ft, krows[order(krows$offset), , drop = FALSE][changed, , drop = FALSE], v_new[changed])
-    }), recursive = FALSE))
-  }
-  edits <- unlist(lapply(seq_len(min(nrow(elems), length(val))), function(i) gather_struct_edits(obj, tbl, ft, elems[i, , drop = FALSE], val[[i]])), recursive = FALSE)
-  if (length(val) > nrow(elems)) edits <- c(edits, list(list(parent_id = elems$parent_id[1L], offset = elems$offset[nrow(elems)] + elems$byte_length[nrow(elems)] + elems$pad_bytes[nrow(elems)], old_len = 0L, new_bytes = unlist(lapply((nrow(elems) + 1L):length(val), function(j) encode_struct_element(ft, elems$chunk_type[1L], val[[j]]))))))
-  if (length(val) < nrow(elems)) edits <- c(edits, list(list(parent_id = elems$parent_id[1L], offset = elems$offset[length(val) + 1L], old_len = sum(elems$byte_length[(length(val) + 1L):nrow(elems)] + elems$pad_bytes[(length(val) + 1L):nrow(elems)]), new_bytes = raw(0))))
-  if (length(val) != nrow(elems)) {
-    pid <- elems$parent_id[1L]
-    parent_ct <- if (is.na(pid) || pid <= 1L) "file_body" else tbl$chunk_type[tbl$node_id == pid][1L]
-    spec <- .format_lib[.format_lib$file_type == ft & .format_lib$chunk_type == parent_ct & .format_lib$field_name == elems$field_name[1L], , drop = FALSE]
-    attr(edits, "resize") <- list(rule = spec, old_count = nrow(elems), new_count = length(val))
-  }
-  edits
 }
 
 find_top_field <- function(tbl, name) {

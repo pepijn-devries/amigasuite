@@ -617,6 +617,57 @@ public:
     }
   }
   
+  // Generic dual-table rolling-counter XOR + additive bias stream cipher
+  static std::vector<uint8_t> crypt_rolling_xor(
+      const uint8_t* data,
+      size_t len,
+      const std::vector<uint8_t>& key1,
+      const std::vector<uint8_t>& key2,
+      bool decrypt = true,
+      int c1_step = 1,
+      int c2_step = 1) {
+    if (key1.empty() || key2.empty()) {
+      throw std::invalid_argument("Key tables for rolling XOR cipher cannot be empty.");
+    }
+    size_t n1 = key1.size();
+    size_t n2 = key2.size();
+    size_t c1 = n1;
+    size_t c2 = n2;
+    
+    std::vector<uint8_t> out(len);
+    for (size_t i = 0; i < len; ++i) {
+      uint8_t ks = static_cast<uint8_t>(key1[c1 - 1] ^ key2[c2 - 1]);
+      if (decrypt) {
+        uint8_t unshifted = static_cast<uint8_t>(data[i] - static_cast<uint8_t>(c1));
+        out[i] = static_cast<uint8_t>((unshifted ^ ks) + static_cast<uint8_t>(c2));
+      } else {
+        uint8_t unshifted = static_cast<uint8_t>(data[i] - static_cast<uint8_t>(c2));
+        out[i] = static_cast<uint8_t>((unshifted ^ ks) + static_cast<uint8_t>(c1));
+      }
+      if (c1_step != 0) {
+        c1 = (c1 == 1) ? n1 : (c1 - 1);
+      }
+      if (c2_step != 0) {
+        c2 = (c2 == 1) ? n2 : (c2 - 1);
+      }
+    }
+    return out;
+  }
+  
+  // AmigaBASIC protected (SAVE ...,P) stream cipher (0xF4 payload)
+  static std::vector<uint8_t> crypt_amiga_basic(
+      const uint8_t* data,
+      size_t len,
+      bool decrypt = true) {
+    static const std::vector<uint8_t> k1 = {
+      0x24, 0xA2, 0x45, 0x24, 0x12, 0x51, 0x00, 0x75, 0x16, 0x38, 0x00
+    };
+    static const std::vector<uint8_t> k2 = {
+      0x52, 0x04, 0x66, 0x71, 0x69, 0x73, 0x29, 0x00, 0x12, 0x51, 0x24, 0xA3, 0x44
+    };
+    return crypt_rolling_xor(data, len, k1, k2, decrypt, 1, 1);
+  }
+  
 };
 
 } // namespace amigasuite

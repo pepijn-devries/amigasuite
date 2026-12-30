@@ -480,6 +480,19 @@ SEXP cpp_decode_chunk(cpp11::raws raw_vec,
     out[0] = line;
     return attach_amiga_attrs(out, var_interpreter, len, is_variable_length);
   }
+  if (var_interpreter == "amiga_basic_protected") {
+    if (off + len > view.size) {
+      throw std::out_of_range("Raw slice exceeds file size");
+    }
+    auto plain = amigasuite::Codec::crypt_amiga_basic(view.data + off, len, true);
+    writable::raws bas_raw(plain.size() + 1);
+    RAW(bas_raw)[0] = 0xF5;
+    if (!plain.empty()) {
+      std::memcpy(RAW(bas_raw) + 1, plain.data(), plain.size());
+    }
+    cpp11::function ctor = cpp11::package("amigasuite")["new_amiga_raw"];
+    return ctor(bas_raw, cpp11::named_arg("file_type") = "amiga-basic");
+  }
   if (var_interpreter == "amiga_bitmap") {
     if (off + len > view.size) {
       throw std::out_of_range("Raw slice exceeds file size");
@@ -897,13 +910,12 @@ SEXP cpp_encode_chunk(SEXP val,
   }
   
   if (amiga_type == "amiga_basic_tokens") {
-    
     if (TYPEOF(val) != STRSXP) {
       throw std::invalid_argument("Expected character vector for 'amiga_basic_tokens'");
     }
     auto tbl = token_table_from_context(context);
     auto syms = symbols_from_context(context);
-
+    
     // 1. Load all existing raw token lines from context$fields$Tokens (if provided)
     SEXP fields = get_list_element(context, "fields");
     SEXP all_tok_sexp = get_list_element(fields, "Tokens");
@@ -948,22 +960,28 @@ SEXP cpp_encode_chunk(SEXP val,
     
     // 3. Compact `syms` across all program lines and remap indices in place
     bool symbols_compacted = amigasuite::compact_basic_symbols(all_lines, syms, tbl);
-
-    // 4. Pack modified token slices and serialized SymbolTable safely
-    bool return_all = symbols_compacted && !all_lines.empty();
-    size_t out_count = return_all ? all_lines.size() : modified_positions.size();
-    cpp11::writable::list encoded(out_count);
-    for (size_t k = 0; k < out_count; ++k) {
-      const auto& line_bytes = return_all ? all_lines[k] : all_lines[modified_positions[k]];
-      SEXP line_sexp = PROTECT(Rf_allocVector(RAWSXP, static_cast<R_xlen_t>(line_bytes.size())));
-      if (!line_bytes.empty()) {
-        std::memcpy(RAW(line_sexp), line_bytes.data(), line_bytes.size());
-      }
-      encoded[k] = line_sexp;
-      UNPROTECT(1);
+    
+    // 4. Build `encoded` list of raw token vectors
+    bool return_all = symbols_compacted || (modified_positions.size() == all_lines.size());
+    std::vector<size_t> out_indices;
+    if (return_all) {
+      out_indices.resize(all_lines.size());
+      std::iota(out_indices.begin(), out_indices.end(), 0);
+    } else {
+      out_indices = modified_positions;
     }
     
-    // --- REPLACE auto sym_bytes / SEXP sym_sexp WITH THIS ---
+    SEXP encoded = PROTECT(Rf_allocVector(VECSXP, static_cast<R_xlen_t>(out_indices.size())));
+    for (size_t idx = 0; idx < out_indices.size(); ++idx) {
+      const auto& buf = all_lines[out_indices[idx]];
+      SEXP r_vec = Rf_allocVector(RAWSXP, static_cast<R_xlen_t>(buf.size()));
+      if (!buf.empty()) {
+        std::memcpy(RAW(r_vec), buf.data(), buf.size());
+      }
+      SET_VECTOR_ELT(encoded, static_cast<R_xlen_t>(idx), r_vec);
+    }
+    
+    // 5. Serialize compacted `syms` as Pascal strings
     size_t total_sym_bytes = 0;
     for (const auto& s : syms) {
       total_sym_bytes += 1 + (s.size() > 255 ? 255 : s.size());
@@ -979,7 +997,6 @@ SEXP cpp_encode_chunk(SEXP val,
         pos += n;
       }
     }
-    // -------------------------------------------------------
     
     SEXP all_ids_sexp = (all_tok_sexp != R_NilValue)
       ? Rf_getAttrib(all_tok_sexp, Rf_install("node_ids"))
@@ -998,8 +1015,21 @@ SEXP cpp_encode_chunk(SEXP val,
     if (has_all_ids) SET_STRING_ELT(nms, 2, Rf_mkChar("value_node_ids"));
     Rf_setAttrib(res, R_NamesSymbol, nms);
     
-    UNPROTECT(3);
+    UNPROTECT(4);
     return res;
+  }
+  if (amiga_type == "amiga_basic_protected") {
+    if (Rf_inherits(val, "amiga_raw") && TYPEOF(val) == RAWSXP) {
+      size_t n = static_cast<size_t>(Rf_xlength(val));
+      if (n < 1 || RAW(val)[0] != 0xF5) {
+        throw std::invalid_argument("Expected tokenized 'amiga-basic' object starting with 0xF5");
+      }
+      auto enc = amigasuite::Codec::crypt_amiga_basic(
+        reinterpret_cast<const uint8_t*>(RAW(val)) + 1, n - 1, false
+      );
+      return to_cpp11_raws(enc);
+    }
+    throw std::invalid_argument("Expected an 'amiga-basic' object for 'amiga_basic_protected'");
   }
   if (amiga_type == "iff_body") {
     if (Rf_inherits(val, "amiga_bitmap")) {
