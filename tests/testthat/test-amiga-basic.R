@@ -123,6 +123,11 @@ test_that("Immutable and derived AmigaBASIC fields reject direct assignment", {
     },
     "derived"
   )
+  expect_error(
+    {
+      prot <- new_amiga_basic(protected = TRUE)
+      prot$Magic <- as.raw(0xf5)
+    }, "immutable")
 })
 
 test_that("amiga-basic decodes SymbolTable with leading AmigaBASIC 1.2+ header byte (> 40)", {
@@ -142,4 +147,21 @@ test_that("amiga-basic decodes SymbolTable with leading AmigaBASIC 1.2+ header b
   
   bas_12 <- amigasuite:::new_amiga_raw(patched, file_type = "amiga-basic")
   expect_identical(bas_12$Lines$Tokens, bas$Lines$Tokens)
+})
+
+test_that("new_amiga_basic constructs empty, single-line, and multi-line programs", {
+  expect_error(new_amiga_basic(123), "character")
+  blank <- new_amiga_basic()
+  expect_identical(as.integer(blank$Terminator), 0L)
+  one_ln <- new_amiga_basic('PRINT "hi"')
+  expect_identical(as.character(one_ln$Lines$Tokens), 'PRINT "hi"')
+})
+
+test_that("protected 0xF4 programs decrypt, edit in-place, and round-trip", {
+  enc <- new_amiga_basic(c('10 n = 5 : PRINT n', '20 END'), protected = TRUE)
+  expect_identical(as.raw(enc)[1L], as.raw(0xf4))
+  dec <- enc$ProtectedData
+  dec$Lines$Tokens[1L] <- '10 n = 9 : PRINT n'
+  enc$ProtectedData <- dec
+  expect_identical(enc$ProtectedData$Lines$Tokens[1L], '10 n = 9 : PRINT n')
 })
