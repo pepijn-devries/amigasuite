@@ -20,8 +20,8 @@ new_amiga_basic <- function(code = character(0), protected = FALSE) {
   lines <- unlist(strsplit(code, "\r?\n"), use.names = FALSE)
   lines <- lines[nzchar(trimws(lines))]
   
-  bas_obj <- new_amiga_raw(as.raw(c(0xF5L, 0x80L, 0x01L, 0x00L, 0x00L)), file_type = "amiga-basic")
   if (length(lines) > 0L) {
+    bas_obj <- new_amiga_raw(as.raw(c(0xF5L, 0x80L, 0x01L, 0x00L, 0x00L)), file_type = "amiga-basic")
     bas_obj$Lines <- lines
   } else {
     bas_obj <- new_amiga_raw(as.raw(c(0xF5L, 0x80L, 0x00L, 0x00L)), file_type = "amiga-basic")
