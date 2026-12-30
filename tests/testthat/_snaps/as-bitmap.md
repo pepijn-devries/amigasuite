@@ -9,7 +9,7 @@
     direct_lab = "b4f61c3e374589982f14974cf270abcd", "direct_sqrt-rgb" = "b4f61c3e374589982f14974cf270abcd", 
     direct_rgb = "b4f61c3e374589982f14974cf270abcd")
 
-# as_amiga_bitmap snapshots quantizers, weight_power, and dithering kernels
+# as_amiga_bitmap snapshots quantisers, weight_power, and dithering kernels
 
     "f34246ef2a76263036beeb6a0c7dbd34"
 

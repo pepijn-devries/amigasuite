@@ -4,9 +4,9 @@
 
 namespace amigasuite {
 
-inline uint8_t snap_channel(int v, int color_bits) {
+inline uint8_t snap_channel(int v, int colour_bits) {
   v = std::max(0, std::min(255, v));
-  if (color_bits == 12) {
+  if (colour_bits == 12) {
     int c4 = (v + 8) / 17;
     return static_cast<uint8_t>(std::max(0, std::min(15, c4)) * 17);
   }
@@ -58,16 +58,16 @@ float metric_dist_sq(const Color3& a, const Color3& b, ColorSpace /* space */) {
   return static_cast<float>(std::round(sum * 100.0) * 0.01);
 }
 
-std::vector<Rgb8> quantize_palette(
+std::vector<Rgb8> quantise_palette(
     const uint32_t* rgb_pixels, size_t n_pixels,
-    int n_colors, int color_bits, ColorSpace space, float weight_power = 0.0f) {
+    int n_colours, int colour_bits, ColorSpace space, float weight_power = 0.0f) {
   
-  // In C++ (quantize_palette):
+  // In C++ (quantise_palette):
   if (std::isnan(weight_power) || weight_power < 0.0f || weight_power > 1.0f) {
     throw std::invalid_argument("weight_power must be between 0 and 1");
   }
   
-  if (n_colors <= 0 || n_pixels == 0) return {};
+  if (n_colours <= 0 || n_pixels == 0) return {};
   
   struct HistEntry {
     uint8_t r, g, b;
@@ -80,9 +80,9 @@ std::vector<Rgb8> quantize_palette(
   counts.reserve(std::min<size_t>(n_pixels, 4096));
   for (size_t i = 0; i < n_pixels; ++i) {
     uint32_t px = rgb_pixels[i];
-    uint8_t r = snap_channel((px >> 16) & 0xFF, color_bits);
-    uint8_t g = snap_channel((px >> 8) & 0xFF, color_bits);
-    uint8_t b = snap_channel(px & 0xFF, color_bits);
+    uint8_t r = snap_channel((px >> 16) & 0xFF, colour_bits);
+    uint8_t g = snap_channel((px >> 8) & 0xFF, colour_bits);
+    uint8_t b = snap_channel(px & 0xFF, colour_bits);
     uint32_t key = (static_cast<uint32_t>(r) << 16) |
       (static_cast<uint32_t>(g) << 8) | b;
     counts[key]++;
@@ -105,7 +105,7 @@ std::vector<Rgb8> quantize_palette(
   });
   
   // Exact fast path if unique colors already fit in palette
-  if (static_cast<int>(entries.size()) <= n_colors) {
+  if (static_cast<int>(entries.size()) <= n_colours) {
     std::stable_sort(entries.begin(), entries.end(),
                      [](const HistEntry& a, const HistEntry& b) { return a.count > b.count; });
     std::vector<Rgb8> pal;
@@ -135,7 +135,7 @@ std::vector<Rgb8> quantize_palette(
     float d0 = max0 - min0, d1 = max1 - min1, d2 = max2 - min2;
     int axis = (d0 >= d1 && d0 >= d2) ? 0 : ((d1 >= d2) ? 1 : 2);
     float max_span = std::max({d0, d1, d2});
-    // In compute_box inside quantize_palette():
+    // In compute_box inside quantise_palette():
     float w_factor = (weight_power > 0.0f)
       ? std::pow(static_cast<float>(weight), weight_power)
         : 1.0f;
@@ -144,10 +144,10 @@ std::vector<Rgb8> quantize_palette(
   };
   
   std::vector<Box> boxes;
-  boxes.reserve(n_colors);
+  boxes.reserve(n_colours);
   boxes.push_back(compute_box(0, entries.size()));
   
-  while (static_cast<int>(boxes.size()) < n_colors) {
+  while (static_cast<int>(boxes.size()) < n_colours) {
     auto best_it = std::max_element(
       boxes.begin(), boxes.end(),
       [](const Box& a, const Box& b) { return a.score < b.score; });
@@ -201,9 +201,9 @@ std::vector<Rgb8> quantize_palette(
     }
     if (w > 0.0) {
       Rgb8 col{
-        snap_channel(static_cast<int>(std::llround(sr / w)), color_bits),
-        snap_channel(static_cast<int>(std::llround(sg / w)), color_bits),
-        snap_channel(static_cast<int>(std::llround(sb / w)), color_bits)
+        snap_channel(static_cast<int>(std::llround(sr / w)), colour_bits),
+        snap_channel(static_cast<int>(std::llround(sg / w)), colour_bits),
+        snap_channel(static_cast<int>(std::llround(sb / w)), colour_bits)
       };
       raw_pal.push_back({col, static_cast<uint64_t>(std::llround(w))});
     }
@@ -257,7 +257,7 @@ std::vector<Rgb8> seed_ham_centers(const std::vector<Rgb8>& u,
 void refine_ham_centers(std::vector<Rgb8>& c,
                         const std::vector<Rgb8>& u,
                         const std::vector<double>& w,
-                        int color_bits,
+                        int colour_bits,
                         ColorSpace space) {
   std::vector<Color3> um(u.size());
   for (size_t i = 0; i < u.size(); ++i) {
@@ -296,9 +296,9 @@ void refine_ham_centers(std::vector<Rgb8>& c,
     for (size_t j = 0; j < c.size(); ++j) {
       if (sw[j] > 0.0) {
         Rgb8 next_c{
-          snap_channel(static_cast<int>(std::llround(sr[j] / sw[j])), color_bits),
-          snap_channel(static_cast<int>(std::llround(sg[j] / sw[j])), color_bits),
-          snap_channel(static_cast<int>(std::llround(sb[j] / sw[j])), color_bits)
+          snap_channel(static_cast<int>(std::llround(sr[j] / sw[j])), colour_bits),
+          snap_channel(static_cast<int>(std::llround(sg[j] / sw[j])), colour_bits),
+          snap_channel(static_cast<int>(std::llround(sb[j] / sw[j])), colour_bits)
         };
         if (next_c.r != c[j].r || next_c.g != c[j].g || next_c.b != c[j].b) {
           c[j] = next_c;
@@ -310,9 +310,9 @@ void refine_ham_centers(std::vector<Rgb8>& c,
   }
 }
 
-std::vector<Rgb8> quantize_ham_palette(const uint32_t* px, int width, int height,
-                                       int n_colors, int color_bits, ColorSpace space) {
-  if (n_colors <= 0 || width <= 0 || height <= 0) return {};
+std::vector<Rgb8> quantise_ham_palette(const uint32_t* px, int width, int height,
+                                       int n_colours, int colour_bits, ColorSpace space) {
+  if (n_colours <= 0 || width <= 0 || height <= 0) return {};
   
   // 1. Score pixels by multi-channel horizontal transitions and track x=0 border colors
   std::unordered_map<uint32_t, double> wt;
@@ -321,9 +321,9 @@ std::vector<Rgb8> quantize_ham_palette(const uint32_t* px, int width, int height
     uint8_t pr = 0, pg = 0, pb = 0;
     for (int x = 0; x < width; ++x) {
       uint32_t c = px[static_cast<size_t>(y) + static_cast<size_t>(x) * height];
-      uint8_t r = snap_channel((c >> 16) & 0xFF, color_bits);
-      uint8_t g = snap_channel((c >> 8) & 0xFF, color_bits);
-      uint8_t b = snap_channel(c & 0xFF, color_bits);
+      uint8_t r = snap_channel((c >> 16) & 0xFF, colour_bits);
+      uint8_t g = snap_channel((c >> 8) & 0xFF, colour_bits);
+      uint8_t b = snap_channel(c & 0xFF, colour_bits);
       uint32_t key = (static_cast<uint32_t>(r) << 16) | (static_cast<uint32_t>(g) << 8) | b;
       double score = 1.0;
       if (x == 0) {
@@ -350,8 +350,8 @@ std::vector<Rgb8> quantize_ham_palette(const uint32_t* px, int width, int height
     wv.push_back(kv.second);
   }
   if (u.empty()) return {};
-  auto pal = seed_ham_centers(u, wv, std::min<int>(n_colors, u.size()), space);
-  refine_ham_centers(pal, u, wv, color_bits, space);
+  auto pal = seed_ham_centers(u, wv, std::min<int>(n_colours, u.size()), space);
+  refine_ham_centers(pal, u, wv, colour_bits, space);
   if (!border_cnt.empty()) {
     uint32_t bk = std::max_element(border_cnt.begin(), border_cnt.end(), [](const auto& a, const auto& b) {
       return (a.second != b.second) ? (a.second < b.second) : (a.first > b.first);
@@ -367,9 +367,9 @@ std::vector<Rgb8> quantize_ham_palette(const uint32_t* px, int width, int height
   return pal;
 }
 
-std::vector<Rgb8> quantize_ehb_palette(const uint32_t* px, size_t n_pixels,
-                                       int color_bits, ColorSpace space, float wp) {
-  auto cands = quantize_palette(px, n_pixels, 64, color_bits, space, wp);
+std::vector<Rgb8> quantise_ehb_palette(const uint32_t* px, size_t n_pixels,
+                                       int colour_bits, ColorSpace space, float wp) {
+  auto cands = quantise_palette(px, n_pixels, 64, colour_bits, space, wp);
   if (cands.size() <= 32) return cands;
   
   std::vector<Color3> cm(cands.size());
@@ -404,9 +404,9 @@ std::vector<Rgb8> quantize_ehb_palette(const uint32_t* px, size_t n_pixels,
     Rgb8 pick = cands[idx];
     if (pick.r <= 127 && pick.g <= 127 && pick.b <= 127) {
       Rgb8 dbl{
-        snap_channel(std::min(255, int(pick.r) * 2), color_bits),
-        snap_channel(std::min(255, int(pick.g) * 2), color_bits),
-        snap_channel(std::min(255, int(pick.b) * 2), color_bits)
+        snap_channel(std::min(255, int(pick.r) * 2), colour_bits),
+        snap_channel(std::min(255, int(pick.g) * 2), colour_bits),
+        snap_channel(std::min(255, int(pick.b) * 2), colour_bits)
       };
       Color3 dm = to_metric_space(dbl.r, dbl.g, dbl.b, space);
       float best_d = std::numeric_limits<float>::max();
@@ -568,7 +568,7 @@ std::vector<int32_t> encode_bitmap_pixels(
       
       out[pos] = best_code;
       
-      // 3. Diffuse clamped quantization error to forward neighbors (serpentine) <--- UPDATED
+      // 3. Diffuse clamped quantisation error to forward neighbors (serpentine) <--- UPDATED
       if (!taps.empty()) {
         auto clamp_err = [](float e) { return std::max(-128.0f, std::min(128.0f, e)); };
         auto clamp_buf = [](float v) { return std::max(-64.0f, std::min(319.0f, v)); };
@@ -727,7 +727,7 @@ std::vector<Rgb8> run_kmeans_hist(const std::unordered_map<uint32_t, uint32_t>& 
   return pal;
 }
 
-std::vector<Rgb8> quantize_kmeans_palette(const uint32_t* px, size_t n, int k,
+std::vector<Rgb8> quantise_kmeans_palette(const uint32_t* px, size_t n, int k,
                                           int bits, ColorSpace sp, float wp) {
   if (k <= 0 || n == 0) return {};
   std::unordered_map<uint32_t, uint32_t> counts;
@@ -768,13 +768,13 @@ SEXP cpp_resolve_ham_rgb(cpp11::integers_matrix<> mat, int depth, cpp11::strings
 }
 
 [[cpp11::register]]
-SEXP cpp_quantize_palette(cpp11::integers pixels, int n_colors, int color_bits = 12,
-                          std::string quantizer = "median-cut", std::string metric = "lab", float weight_power = 0.0f) {
+SEXP cpp_quantise_palette(cpp11::integers pixels, int n_colours, int colour_bits = 12,
+                          std::string quantiser = "median-cut", std::string metric = "lab", float weight_power = 0.0f) {
   auto space = amigasuite::parse_color_space(metric);
   const auto* ptr = reinterpret_cast<const uint32_t*>(INTEGER(pixels));
-  auto pal = (quantizer == "kmeans")
-    ? amigasuite::quantize_kmeans_palette(ptr, pixels.size(), n_colors, color_bits, space, weight_power)
-      : amigasuite::quantize_palette(ptr, pixels.size(), n_colors, color_bits, space, weight_power);
+  auto pal = (quantiser == "kmeans")
+    ? amigasuite::quantise_kmeans_palette(ptr, pixels.size(), n_colours, colour_bits, space, weight_power)
+      : amigasuite::quantise_palette(ptr, pixels.size(), n_colours, colour_bits, space, weight_power);
   cpp11::writable::strings out(pal.size());
   char hex[8];
   for (size_t i = 0; i < pal.size(); ++i) {
@@ -791,8 +791,8 @@ SEXP cpp_encode_bitmap(
     int depth = 4,
     cpp11::strings palette = cpp11::strings(),
     std::string dither = "none",
-    int color_bits = 12,
-    std::string quantizer = "auto",
+    int colour_bits = 12,
+    std::string quantiser = "auto",
     std::string metric = "lab",
     float weight_power = 0.25f) {
   
@@ -802,8 +802,8 @@ SEXP cpp_encode_bitmap(
   size_t total = static_cast<size_t>(width) * height;
   
   amigasuite::ColorSpace space = amigasuite::parse_color_space(metric);
-  if (mode == "ham6") { depth = 6; color_bits = 12; }
-  else if (mode == "ham8") { depth = 8; color_bits = 24; }
+  if (mode == "ham6") { depth = 6; colour_bits = 12; }
+  else if (mode == "ham8") { depth = 8; colour_bits = 24; }
   else if (mode == "ehb") { depth = 6; }
   else if (mode == "direct") { depth = 24; }
   
@@ -819,24 +819,24 @@ SEXP cpp_encode_bitmap(
           throw std::invalid_argument("Invalid hex color in palette: " + h);
         }
         pal.push_back({
-          amigasuite::snap_channel(r, color_bits),
-          amigasuite::snap_channel(g, color_bits),
-          amigasuite::snap_channel(b, color_bits)
+          amigasuite::snap_channel(r, colour_bits),
+          amigasuite::snap_channel(g, colour_bits),
+          amigasuite::snap_channel(b, colour_bits)
         });
       }
-    } else if (mode == "ehb" && (quantizer == "auto" || quantizer == "median-cut")) {
-      pal = amigasuite::quantize_ehb_palette(px_ptr, total, color_bits, space, weight_power);
+    } else if (mode == "ehb" && (quantiser == "auto" || quantiser == "median-cut")) {
+      pal = amigasuite::quantise_ehb_palette(px_ptr, total, colour_bits, space, weight_power);
     } else {
-      int n_colors = (mode == "ehb") ? 32 : ((mode == "ham6") ? 16 : ((mode == "ham8") ? 64 : (1 << depth)));
-      std::string q_mode = (quantizer == "auto")
+      int n_colours = (mode == "ehb") ? 32 : ((mode == "ham6") ? 16 : ((mode == "ham8") ? 64 : (1 << depth)));
+      std::string q_mode = (quantiser == "auto")
         ? ((mode == "ham6" || mode == "ham8") ? "ham-kmeans" : "median-cut")
-        : quantizer;
+        : quantiser;
       if (q_mode == "ham-kmeans") {
-        pal = amigasuite::quantize_ham_palette(px_ptr, width, height, n_colors, color_bits, space);
+        pal = amigasuite::quantise_ham_palette(px_ptr, width, height, n_colours, colour_bits, space);
       } else if (q_mode == "kmeans") {
-        pal = amigasuite::quantize_kmeans_palette(px_ptr, total, n_colors, color_bits, space, weight_power);
+        pal = amigasuite::quantise_kmeans_palette(px_ptr, total, n_colours, colour_bits, space, weight_power);
       } else {
-        pal = amigasuite::quantize_palette(px_ptr, total, n_colors, color_bits, space, weight_power);
+        pal = amigasuite::quantise_palette(px_ptr, total, n_colours, colour_bits, space, weight_power);
       }
     }
   }

@@ -5,7 +5,7 @@
 \alias{as_amiga_bitmap.amiga_bitmap}
 \alias{as_amiga_bitmap.amiga_iff_ilbm}
 \alias{as_amiga_bitmap.default}
-\title{Coerce Objects to an Amiga Bitmap}
+\title{Convert a Raster or Colour Matrix to an Amiga Bitmap}
 \usage{
 as_amiga_bitmap(x, ...)
 
@@ -20,19 +20,19 @@ as_amiga_bitmap(x, ...)
   palette = NULL,
   dither = c("none", "floyd-steinberg", "jjn", "stucki", "atkinson", "burkes", "sierra",
     "two-row-sierra", "sierra-lite"),
-  color_bits = 12L,
-  background = "#000000",
   pixel_aspect = 1,
   rescale = FALSE,
-  quantizer = c("auto", "median-cut", "kmeans", "ham-kmeans"),
+  colour_bits = 12L,
+  quantiser = c("auto", "median-cut", "kmeans", "ham-kmeans"),
   metric = c("sqrt-rgb", "lab", "rgb"),
+  background = "#000000",
   weight_power = 0,
   compression = c("none", "byterun1"),
   ...
 )
 }
 \arguments{
-\item{x}{A \code{raster} object (\code{grDevices::as.raster()}) or matrix of R color strings.}
+\item{x}{Object to convert (\code{raster}, colour matrix, \code{amiga_bitmap}, or \code{amiga_iff_ilbm}).}
 
 \item{...}{Additional arguments passed to S3 methods.}
 
@@ -41,37 +41,38 @@ as_amiga_bitmap(x, ...)
 \item{mode}{Character display mode: \code{"indexed"}, \code{"ehb"}, \code{"ham6"},
 \code{"ham8"}, or \code{"direct"}.}
 
-\item{palette}{Optional character vector of hex colors. If \code{NULL}, an optimal
+\item{palette}{Optional character vector of hex colours. If \code{NULL}, an optimal
 palette is generated automatically.}
 
 \item{dither}{Error-diffusion dithering kernel: \code{"none"}, \code{"floyd-steinberg"},
 \code{"jjn"}, \code{"stucki"}, \code{"atkinson"}, \code{"burkes"}, \code{"sierra"},
 \code{"two-row-sierra"}, or \code{"sierra-lite"}.}
 
-\item{color_bits}{Hardware color precision (\code{12L} or \code{24L}).}
-
-\item{background}{Background color used to flatten semi-transparent pixels.}
-
 \item{pixel_aspect}{Target pixel height-to-width ratio (default \code{1.0}).}
 
 \item{rescale}{Logical; if \code{TRUE} and \code{pixel_aspect != 1}, resample rows by
 \code{1 / pixel_aspect} so the image keeps its visual proportions.}
 
-\item{quantizer}{TODO.}
+\item{colour_bits}{Hardware colour precision: \code{12L} (OCS/ECS 4-bit/channel,
+default) or \code{24L} (AGA 8-bit/channel).}
 
-\item{metric}{Perceptual color distance metric (default \code{"lab"} TODO options).}
+\item{quantiser}{Character palette quantisation algorithm: \code{"auto"}
+(default; selects \code{"ham-kmeans"} for \code{"ham6"}/\code{"ham8"} modes and
+\code{"median-cut"} otherwise),\code{"median-cut"}, \code{"kmeans"}, or \code{"ham-kmeans"}.}
 
-\item{weight_power}{Frequency weighting exponent in \verb{[0, 1]} for quantization.}
+\item{metric}{Character colour distance metric used during quantisation and
+dithering: "sqrt-rgb"(default),"lab"(CIELAB), or"rgb".}
+
+\item{background}{Background colour used to composite semi-transparent pixels
+before quantisation (default \code{"#000000"}).}
+
+\item{weight_power}{Frequency weighting exponent in \verb{[0, 1]} for quantisation.}
 
 \item{compression}{Character compression flag stored on the bitmap (\code{"none"} or \code{"byterun1"}).}
 }
 \value{
 An \code{amiga_bitmap} S3 object.
-
-An \code{amiga_bitmap} S3 object.
 }
 \description{
-Coerce Objects to an Amiga Bitmap
-
-Convert a Raster or Color Matrix to an Amiga Bitmap
+Convert a Raster or Colour Matrix to an Amiga Bitmap
 }

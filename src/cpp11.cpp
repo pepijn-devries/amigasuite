@@ -27,17 +27,17 @@ extern "C" SEXP _amigasuite_cpp_resolve_ham_rgb(SEXP mat, SEXP depth, SEXP cmap)
   END_CPP11
 }
 // bitmap.cpp
-SEXP cpp_quantize_palette(cpp11::integers pixels, int n_colors, int color_bits, std::string quantizer, std::string metric, float weight_power);
-extern "C" SEXP _amigasuite_cpp_quantize_palette(SEXP pixels, SEXP n_colors, SEXP color_bits, SEXP quantizer, SEXP metric, SEXP weight_power) {
+SEXP cpp_quantise_palette(cpp11::integers pixels, int n_colours, int colour_bits, std::string quantiser, std::string metric, float weight_power);
+extern "C" SEXP _amigasuite_cpp_quantise_palette(SEXP pixels, SEXP n_colours, SEXP colour_bits, SEXP quantiser, SEXP metric, SEXP weight_power) {
   BEGIN_CPP11
-    return cpp11::as_sexp(cpp_quantize_palette(cpp11::as_cpp<cpp11::decay_t<cpp11::integers>>(pixels), cpp11::as_cpp<cpp11::decay_t<int>>(n_colors), cpp11::as_cpp<cpp11::decay_t<int>>(color_bits), cpp11::as_cpp<cpp11::decay_t<std::string>>(quantizer), cpp11::as_cpp<cpp11::decay_t<std::string>>(metric), cpp11::as_cpp<cpp11::decay_t<float>>(weight_power)));
+    return cpp11::as_sexp(cpp_quantise_palette(cpp11::as_cpp<cpp11::decay_t<cpp11::integers>>(pixels), cpp11::as_cpp<cpp11::decay_t<int>>(n_colours), cpp11::as_cpp<cpp11::decay_t<int>>(colour_bits), cpp11::as_cpp<cpp11::decay_t<std::string>>(quantiser), cpp11::as_cpp<cpp11::decay_t<std::string>>(metric), cpp11::as_cpp<cpp11::decay_t<float>>(weight_power)));
   END_CPP11
 }
 // bitmap.cpp
-SEXP cpp_encode_bitmap(cpp11::integers_matrix<> rgb_mat, std::string mode, int depth, cpp11::strings palette, std::string dither, int color_bits, std::string quantizer, std::string metric, float weight_power);
-extern "C" SEXP _amigasuite_cpp_encode_bitmap(SEXP rgb_mat, SEXP mode, SEXP depth, SEXP palette, SEXP dither, SEXP color_bits, SEXP quantizer, SEXP metric, SEXP weight_power) {
+SEXP cpp_encode_bitmap(cpp11::integers_matrix<> rgb_mat, std::string mode, int depth, cpp11::strings palette, std::string dither, int colour_bits, std::string quantiser, std::string metric, float weight_power);
+extern "C" SEXP _amigasuite_cpp_encode_bitmap(SEXP rgb_mat, SEXP mode, SEXP depth, SEXP palette, SEXP dither, SEXP colour_bits, SEXP quantiser, SEXP metric, SEXP weight_power) {
   BEGIN_CPP11
-    return cpp11::as_sexp(cpp_encode_bitmap(cpp11::as_cpp<cpp11::decay_t<cpp11::integers_matrix<>>>(rgb_mat), cpp11::as_cpp<cpp11::decay_t<std::string>>(mode), cpp11::as_cpp<cpp11::decay_t<int>>(depth), cpp11::as_cpp<cpp11::decay_t<cpp11::strings>>(palette), cpp11::as_cpp<cpp11::decay_t<std::string>>(dither), cpp11::as_cpp<cpp11::decay_t<int>>(color_bits), cpp11::as_cpp<cpp11::decay_t<std::string>>(quantizer), cpp11::as_cpp<cpp11::decay_t<std::string>>(metric), cpp11::as_cpp<cpp11::decay_t<float>>(weight_power)));
+    return cpp11::as_sexp(cpp_encode_bitmap(cpp11::as_cpp<cpp11::decay_t<cpp11::integers_matrix<>>>(rgb_mat), cpp11::as_cpp<cpp11::decay_t<std::string>>(mode), cpp11::as_cpp<cpp11::decay_t<int>>(depth), cpp11::as_cpp<cpp11::decay_t<cpp11::strings>>(palette), cpp11::as_cpp<cpp11::decay_t<std::string>>(dither), cpp11::as_cpp<cpp11::decay_t<int>>(colour_bits), cpp11::as_cpp<cpp11::decay_t<std::string>>(quantiser), cpp11::as_cpp<cpp11::decay_t<std::string>>(metric), cpp11::as_cpp<cpp11::decay_t<float>>(weight_power)));
   END_CPP11
 }
 // codec_bridge.cpp
@@ -78,7 +78,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_amigasuite_cpp_encode_chunk",      (DL_FUNC) &_amigasuite_cpp_encode_chunk,      4},
     {"_amigasuite_cpp_encode_planar",     (DL_FUNC) &_amigasuite_cpp_encode_planar,     4},
     {"_amigasuite_cpp_map_file",          (DL_FUNC) &_amigasuite_cpp_map_file,          3},
-    {"_amigasuite_cpp_quantize_palette",  (DL_FUNC) &_amigasuite_cpp_quantize_palette,  6},
+    {"_amigasuite_cpp_quantise_palette",  (DL_FUNC) &_amigasuite_cpp_quantise_palette,  6},
     {"_amigasuite_cpp_resolve_ham_rgb",   (DL_FUNC) &_amigasuite_cpp_resolve_ham_rgb,   3},
     {NULL, NULL, 0}
 };
