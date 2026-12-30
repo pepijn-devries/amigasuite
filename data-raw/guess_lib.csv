@@ -26,6 +26,7 @@ amiga-basic-bmap,exclude,min_size,,4,0,Minimum size for a single BMAP entry + 0x
 amiga-basic-bmap,exclude,tail_bytes_eq,,0x00,0,BMAP files always end with a 0x00 terminator byte
 amiga-basic-bmap,score,min_size,,4,10,Low baseline score for headerless BMAP files
 amiga-basic-bmap,score,filename_regex,,(?i)\.bmap$,50,Standard AmigaBASIC library map (.bmap) extension
+amiga-basic-protected,match,hex,0,F4,100,"Protected tokenized AmigaBASIC program (SAVE ...,P)"
 workbench-icon,exclude,min_size,,78,0,Minimum 78-byte DiskObject header size for Workbench .info files
 workbench-icon,exclude,bytes_eq,0,0xE310,0,Must start with WB_DISKMAGIC (0xE310)
 workbench-icon,score,bytes_eq,0,0xE310,100,Strong Workbench icon magic number (0xE310)

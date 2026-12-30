@@ -73,7 +73,7 @@ tracker-module,file_body,PatternOrderLength,1,1,1,,,,uint8,,,,,derived
 tracker-module,file_body,TrackerByte,1,1,1,,,,raw,,,,,editable
 tracker-module,file_body,PatternOrder,1,128,1,,,,uint8,,,,,editable
 tracker-module,file_body,TrackerFlag,4,1,1,expr:has_tracker_flag,,,string_nullpadded,,,,,derived
-tracker-module,file_body,Patterns,,"expr:max(head(root$PatternOrder, root$PatternOrderLength)) + 1",1,,,tracker_patterns,struct_list,,"expr:root$PatternOrder[ifelse(new_count > old_count, root$PatternOrderLength + 1, 1)] = ifelse(new_count > old_count, new_count - 1, min(root$PatternOrder[1], new_count - 1)); root$PatternOrderLength = ifelse(new_count > old_count, root$PatternOrderLength + 1, root$PatternOrderLength)",,editable
+tracker-module,file_body,Patterns,,"expr:max(head(root$PatternOrder, root$PatternOrderLength)) + 1",1,,,tracker_patterns,struct_list,,"expr:root$PatternOrder[ifelse(new_count > old_count, root$PatternOrderLength + 1, 1)] = ifelse(new_count > old_count, new_count - 1, min(root$PatternOrder[1], new_count - 1)); root$PatternOrderLength = ifelse(new_count > old_count, root$PatternOrderLength + 1, root$PatternOrderLength)",,,editable
 tracker-module,file_body,Samples,expr:root$SampleInfo[]$Length * 2,1,1,,,tracker_samples,struct_list,,,,,editable
 tracker-module,tracker_sample_info,Name,22,1,1,,,,string_nullpadded,,,,,editable
 tracker-module,tracker_sample_info,Length,2,1,1,,,,uint16,,,,,derived
@@ -224,9 +224,9 @@ amiga-basic,file_body,Lines,,expr:until_zero,1,,,amiga_basic_line,struct_list,,,
 amiga-basic,file_body,Terminator,1,1,2,,,,uint8,,,,Zero byte (0x00) marking end of tokenized code section,derived
 amiga-basic,file_body,SymbolTable,expr:endoffile,1,1,,,,string_pascal,,,,Variable and label name table at end of file,derived
 amiga-basic,amiga_basic_line,LineLength,1,1,1,,,,uint8,,,Total byte length of encoded BASIC line including this byte,,derived
-amiga-basic,amiga_basic_line,Tokens,expr:LineLength - 1,1,1,,,,amiga_basic_tokens,table:BasicCode|field:SymbolTable|field:Tokens|stage:pre,,Encoded AmigaBASIC keywords and operands,editable
-amiga-basic-protected,file_body,Magic,2,1,1,,,,raw,,,,Protected AmigaBASIC header (0xF4 0x42),immutable
-amiga-basic-protected,file_body,ProtectedData,expr:endoffile,1,1,,,,amiga_basic_protected,,,,Encrypted tokenized program lines and symbol table,editable
+amiga-basic,amiga_basic_line,Tokens,expr:LineLength - 1,1,1,,,,amiga_basic_tokens,table:BasicCode|field:SymbolTable|field:Tokens|stage:pre,,Encoded AmigaBASIC keywords and operands,,editable
+amiga-basic-protected,file_body,Magic,1,1,1,,,,raw,,,,Protected AmigaBASIC header (0xF4),immutable
+amiga-basic-protected,file_body,ProtectedData,expr:endoffile,1,1,,,,amiga_basic_protected,table:BasicCode|stage:pre,,Encrypted tokenized program lines and symbol table,,editable
 amiga-basic-shape,file_body,Reserved1,4,1,1,,,,uint32,,,,Reserved / initial X offset (0 in saved shape file),immutable
 amiga-basic-shape,file_body,Reserved2,4,1,1,,,,uint32,,,,Reserved / initial Y offset (0 in saved shape file),immutable
 amiga-basic-shape,file_body,Depth,4,1,1,,,,uint32,,,,Number of bitplanes,editable
