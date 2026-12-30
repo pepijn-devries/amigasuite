@@ -847,20 +847,22 @@ SEXP cpp_encode_bitmap(
   cpp11::writable::integers_matrix<> mat(height, width);
   std::memcpy(INTEGER(mat), idx_vec.data(), total * sizeof(int32_t));
   
-  SEXP pal_sexp = R_NilValue;
-  if (!pal.empty()) {
-    cpp11::writable::strings pal_out(pal.size());
-    char buf[8];
-    for (size_t i = 0; i < pal.size(); ++i) {
-      std::snprintf(buf, sizeof(buf), "#%02X%02X%02X", pal[i].r, pal[i].g, pal[i].b);
-      pal_out[i] = buf;
-    }
-    pal_sexp = pal_out;
-  }
-  
   using namespace cpp11::literals;
+  if (pal.empty()) {
+    return cpp11::as_sexp(cpp11::writable::list({
+      "data"_nm    = mat,
+      "palette"_nm = R_NilValue
+    }));
+  }
+
+  cpp11::writable::strings pal_out(pal.size());
+  char buf[8];
+  for (size_t i = 0; i < pal.size(); ++i) {
+    std::snprintf(buf, sizeof(buf), "#%02X%02X%02X", pal[i].r, pal[i].g, pal[i].b);
+    pal_out[i] = buf;
+  }
   return cpp11::as_sexp(cpp11::writable::list({
     "data"_nm    = mat,
-      "palette"_nm = pal_sexp
+    "palette"_nm = pal_out
   }));
 }
