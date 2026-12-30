@@ -26,8 +26,10 @@ new_amiga_basic <- function(code = character(0), protected = FALSE) {
     recs <- lapply(enc$value, function(tok) {
       c(as.raw(length(tok) + 1L), tok)
     })
+    recs_raw <- unlist(recs, use.names = FALSE)
+    pad_raw <- if (length(recs_raw) %% 2L == 1L) as.raw(0x00L) else raw(0L)
     sym <- if (length(enc$SymbolTable) > 0L) c(as.raw(c(0x00L, 0x48L)), enc$SymbolTable) else raw(0L)
-    plain_raw <- c(as.raw(c(0xF5L, 0x00L)), unlist(recs, use.names = FALSE), as.raw(0x00L), sym)
+    plain_raw <- c(as.raw(c(0xF5L, 0x00L)), recs_raw, pad_raw, as.raw(0x00L), sym)
   } else {
     plain_raw <- as.raw(c(0xF5L, 0x00L, 0x00L, 0x00L))
   }
