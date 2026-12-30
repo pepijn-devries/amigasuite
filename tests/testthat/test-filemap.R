@@ -22,3 +22,12 @@ test_that("All test files are fully mapped", {
     expect_false(inherits(af, "amiga_unknown"))
   }
 })
+
+test_that("interpret on root container decodes nested indexed struct_list groups", {
+  mod <- read_amiga_raw(system.file("example-files", "mod.intro", package = "amigasuite"))
+  root_decoded <- interpret(mod, "root")
+  expect_type(root_decoded, "list")
+  expect_s3_class(root_decoded$SampleInfo, "data.frame")
+  expect_identical(nrow(root_decoded$SampleInfo), 31L)
+  expect_identical(length(root_decoded$Patterns), 4L)
+})
