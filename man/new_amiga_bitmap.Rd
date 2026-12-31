@@ -16,21 +16,23 @@ new_amiga_bitmap(
 )
 }
 \arguments{
-\item{data}{Integer matrix of color index values (rows = height, cols = width).}
+\item{data}{Integer matrix of colour index values (rows = height, cols = width).}
 
 \item{depth}{Integer bitplane depth.}
 
-\item{mode}{Character bitmap mode (e.g., \code{"indexed"}, \code{"ham6"}, \code{"ham8"}, \code{"ehb"}).}
+\item{mode}{Character bitmap mode (e.g., \code{"indexed"}, \code{"ham6"}, \code{"ham8"}, \code{"ehb"}, \code{"direct"}).}
 
-\item{palette}{Optional character vector of hex colors (e.g., \code{"#0055AA"}).}
+\item{palette}{Optional character vector of hex colours (e.g., \code{"#0055AA"}).}
 
-\item{pixel_aspect}{TODO}
+\item{pixel_aspect}{Numeric target pixel height-to-width ratio (default 1.0;
+e.g., 2.0 for Amiga low-res non-interlaced screens).}
 
 \item{plane_pick}{Integer bitmask of stored bitplanes (for Intuition \code{Image}).}
 
 \item{plane_on_off}{Integer bitmask of static bitplanes (for Intuition \code{Image}).}
 
-\item{compression}{TODO}
+\item{compression}{Character compression mode stored on the bitmap ("none",
+default, or "byterun1"), or corresponding integer code (0L/1L)}
 }
 \value{
 An S3 object of class \code{c("amiga_bitmap", "matrix", "array")}.

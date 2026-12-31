@@ -62,20 +62,20 @@ quantise_palette <- function(x,
 #' @param dither Error-diffusion dithering kernel: `"none"`, `"floyd-steinberg"`,
 #'   `"jjn"`, `"stucki"`, `"atkinson"`, `"burkes"`, `"sierra"`,
 #'   `"two-row-sierra"`, or `"sierra-lite"`.
-#' @param pixel_aspect Target pixel height-to-width ratio (default `1.0`).
+#' @inheritParams new_amiga_bitmap
 #' @param rescale Logical; if `TRUE` and `pixel_aspect != 1`, resample rows by
 #'   `1 / pixel_aspect` so the image keeps its visual proportions.
 #' @param quantiser Character palette quantisation algorithm: `"auto"`
 #'    (default; selects `"ham-kmeans"` for `"ham6"`/`"ham8"` modes and
 #'    `"median-cut"` otherwise),`"median-cut"`, `"kmeans"`, or `"ham-kmeans"`.
 #' @inheritParams quantise_palette
-#' @param compression Character compression flag stored on the bitmap (`"none"` or `"byterun1"`).
 #' @returns An `amiga_bitmap` S3 object.
 #' @param ... Additional arguments passed to S3 methods.
 #' @examples
 #' mat <- matrix(c("#000000", "#FF0000", "#00FF00", "#0000FF"), 2, 2)
 #' pal <- quantise_palette(mat, n_colours = 2L)
 #' bmp <- as_amiga_bitmap(mat, depth = 1L, palette = pal)
+#' @include bitmap.R
 #' @export
 as_amiga_bitmap <- function(x, ...) UseMethod("as_amiga_bitmap")
 

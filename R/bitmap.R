@@ -1,13 +1,15 @@
 #' Create an Amiga Indexed Bitmap Object
 #'
-#' @param data Integer matrix of color index values (rows = height, cols = width).
+#' @param data Integer matrix of colour index values (rows = height, cols = width).
 #' @param depth Integer bitplane depth.
-#' @param mode Character bitmap mode (e.g., `"indexed"`, `"ham6"`, `"ham8"`, `"ehb"`).
-#' @param palette Optional character vector of hex colors (e.g., `"#0055AA"`).
-#' @param pixel_aspect TODO
+#' @param mode Character bitmap mode (e.g., `"indexed"`, `"ham6"`, `"ham8"`, `"ehb"`, `"direct"`).
+#' @param palette Optional character vector of hex colours (e.g., `"#0055AA"`).
+#' @param pixel_aspect Numeric target pixel height-to-width ratio (default 1.0;
+#'    e.g., 2.0 for Amiga low-res non-interlaced screens).
 #' @param plane_pick Integer bitmask of stored bitplanes (for Intuition `Image`).
 #' @param plane_on_off Integer bitmask of static bitplanes (for Intuition `Image`).
-#' @param compression TODO
+#' @param compression Character compression mode stored on the bitmap ("none",
+#'  default, or "byterun1"), or corresponding integer code (0L/1L)
 #' @returns An S3 object of class `c("amiga_bitmap", "matrix", "array")`.
 #' @export
 new_amiga_bitmap <- function(data,
@@ -30,7 +32,6 @@ new_amiga_bitmap <- function(data,
     compression <- ifelse(as.integer(compression) == 1L, "byterun1", "none")
   }
   compression <- match.arg(compression)
-  compression <- match.arg(compression)
   structure(
     data,
     depth        = as.integer(depth),
@@ -44,24 +45,12 @@ new_amiga_bitmap <- function(data,
   )
 }
 
-#' @export
-plot.amiga_bitmap <- function(x, asp = attr(x, "pixel_aspect") %||% 1.0,
-                              interpolate = FALSE, ...) {
-  op <- graphics::par(mar = c(0, 0, 0, 0))
-  on.exit(graphics::par(op), add = TRUE)
-  graphics::plot.new()
-  graphics::plot.window(
-    xlim = c(0, ncol(x)),
-    ylim = c(0, nrow(x)),
-    asp  = asp
-  )
-  graphics::rasterImage(
-    grDevices::as.raster(x), 0, 0, ncol(x), nrow(x),
-    interpolate = interpolate, ...
-  )
-  invisible(x)
-}
-
+#' Coerce `amiga_bitmap` to a Raster Object
+#' 
+#' Converts an `amiga_bitmap` object into a `grDevices` representation
+#' of bitmap images.
+#' @param x An `amiga_bitmap` object.
+#' @param ... Ignored.
 #' @importFrom grDevices as.raster
 #' @export
 as.raster.amiga_bitmap <- function(x, ...) {
@@ -85,8 +74,8 @@ as.raster.amiga_bitmap <- function(x, ...) {
 #' @returns Character vector of hex RGB strings.
 #' @keywords internal
 default_wb_palette <- function(depth) {
-  # Standard Workbench 1.x (colors 0-3) + OS 2.x/3.x MagicWB-style top pens (4-7)
-  wb_colors <- c(
+  # Standard Workbench 1.x (colours 0-3) + OS 2.x/3.x MagicWB-style top pens (4-7)
+  wb_colours <- c(
     "#0055AA", # 0: Workbench Blue (OS 1.x) / Grey in OS 2.0+
     "#FFFFFF", # 1: White
     "#000000", # 2: Black
@@ -98,10 +87,10 @@ default_wb_palette <- function(depth) {
   )
   
   n <- 2L^min(as.integer(depth), 8L)
-  if (n <= length(wb_colors)) {
-    wb_colors[seq_len(n)]
+  if (n <= length(wb_colours)) {
+    wb_colours[seq_len(n)]
   } else {
-    grDevices::colorRampPalette(wb_colors)(n)
+    grDevices::colorRampPalette(wb_colours)(n)
   }
 }
 
@@ -121,6 +110,9 @@ default_wb_palette <- function(depth) {
 #' @param names Optional character vector of names assigned to the returned list.
 #'
 #' @returns A `list` of `amiga_bitmap` matrices.
+#' bmp <- new_amiga_bitmap(matrix(c(0L, 1L, 1L, 0L), 2, 2), depth = 1L)
+#' as.raster(bmp)
+#' slices <- slice_amiga_bitmap(bmp, x_offset = c(0L, 1L), width = 1L)
 #' @export
 slice_amiga_bitmap <- function(x, x_offset, width, y_offset = 0L, height = nrow(x), names = NULL) {
   if (!inherits(x, "amiga_bitmap")) {

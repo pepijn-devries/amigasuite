@@ -48,7 +48,8 @@ palette is generated automatically.}
 \code{"jjn"}, \code{"stucki"}, \code{"atkinson"}, \code{"burkes"}, \code{"sierra"},
 \code{"two-row-sierra"}, or \code{"sierra-lite"}.}
 
-\item{pixel_aspect}{Target pixel height-to-width ratio (default \code{1.0}).}
+\item{pixel_aspect}{Numeric target pixel height-to-width ratio (default 1.0;
+e.g., 2.0 for Amiga low-res non-interlaced screens).}
 
 \item{rescale}{Logical; if \code{TRUE} and \code{pixel_aspect != 1}, resample rows by
 \code{1 / pixel_aspect} so the image keeps its visual proportions.}
@@ -68,7 +69,8 @@ before quantisation (default \code{"#000000"}).}
 
 \item{weight_power}{Frequency weighting exponent in \verb{[0, 1]} for quantisation.}
 
-\item{compression}{Character compression flag stored on the bitmap (\code{"none"} or \code{"byterun1"}).}
+\item{compression}{Character compression mode stored on the bitmap ("none",
+default, or "byterun1"), or corresponding integer code (0L/1L)}
 }
 \value{
 An \code{amiga_bitmap} S3 object.

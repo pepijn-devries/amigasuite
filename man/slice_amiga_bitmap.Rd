@@ -30,6 +30,9 @@ Defaults to \code{0L}.}
 }
 \value{
 A \code{list} of \code{amiga_bitmap} matrices.
+bmp <- new_amiga_bitmap(matrix(c(0L, 1L, 1L, 0L), 2, 2), depth = 1L)
+as.raster(bmp)
+slices <- slice_amiga_bitmap(bmp, x_offset = c(0L, 1L), width = 1L)
 }
 \description{
 Extracts one or more rectangular sub-bitmaps (such as individual font glyphs
