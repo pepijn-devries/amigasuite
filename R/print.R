@@ -206,3 +206,14 @@ print.amiga_sample <- function(x, ...) {
   }
   invisible(x)
 }
+
+#' @export
+print.amiga_glyphs <- function(x, ...) {
+  lo <- attr(x, "lo_char")
+  hi <- attr(x, "hi_char")
+  h <- attr(x, "height")
+  cat(sprintf("<amiga_glyphs: %d glyphs (ASCII %d..%d, height %d px)>\n", length(x), lo, hi, h))
+  preview <- utils::head(names(x), 12L)
+  cat("  Names:", paste(shQuote(preview), collapse = ", "), if (length(x) > 12L) ", ..." else "", "\n", sep = "")
+  invisible(x)
+}

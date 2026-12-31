@@ -5,7 +5,7 @@
 #' @param mode Character bitmap mode (e.g., `"indexed"`, `"ham6"`, `"ham8"`, `"ehb"`, `"direct"`).
 #' @param palette Optional character vector of hex colours (e.g., `"#0055AA"`).
 #' @param pixel_aspect Numeric target pixel height-to-width ratio (default 1.0;
-#'    e.g., 2.0 for Amiga low-res non-interlaced screens).
+#'  e.g., 2.0 for Amiga low-res non-interlaced screens).
 #' @param plane_pick Integer bitmask of stored bitplanes (for Intuition `Image`).
 #' @param plane_on_off Integer bitmask of static bitplanes (for Intuition `Image`).
 #' @param compression Character compression mode stored on the bitmap ("none",
@@ -43,30 +43,6 @@ new_amiga_bitmap <- function(data,
     compression  = compression,
     class        = c("amiga_bitmap", "matrix", "array")
   )
-}
-
-#' Coerce `amiga_bitmap` to a Raster Object
-#' 
-#' Converts an `amiga_bitmap` object into a `grDevices` representation
-#' of bitmap images.
-#' @param x An `amiga_bitmap` object.
-#' @param ... Ignored.
-#' @importFrom grDevices as.raster
-#' @export
-as.raster.amiga_bitmap <- function(x, ...) {
-  mode <- attr(x, "mode") %||% "indexed"
-  pal  <- attr(x, "palette")
-  if (identical(mode, "ehb") && length(pal) <= 32L) {
-    rgb_p <- grDevices::col2rgb(pal)
-    ehb_half <- sprintf("#%02X%02X%02X", bitwShiftR(rgb_p[1L, ], 1L), bitwShiftR(rgb_p[2L, ], 1L), bitwShiftR(rgb_p[3L, ], 1L))
-    pal <- c(pal, ehb_half)
-  }
-  cols <- switch(mode,
-                 ham6 = , ham8 = sprintf("#%06X", cpp_resolve_ham_rgb(x, attr(x, "depth"), pal)),
-                 direct = sprintf("#%06X", as.integer(x)),
-                 pal[pmin(pmax(as.integer(x) + 1L, 1L), length(pal))]
-  )
-  grDevices::as.raster(matrix(cols, nrow = nrow(x), ncol = ncol(x)))
 }
 
 #' Default Amiga Workbench Palette #TODO make this system data

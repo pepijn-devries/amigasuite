@@ -2,19 +2,43 @@
 % Please edit documentation in R/glyphs.R
 \name{amiga_glyphs}
 \alias{amiga_glyphs}
-\title{Extract or construct an Amiga diskfont glyph collection}
+\alias{[.amiga_glyphs}
+\alias{[[.amiga_glyphs}
+\alias{$.amiga_glyphs}
+\alias{[[<-.amiga_glyphs}
+\alias{$<-.amiga_glyphs}
+\alias{[<-.amiga_glyphs}
+\title{Extract or Construct an Amiga Diskfont Glyph Collection}
 \usage{
 amiga_glyphs(x, lo_char = NULL, hi_char = NULL)
+
+\method{[}{amiga_glyphs}(x, i)
+
+\method{[[}{amiga_glyphs}(x, i)
+
+\method{$}{amiga_glyphs}(x, name)
+
+\method{[[}{amiga_glyphs}(x, i) <- value
+
+\method{$}{amiga_glyphs}(x, name) <- value
+
+\method{[}{amiga_glyphs}(x, i) <- value
 }
 \arguments{
 \item{x}{An \code{amiga_raw} object with \code{file_type == "diskfont"}, or a
 named \code{list} of 1-bit \code{amiga_bitmap} matrices.}
 
 \item{lo_char}{Optional integer ASCII code of the first glyph (inferred
-from \code{x$tf_LoChar} when \code{x} is an \code{amiga_raw}).}
+from \code{x$tf_LoChar} when \code{x} is an \code{amiga_raw}). Defaults to \code{32L}.}
 
 \item{hi_char}{Optional integer ASCII code of the last glyph (inferred
-from \code{x$tf_HiChar} when \code{x} is an \code{amiga_raw}).}
+from \code{x$tf_HiChar} when \code{x} is an \code{amiga_raw}). When x is a list, hi defaults to lo + length(x) - 2L (assuming the last element is .notdef)}
+
+\item{i}{Integer, logical, or character index specifying glyph(s) to extract or replace.}
+
+\item{name}{Character name of a single glyph to extract or replace.}
+
+\item{value}{Replacement 1-bit \code{amiga_bitmap} (or \code{list} of \code{amiga_bitmap} objects for \verb{[<-}).}
 }
 \value{
 An object of class \code{amiga_glyphs}.

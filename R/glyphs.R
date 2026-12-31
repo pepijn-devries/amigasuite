@@ -1,4 +1,4 @@
-#' Extract or construct an Amiga diskfont glyph collection
+#' Extract or Construct an Amiga Diskfont Glyph Collection
 #'
 #' Slices the glyph strike bitmap (`CharData`) of a `diskfont`
 #' `amiga_raw` object into an `amiga_glyphs` collection indexed by
@@ -7,10 +7,12 @@
 #' @param x An `amiga_raw` object with `file_type == "diskfont"`, or a
 #'   named `list` of 1-bit `amiga_bitmap` matrices.
 #' @param lo_char Optional integer ASCII code of the first glyph (inferred
-#'   from `x$tf_LoChar` when `x` is an `amiga_raw`).
+#'   from `x$tf_LoChar` when `x` is an `amiga_raw`). Defaults to `32L`.
 #' @param hi_char Optional integer ASCII code of the last glyph (inferred
-#'   from `x$tf_HiChar` when `x` is an `amiga_raw`).
-#'
+#'   from `x$tf_HiChar` when `x` is an `amiga_raw`). When x is a list, hi defaults to lo + length(x) - 2L (assuming the last element is .notdef)
+#' @param i Integer, logical, or character index specifying glyph(s) to extract or replace.
+#' @param name Character name of a single glyph to extract or replace.
+#' @param value Replacement 1-bit `amiga_bitmap` (or `list` of `amiga_bitmap` objects for `[<-`).
 #' @returns An object of class `amiga_glyphs`.
 #' @export
 amiga_glyphs <- function(x, lo_char = NULL, hi_char = NULL) {
@@ -69,7 +71,7 @@ amiga_glyphs <- function(x, lo_char = NULL, hi_char = NULL) {
   )
 }
 
-#' Write an amiga_glyphs collection back into a diskfont object
+#' Write an `amiga_glyphs` Collection Back into a Diskfont Object
 #'
 #' Packs the glyph bitmaps horizontally into a 16-bit word-aligned strike
 #' bitmap and updates `CharLoc` and `CharData` (as well as
@@ -79,7 +81,6 @@ amiga_glyphs <- function(x, lo_char = NULL, hi_char = NULL) {
 #' @param value An `amiga_glyphs` object.
 #'
 #' @returns The updated `amiga_raw` object.
-#' @export
 #' @export
 `amiga_glyphs<-` <- function(x, value) {
   if (!inherits(x, "amiga_raw") || !identical(attr(x, "file_type"), "diskfont")) {
@@ -191,6 +192,7 @@ amiga_glyphs <- function(x, lo_char = NULL, hi_char = NULL) {
   x
 }
 
+#' @rdname amiga_glyphs
 #' @export
 `[.amiga_glyphs` <- function(x, i) {
   attrs <- attributes(x)
@@ -202,11 +204,13 @@ amiga_glyphs <- function(x, lo_char = NULL, hi_char = NULL) {
   sub
 }
 
+#' @rdname amiga_glyphs
 #' @export
 `[[.amiga_glyphs` <- function(x, i) {
   unclass(x)[[i]]
 }
 
+#' @rdname amiga_glyphs
 #' @export
 `$.amiga_glyphs` <- function(x, name) {
   unclass(x)[[name]]
@@ -226,6 +230,7 @@ validate_glyph_replacement <- function(x, val) {
   val
 }
 
+#' @rdname amiga_glyphs
 #' @export
 `[[<-.amiga_glyphs` <- function(x, i, value) {
   value <- validate_glyph_replacement(x, value)
@@ -237,12 +242,14 @@ validate_glyph_replacement <- function(x, val) {
   lst
 }
 
+#' @rdname amiga_glyphs
 #' @export
 `$<-.amiga_glyphs` <- function(x, name, value) {
   x[[name]] <- value
   x
 }
 
+#' @rdname amiga_glyphs
 #' @export
 `[<-.amiga_glyphs` <- function(x, i, value) {
   if (inherits(value, "amiga_bitmap")) {
@@ -258,15 +265,4 @@ validate_glyph_replacement <- function(x, val) {
   attrs$names <- names(lst)
   attributes(lst) <- attrs
   lst
-}
-
-#' @export
-print.amiga_glyphs <- function(x, ...) {
-  lo <- attr(x, "lo_char")
-  hi <- attr(x, "hi_char")
-  h <- attr(x, "height")
-  cat(sprintf("<amiga_glyphs: %d glyphs (ASCII %d..%d, height %d px)>\n", length(x), lo, hi, h))
-  preview <- utils::head(names(x), 12L)
-  cat("  Names:", paste(shQuote(preview), collapse = ", "), if (length(x) > 12L) ", ..." else "", "\n", sep = "")
-  invisible(x)
 }

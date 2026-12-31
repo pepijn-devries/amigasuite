@@ -12,7 +12,7 @@
 #' @param quantiser Character palette quantisation algorithm: `"median-cut"`
 #' (default), `"kmeans"`, or `"ham-kmeans"`.
 #' @param metric Character colour distance metric used during quantisation and
-#'    dithering: "sqrt-rgb"(default),"lab"(CIELAB), or"rgb".
+#'  dithering: "sqrt-rgb"(default),"lab"(CIELAB), or"rgb".
 #' @param background Background colour used to composite semi-transparent pixels
 #'   before quantisation (default `"#000000"`).
 #' @param weight_power Frequency weighting exponent in `[0, 1]` for quantisation.
@@ -66,8 +66,8 @@ quantise_palette <- function(x,
 #' @param rescale Logical; if `TRUE` and `pixel_aspect != 1`, resample rows by
 #'   `1 / pixel_aspect` so the image keeps its visual proportions.
 #' @param quantiser Character palette quantisation algorithm: `"auto"`
-#'    (default; selects `"ham-kmeans"` for `"ham6"`/`"ham8"` modes and
-#'    `"median-cut"` otherwise),`"median-cut"`, `"kmeans"`, or `"ham-kmeans"`.
+#'  (default; selects `"ham-kmeans"` for `"ham6"`/`"ham8"` modes and
+#'  `"median-cut"` otherwise),`"median-cut"`, `"kmeans"`, or `"ham-kmeans"`.
 #' @inheritParams quantise_palette
 #' @returns An `amiga_bitmap` S3 object.
 #' @param ... Additional arguments passed to S3 methods.
