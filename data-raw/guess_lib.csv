@@ -11,8 +11,8 @@ tracker-module,score,min_size,,2108,15,Meets minimum 2108-byte size of a 31-samp
 tracker-module,score,filename_regex,,(?i)(^mod\.|\.mod$),30,Classic Amiga mod.* prefix or *.mod suffix
 tracker-module,score,min_size,,600,10,Baseline score for headerless 15-sample SoundTracker modules without M.K. marker
 amiga-basic,exclude,min_size,,4,0,Minimum size for AmigaBASIC magic word + terminator
-amiga-basic,exclude,bytes_eq,0,0xF500,0,Tokenized AmigaBASIC file header magic (0xF5 0x00)
-amiga-basic,score,bytes_eq,0,0xF500,100,Strong tokenized AmigaBASIC magic bytes
+amiga-basic,exclude,bytes_eq,0,0xF500,0,Tokenised AmigaBASIC file header magic (0xF5 0x00)
+amiga-basic,score,bytes_eq,0,0xF500,100,Strong tokenised AmigaBASIC magic bytes
 amiga-basic,score,filename_regex,,(?i)\.bas$,20,Optional .bas file extension
 amiga-basic-protected,exclude,min_size,,4,0,Minimum size for protected AmigaBASIC header
 amiga-basic-protected,exclude,bytes_in,0,"0xF442,0xF4C2",0,Protected AmigaBASIC file header magic (0xF4 0x42 or 0xF4 0xC2)
@@ -26,7 +26,7 @@ amiga-basic-bmap,exclude,min_size,,4,0,Minimum size for a single BMAP entry + 0x
 amiga-basic-bmap,exclude,tail_bytes_eq,,0x00,0,BMAP files always end with a 0x00 terminator byte
 amiga-basic-bmap,score,min_size,,4,10,Low baseline score for headerless BMAP files
 amiga-basic-bmap,score,filename_regex,,(?i)\.bmap$,50,Standard AmigaBASIC library map (.bmap) extension
-amiga-basic-protected,match,hex,0,F4,100,"Protected tokenized AmigaBASIC program (SAVE ...,P)"
+amiga-basic-protected,match,hex,0,F4,100,"Protected tokenised AmigaBASIC program (SAVE ...,P)"
 workbench-icon,exclude,min_size,,78,0,Minimum 78-byte DiskObject header size for Workbench .info files
 workbench-icon,exclude,bytes_eq,0,0xE310,0,Must start with WB_DISKMAGIC (0xE310)
 workbench-icon,score,bytes_eq,0,0xE310,100,Strong Workbench icon magic number (0xE310)
