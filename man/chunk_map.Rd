@@ -2,16 +2,20 @@
 % Please edit documentation in R/constructors.R
 \name{chunk_map}
 \alias{chunk_map}
-\title{Extract the structural chunk map of an amiga_raw object}
+\title{Extract the Structural Chunk Map of an \code{amiga_raw} Object}
 \usage{
 chunk_map(x)
 }
 \arguments{
-\item{x}{An \code{"amiga_raw"} object.}
+\item{x}{An object inheriting from \code{"amiga_raw"}.}
 }
 \value{
 A \code{data.frame} mapping byte offsets and lengths.
 }
 \description{
-Extract the structural chunk map of an amiga_raw object
+Extract the Structural Chunk Map of an \code{amiga_raw} Object
+}
+\examples{
+mod <- read_amiga_raw(system.file("example-files", "mod.intro", package = "amigasuite"))
+head(chunk_map(mod))
 }

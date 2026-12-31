@@ -2,12 +2,12 @@
 % Please edit documentation in R/constructors.R
 \name{write_amiga_raw}
 \alias{write_amiga_raw}
-\title{Write an amiga_raw object back to disk losslessly}
+\title{Write an \code{amiga_raw} Object Back to Disk Losslessly}
 \usage{
 write_amiga_raw(x, path)
 }
 \arguments{
-\item{x}{An \code{"amiga_raw"} object.}
+\item{x}{An object inheriting from \code{"amiga_raw"}.}
 
 \item{path}{Destination file path. It can also be a
 \code{\link[adfExplorer:virtual_path]{adfExplorer::virtual_path()}} referencing a virtual file.}
@@ -16,5 +16,12 @@ write_amiga_raw(x, path)
 Returns \code{path} invisibly.
 }
 \description{
-Write an amiga_raw object back to disk losslessly
+Write an \code{amiga_raw} Object Back to Disk Losslessly
+}
+\examples{
+mod <- read_amiga_raw(system.file("example-files", "mod.intro", package = "amigasuite"))
+
+tmp <- tempfile(fileext = ".mod")
+write_amiga_raw(mod, tmp)
+unlink(tmp)
 }
