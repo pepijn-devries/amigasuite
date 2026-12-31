@@ -2,7 +2,7 @@
 % Please edit documentation in R/extract.R
 \name{$.amiga_raw}
 \alias{$.amiga_raw}
-\title{Extract and interpret a chunk or field using \code{$}}
+\title{Extract and Interpret a Chunk or Field Using \code{$}}
 \usage{
 \method{$}{amiga_raw}(x, name)
 }
@@ -15,5 +15,9 @@
 Decoded \code{"amiga_val"}, \code{data.frame}, or \code{list}.
 }
 \description{
-Extract and interpret a chunk or field using \code{$}
+Extract and Interpret a Chunk or Field Using \code{$}
+}
+\examples{
+mod <- read_amiga_raw(system.file("example-files", "mod.intro", package = "amigasuite"))
+mod$PatternOrderLength
 }

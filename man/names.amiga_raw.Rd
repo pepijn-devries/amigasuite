@@ -2,7 +2,7 @@
 % Please edit documentation in R/extract.R
 \name{names.amiga_raw}
 \alias{names.amiga_raw}
-\title{Top-level field and chunk names for tab-completion}
+\title{Top-Level Field and Chunk Names for Tab-Completion}
 \usage{
 \method{names}{amiga_raw}(x)
 }
@@ -13,5 +13,9 @@
 Character vector of top-level field names under \code{root}.
 }
 \description{
-Top-level field and chunk names for tab-completion
+Top-Level Field and Chunk Names for Tab-Completion
+}
+\examples{
+mod <- read_amiga_raw(system.file("example-files", "mod.intro", package = "amigasuite"))
+names(mod)
 }

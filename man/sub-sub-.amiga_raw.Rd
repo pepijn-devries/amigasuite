@@ -2,7 +2,7 @@
 % Please edit documentation in R/extract.R
 \name{[[.amiga_raw}
 \alias{[[.amiga_raw}
-\title{Extract and interpret a chunk or field by name or path}
+\title{Extract and Interpret a Chunk or Field by Name or Path}
 \usage{
 \method{[[}{amiga_raw}(x, i, ...)
 }
@@ -17,5 +17,9 @@
 Decoded \code{"amiga_val"}, \code{data.frame}, or \code{list}.
 }
 \description{
-Extract and interpret a chunk or field by name or path
+Extract and Interpret a Chunk or Field by Name or Path
+}
+\examples{
+mod <- read_amiga_raw(system.file("example-files", "mod.intro", package = "amigasuite"))
+mod[["ModuleName"]]
 }
