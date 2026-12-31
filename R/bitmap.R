@@ -8,7 +8,7 @@
 #' @param plane_pick Integer bitmask of stored bitplanes (for Intuition `Image`).
 #' @param plane_on_off Integer bitmask of static bitplanes (for Intuition `Image`).
 #' @param compression TODO
-#' @return An S3 object of class `c("amiga_bitmap", "matrix", "array")`.
+#' @returns An S3 object of class `c("amiga_bitmap", "matrix", "array")`.
 #' @export
 new_amiga_bitmap <- function(data,
                              depth,
@@ -82,7 +82,7 @@ as.raster.amiga_bitmap <- function(x, ...) {
 
 #' Default Amiga Workbench Palette #TODO make this system data
 #' @param depth Integer bitplane depth.
-#' @return Character vector of hex RGB strings.
+#' @returns Character vector of hex RGB strings.
 #' @keywords internal
 default_wb_palette <- function(depth) {
   # Standard Workbench 1.x (colors 0-3) + OS 2.x/3.x MagicWB-style top pens (4-7)
@@ -108,19 +108,19 @@ default_wb_palette <- function(depth) {
 #' Slice rectangular sub-regions from an Amiga bitmap
 #'
 #' Extracts one or more rectangular sub-bitmaps (such as individual font glyphs
-#' or sprite frames) from an \code{amiga_bitmap} matrix while preserving its
+#' or sprite frames) from an `amiga_bitmap` matrix while preserving its
 #' class, bit depth, palette, and pixel aspect ratio.
 #'
-#' @param x An \code{amiga_bitmap} object.
+#' @param x An `amiga_bitmap` object.
 #' @param x_offset Integer vector of 0-based horizontal starting offsets in pixels.
 #' @param width Integer vector of slice widths in pixels.
 #' @param y_offset Integer vector of 0-based vertical starting offsets in pixels.
-#'   Defaults to \code{0L}.
+#'   Defaults to `0L`.
 #' @param height Integer vector of slice heights in pixels. Defaults to
-#'   \code{nrow(x)}.
+#'   `nrow(x)`.
 #' @param names Optional character vector of names assigned to the returned list.
 #'
-#' @return A \code{list} of \code{amiga_bitmap} matrices.
+#' @returns A `list` of `amiga_bitmap` matrices.
 #' @export
 slice_amiga_bitmap <- function(x, x_offset, width, y_offset = 0L, height = nrow(x), names = NULL) {
   if (!inherits(x, "amiga_bitmap")) {

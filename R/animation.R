@@ -12,7 +12,7 @@
 #' @param compression Character IFF `ANIM` delta-compression operation code stored
 #'   on the object: `"none"` for uncompressed `BODY` frames or `"op5"` (default) for
 #'   vertical byte delta (`DLTA`) encoding.
-#' @return An S3 object of class `c("amiga_animation", "list")`.
+#' @returns An S3 object of class `c("amiga_animation", "list")`.
 #' @seealso [as_amiga_animation()], [as_amiga_bitmap()], [as_iff()]
 #' @examples
 #' f1 <- as_amiga_bitmap(matrix(c("#000000", "#FFFFFF"), 2, 2))
@@ -39,7 +39,7 @@ new_amiga_animation <- function(frames, fps = 50, loop = TRUE, compression = c("
 #' @param ... Additional arguments passed to methods (for `list` inputs,
 #'   forwarded to [as_amiga_bitmap()] when coercing non-`amiga_bitmap` frames).
 #'
-#' @return An S3 object of class `c("amiga_animation", "list")`.
+#' @returns An S3 object of class `c("amiga_animation", "list")`.
 #' @export
 as_amiga_animation <- function(x, ...) UseMethod("as_amiga_animation")
 
@@ -201,7 +201,7 @@ c.amiga_animation <- function(...) {
 #' @param x An object inheriting from `"amiga_animation"`.
 #' @param check_palette Logical; if `TRUE` (default), requires all non-direct
 #'   frames to share an identical `palette` attribute.
-#' @return Returns `x` invisibly if valid; otherwise throws an informative error.
+#' @returns Returns `x` invisibly if valid; otherwise throws an informative error.
 #' @examples
 #' f1 <- as_amiga_bitmap(matrix(c("#000000", "#FFFFFF"), 2, 2))
 #' f2 <- as_amiga_bitmap(matrix(c("#FFFFFF", "#000000"), 2, 2))

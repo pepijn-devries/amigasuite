@@ -42,3 +42,7 @@ Generates an optimal Amiga colour palette using Median-Cut or
 k-means clustering, snapped to OCS/ECS 12-bit (0x0RGB) or
 AGA 24-bit precision.
 }
+\examples{
+mat <- matrix(c("#000000", "#FF0000", "#00FF00", "#0000FF"), 2, 2)
+pal <- quantise_palette(mat, n_colours = 2L)
+}

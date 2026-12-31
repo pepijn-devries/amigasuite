@@ -16,7 +16,10 @@
 #' @param background Background colour used to composite semi-transparent pixels
 #'   before quantisation (default `"#000000"`).
 #' @param weight_power Frequency weighting exponent in `[0, 1]` for quantisation.
-#' @return Character vector of hex RGB strings (`"#RRGGBB"`).
+#' @returns Character vector of hex RGB strings (`"#RRGGBB"`).
+#' @examples
+#' mat <- matrix(c("#000000", "#FF0000", "#00FF00", "#0000FF"), 2, 2)
+#' pal <- quantise_palette(mat, n_colours = 2L)
 #' @export
 quantise_palette <- function(x,
                              n_colours = 16L,
@@ -67,8 +70,12 @@ quantise_palette <- function(x,
 #'    `"median-cut"` otherwise),`"median-cut"`, `"kmeans"`, or `"ham-kmeans"`.
 #' @inheritParams quantise_palette
 #' @param compression Character compression flag stored on the bitmap (`"none"` or `"byterun1"`).
-#' @return An `amiga_bitmap` S3 object.
+#' @returns An `amiga_bitmap` S3 object.
 #' @param ... Additional arguments passed to S3 methods.
+#' @examples
+#' mat <- matrix(c("#000000", "#FF0000", "#00FF00", "#0000FF"), 2, 2)
+#' pal <- quantise_palette(mat, n_colours = 2L)
+#' bmp <- as_amiga_bitmap(mat, depth = 1L, palette = pal)
 #' @export
 as_amiga_bitmap <- function(x, ...) UseMethod("as_amiga_bitmap")
 

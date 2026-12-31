@@ -35,3 +35,21 @@ Config/roxygen2/version: 8.1.0
 Config/testthat/edition: 3
 BugReports: https://pepijn-devries.github.io/amigasuite/issues
 URL: https://pepijn-devries.github.io/amigasuite/, https://github.com/pepijn-devries/amigasuite/
+Collate: 
+    'amigasuite-package.R'
+    'animation.R'
+    'as_amiga_bitmap.R'
+    'as_iff.R'
+    'basic.R'
+    'bitmap.R'
+    'constructors.R'
+    'cpp11.R'
+    'extract.R'
+    'glyphs.R'
+    'guess.R'
+    'interpret.R'
+    'lookup.R'
+    'print.R'
+    'propagation.R'
+    'replacement.R'
+    'sample.R'

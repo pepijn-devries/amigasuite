@@ -9,7 +9,7 @@
 #'   (such as ProTracker `SampleInfo[1..31]`) are simplified into a `data.frame`.
 #' @param lookup Logical; if `TRUE` (default), integer codes are translated via
 #'   `.lookup_lib` when `interpret_dependencies` specifies a lookup table.
-#' @return A decoded `"amiga_val"` vector, `data.frame`, or `list`.
+#' @returns A decoded `"amiga_val"` vector, `data.frame`, or `list`.
 #' @export
 interpret <- function(x, target, simplify = TRUE, lookup = TRUE) {
   validate_amiga_raw(x)

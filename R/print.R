@@ -6,7 +6,7 @@
 #' @param tree TODO
 #' @param max_depth Maximum tree depth to display (default `2`).
 #' @param ... Unused; included for S3 generic compatibility.
-#' @return Returns `x` invisibly.
+#' @returns Returns `x` invisibly.
 #' @export
 print.amiga_raw <- function(x, tree = FALSE, max_depth = 2L, ...) {
   cmap <- attr(x, "chunk_map", exact = TRUE)
@@ -76,7 +76,7 @@ print_chunk_tree <- function(cmap, parent_id, depth, max_depth) {
 #'
 #' @param x An `"amiga_val"` object.
 #' @param ... Passed to `print()`.
-#' @return Returns `x` invisibly.
+#' @returns Returns `x` invisibly.
 #' @export
 print.amiga_val <- function(x, ...) {
   amiga_type <- attr(x, "amiga_type", exact = TRUE)
@@ -96,7 +96,7 @@ print.amiga_val <- function(x, ...) {
 #' @param x An `"amiga_struct_list"` object.
 #' @param max_items TODO
 #' @param ... Passed to `print()`.
-#' @return Returns `x` invisibly.
+#' @returns Returns `x` invisibly.
 #' @export
 print.amiga_struct_list <- function(x, max_items = 10L, ...) {
   n <- length(x)

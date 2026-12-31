@@ -8,7 +8,7 @@
 #' TODO default `"guess"`
 #' @param source_path Optional character scalar recording the origin file path. It
 #' can also be a [adfExplorer::virtual_path()] referencing a virtual file.
-#' @return An S3 object of class `c("amiga_<type>", "amiga_raw")`.
+#' @returns An S3 object of class `c("amiga_<type>", "amiga_raw")`.
 #' @keywords internal
 new_amiga_raw <- function(
     x, chunk_map, file_type = "guess", source_path = NA_character_) {
@@ -64,7 +64,7 @@ build_amiga_classes <- function(x, chunk_map, file_type) {
 #' Validate structural invariants of an amiga_raw object
 #'
 #' @param x An object inheriting from `"amiga_raw"`.
-#' @return Returns `x` invisibly if valid; otherwise throws an informative error.
+#' @returns Returns `x` invisibly if valid; otherwise throws an informative error.
 #' @export
 validate_amiga_raw <- function(x) {
   if (!inherits(x, "amiga_raw") || !is.raw(x)) {
@@ -106,7 +106,7 @@ validate_amiga_raw <- function(x) {
 #' @param file_type Format identifier matching `.format_lib` (e.g., `"iff"`,
 #'   `"tracker-module"`, `"system-configuration"`, `"font-contents"`, `"diskfont"`).
 #'   TODO default `"guess"`
-#' @return A validated S3 object inheriting from `"amiga_raw"`.
+#' @returns A validated S3 object inheriting from `"amiga_raw"`.
 #' @export
 read_amiga_raw <- function(path, file_type = "guess") {
   raw_data <- 
@@ -128,7 +128,7 @@ read_amiga_raw <- function(path, file_type = "guess") {
 #' @param x An `"amiga_raw"` object.
 #' @param path Destination file path. It can also be a
 #'   [adfExplorer::virtual_path()] referencing a virtual file.
-#' @return Returns `path` invisibly.
+#' @returns Returns `path` invisibly.
 #' @export
 write_amiga_raw <- function(x, path) {
   validate_amiga_raw(x)
@@ -148,7 +148,7 @@ write_amiga_raw <- function(x, path) {
 #' Extract the structural chunk map of an amiga_raw object
 #'
 #' @param x An `"amiga_raw"` object.
-#' @return A `data.frame` mapping byte offsets and lengths.
+#' @returns A `data.frame` mapping byte offsets and lengths.
 #' @export
 chunk_map <- function(x) {
   validate_amiga_raw(x)

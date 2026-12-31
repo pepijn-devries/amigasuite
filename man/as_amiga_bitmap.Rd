@@ -76,3 +76,8 @@ An \code{amiga_bitmap} S3 object.
 \description{
 Convert a Raster or Colour Matrix to an Amiga Bitmap
 }
+\examples{
+mat <- matrix(c("#000000", "#FF0000", "#00FF00", "#0000FF"), 2, 2)
+pal <- quantise_palette(mat, n_colours = 2L)
+bmp <- as_amiga_bitmap(mat, depth = 1L, palette = pal)
+}

@@ -16,7 +16,7 @@ as_iff(x, ...)
   compression = c("byterun1", "none"),
   brush = FALSE,
   grab = c(0L, 0L),
-  transparent_color = 0L,
+  transparent_colour = 0L,
   ...
 )
 
@@ -32,7 +32,7 @@ as_iff(x, ...)
 
 \item{...}{Additional arguments passed to S3 methods.}
 
-\item{compression}{Integer ILBM compression method (\code{"byterun1"} RLE,
+\item{compression}{Character ILBM compression method (\code{"byterun1"} RLE,
 default; \code{"none"} = uncompressed).}
 
 \item{brush}{Logical; if \code{TRUE}, formats the \code{ILBM} as a Deluxe Paint brush
@@ -42,7 +42,7 @@ of a full-screen \code{CAMG} viewport.}
 \item{grab}{Integer vector \code{c(x, y)} specifying the brush hotspot coordinate
 stored in the \code{GRAB} chunk when \code{brush = TRUE} (default \code{c(0L, 0L)}).}
 
-\item{transparent_color}{Integer color index treated as transparent when
+\item{transparent_colour}{Integer colour index treated as transparent when
 \code{brush = TRUE} (default \code{0L}).}
 
 \item{body_compression}{Character ILBM compression method used for Frame 1's
@@ -51,14 +51,21 @@ initial \code{BODY} (and all frames when animation \code{compression == "none"})
 (uncompressed).}
 
 \item{video_standard}{Character vertical blanking standard used to convert
-\code{fps} to \code{ANHD} \code{RelTime} jiffies: \code{"PAL"} (\code{50} Hz, default) or \code{"NTSC"}
-(\code{60} Hz).}
+\code{ANHD} \code{RelTime} jiffies to frames per second when \code{fps} is \code{NULL}:
+\code{"PAL"} (\code{50} Hz, default) or \code{"NTSC"} (\code{60} Hz).}
 }
 \value{
 An S3 object inheriting from \code{"amiga_iff"} and \code{"amiga_raw"}.
 }
 \description{
-Encodes an amiga_sample, amiga_bitmap, or amiga_animation object into a
-validated amiga_raw IFF container (\verb{FORM 8SVX}, \verb{FORM 16SV}, \verb{FORM ILBM},
+Encodes an \code{amiga_sample}, \code{amiga_bitmap}, or \code{amiga_animation} object into a
+validated \code{amiga_raw} IFF container (\verb{FORM 8SVX}, \verb{FORM 16SV}, \verb{FORM ILBM},
 or \verb{FORM ANIM}).
+}
+\examples{
+mat <- matrix(c("#000000", "#FFFFFF"), 2, 2)
+bmp <- as_amiga_bitmap(mat, depth = 1L)
+ilbm <- as_iff(bmp)
+anim <- new_amiga_animation(list(bmp, bmp), fps = 25)
+anim_iff <- as_iff(anim)
 }

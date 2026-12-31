@@ -10,7 +10,7 @@
 #' @param protected Logical; if `TRUE`, encrypts the tokenized payload using the
 #'   AmigaBASIC `SAVE ...,P` stream cipher (`0xF4` header). Defaults to `FALSE`
 #'   (`0xF5` header).
-#' @return An `amiga_raw` object of type `"amiga-basic"` or
+#' @returns An `amiga_raw` object of type `"amiga-basic"` or
 #'   `"amiga-basic-protected"`.
 #' @export
 new_amiga_basic <- function(code = character(0), protected = FALSE) {

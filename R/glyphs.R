@@ -1,17 +1,17 @@
 #' Extract or construct an Amiga diskfont glyph collection
 #'
-#' Slices the glyph strike bitmap (\code{CharData}) of a \code{diskfont}
-#' \code{amiga_raw} object into an \code{amiga_glyphs} collection indexed by
+#' Slices the glyph strike bitmap (`CharData`) of a `diskfont`
+#' `amiga_raw` object into an `amiga_glyphs` collection indexed by
 #' integer position or single character.
 #'
-#' @param x An \code{amiga_raw} object with \code{file_type == "diskfont"}, or a
-#'   named \code{list} of 1-bit \code{amiga_bitmap} matrices.
+#' @param x An `amiga_raw` object with `file_type == "diskfont"`, or a
+#'   named `list` of 1-bit `amiga_bitmap` matrices.
 #' @param lo_char Optional integer ASCII code of the first glyph (inferred
-#'   from \code{x$tf_LoChar} when \code{x} is an \code{amiga_raw}).
+#'   from `x$tf_LoChar` when `x` is an `amiga_raw`).
 #' @param hi_char Optional integer ASCII code of the last glyph (inferred
-#'   from \code{x$tf_HiChar} when \code{x} is an \code{amiga_raw}).
+#'   from `x$tf_HiChar` when `x` is an `amiga_raw`).
 #'
-#' @return An object of class \code{amiga_glyphs}.
+#' @returns An object of class `amiga_glyphs`.
 #' @export
 amiga_glyphs <- function(x, lo_char = NULL, hi_char = NULL) {
   if (inherits(x, "amiga_raw")) {
@@ -72,13 +72,13 @@ amiga_glyphs <- function(x, lo_char = NULL, hi_char = NULL) {
 #' Write an amiga_glyphs collection back into a diskfont object
 #'
 #' Packs the glyph bitmaps horizontally into a 16-bit word-aligned strike
-#' bitmap and updates \code{CharLoc} and \code{CharData} (as well as
-#' \code{CharSpace} and \code{CharKern} if present) on \code{x}.
+#' bitmap and updates `CharLoc` and `CharData` (as well as
+#' `CharSpace` and `CharKern` if present) on `x`.
 #'
-#' @param x An \code{amiga_raw} object with \code{file_type == "diskfont"}.
-#' @param value An \code{amiga_glyphs} object.
+#' @param x An `amiga_raw` object with `file_type == "diskfont"`.
+#' @param value An `amiga_glyphs` object.
 #'
-#' @return The updated \code{amiga_raw} object.
+#' @returns The updated `amiga_raw` object.
 #' @export
 #' @export
 `amiga_glyphs<-` <- function(x, value) {

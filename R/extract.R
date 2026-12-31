@@ -5,7 +5,7 @@
 #' @param x An `"amiga_raw"` object.
 #' @param i Character path/field name or integer `node_id`.
 #' @param ... Passed to `interpret()`.
-#' @return Decoded `"amiga_val"`, `data.frame`, or `list`.
+#' @returns Decoded `"amiga_val"`, `data.frame`, or `list`.
 #' @export
 `[[.amiga_raw` <- function(x, i, ...) {
   interpret(x, target = i, ...)
@@ -15,7 +15,7 @@
 #'
 #' @param x An `"amiga_raw"` object.
 #' @param name Field or chunk name.
-#' @return Decoded `"amiga_val"`, `data.frame`, or `list`.
+#' @returns Decoded `"amiga_val"`, `data.frame`, or `list`.
 #' @export
 `$.amiga_raw` <- function(x, name) {
   interpret(x, target = name)
@@ -24,7 +24,7 @@
 #' Top-level field and chunk names for tab-completion
 #'
 #' @param x An `"amiga_raw"` object.
-#' @return Character vector of top-level field names under `root`.
+#' @returns Character vector of top-level field names under `root`.
 #' @export
 names.amiga_raw <- function(x) {
   cmap <- attr(x, "chunk_map", exact = TRUE)
