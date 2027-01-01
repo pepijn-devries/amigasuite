@@ -1,8 +1,8 @@
 # Coerce Objects to an Amiga Animation
 
-Converts a `list` of frames (each an amiga_bitmap, `raster`, or color
-matrix), a single amiga_bitmap, or an amiga_iff object containing an
-`ANIM` form into an `amiga_animation` object.
+Converts a `list` of frames (each an `amiga_bitmap`, `raster`, or colour
+matrix), a single `amiga_bitmap`, or an `amiga_iff_animation` into an
+`amiga_animation` object.
 
 ## Usage
 
@@ -57,20 +57,19 @@ as_amiga_animation(
 
 - fps:
 
-  Numeric frame rate in frames per second. Defaults to `NULL`, which
-  infers the frame rate from `ANHD` `RelTime` jiffies (`50 / RelTime`
-  under `"PAL"` or `60 / RelTime` under `"NTSC"`, falling back to the
-  vblank rate when absent or `0`).
+  Numeric frame rate in frames per second (default `50` for PAL; use
+  `60` for NTSC), or a positive numeric vector with one entry per frame.
 
 - loop:
 
-  Logical indicating whether playback should loop. Defaults to `NULL`,
-  which infers looping from `DPAN` or trailing loop-bridging frames.
+  Logical indicating whether the animation should loop continuously
+  (default `TRUE`).
 
 - compression:
 
-  Integer IFF `ANIM` compression mode (`"byterun1"` or `"none"`, default
-  `"byterun1"`).
+  Character IFF `ANIM` delta-compression operation code stored on the
+  object: `"none"` for uncompressed `BODY` frames or `"op5"` (default)
+  for vertical byte delta (`DLTA`) encoding.
 
 - video_standard:
 

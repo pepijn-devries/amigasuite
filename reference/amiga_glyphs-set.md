@@ -1,4 +1,4 @@
-# Write an amiga_glyphs collection back into a diskfont object
+# Write an `amiga_glyphs` Collection Back into a Diskfont Object
 
 Packs the glyph bitmaps horizontally into a 16-bit word-aligned strike
 bitmap and updates `CharLoc` and `CharData` (as well as `CharSpace` and

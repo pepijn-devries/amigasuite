@@ -1,6 +1,6 @@
-# Extract and interpret a chunk or field by name or path
+# Extract and Interpret a Chunk or Field by Name or Path
 
-Extract and interpret a chunk or field by name or path
+Extract and Interpret a Chunk or Field by Name or Path
 
 ## Usage
 
@@ -27,3 +27,12 @@ x[[i, ...]]
 ## Value
 
 Decoded `"amiga_val"`, `data.frame`, or `list`.
+
+## Examples
+
+``` r
+mod <- read_amiga_raw(system.file("example-files", "mod.intro", package = "amigasuite"))
+mod[["ModuleName"]]
+#> <amiga_val:string_nullpadded>
+#> [1] "intro"
+```

@@ -46,4 +46,7 @@ slice_amiga_bitmap(
 
 ## Value
 
-A `list` of `amiga_bitmap` matrices.
+A `list` of `amiga_bitmap` matrices. bmp \<-
+new_amiga_bitmap(matrix(c(0L, 1L, 1L, 0L), 2, 2), depth = 1L)
+as.raster(bmp) slices \<- slice_amiga_bitmap(bmp, x_offset = c(0L, 1L),
+width = 1L)

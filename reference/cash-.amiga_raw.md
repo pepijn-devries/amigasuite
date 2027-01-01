@@ -1,6 +1,6 @@
-# Extract and interpret a chunk or field using `$`
+# Extract and Interpret a Chunk or Field Using `$`
 
-Extract and interpret a chunk or field using `$`
+Extract and Interpret a Chunk or Field Using `$`
 
 ## Usage
 
@@ -22,3 +22,12 @@ x$name
 ## Value
 
 Decoded `"amiga_val"`, `data.frame`, or `list`.
+
+## Examples
+
+``` r
+mod <- read_amiga_raw(system.file("example-files", "mod.intro", package = "amigasuite"))
+mod$PatternOrderLength
+#> <amiga_val:uint8>
+#> [1] 9
+```

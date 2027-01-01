@@ -9,7 +9,7 @@ and attaches animation playback attributes (fps, loop, and compression)."><meta 
 
     <a class="navbar-brand me-2" href="../index.html">amigasuite</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9028</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9029</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -30,12 +30,12 @@ and attaches animation playback attributes (fps, loop, and compression)."><meta 
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.svg" class="logo" alt=""><h1>Construct an Amiga Animation Object</h1>
-      <small class="dont-index">Source: <a href="https://github.com/pepijn-devries/amigasuite/blob/main/R/animation.R" class="external-link"><code>R/animation.R</code></a>, <a href="https://github.com/pepijn-devries/amigasuite/blob/main/R/print.R" class="external-link"><code>R/print.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/pepijn-devries/amigasuite/blob/main/R/animation.R" class="external-link"><code>R/animation.R</code></a></small>
       <div class="d-none name"><code>new_amiga_animation.Rd</code></div>
     </div>
 
     <div class="ref-description section level2">
-    <p>Low-level constructor that validates a list of uniform amiga_bitmap frames
+    <p>Low-level constructor that validates a list of uniform <code>amiga_bitmap</code> frames
 and attaches animation playback attributes (<code>fps</code>, <code>loop</code>, and <code>compression</code>).</p>
     </div>
 
@@ -52,10 +52,7 @@ and attaches animation playback attributes (<code>fps</code>, <code>loop</code>,
 <span><span class="va">x</span><span class="op">[</span><span class="va">i</span><span class="op">]</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'amiga_animation'</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">...</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># S3 method for class 'amiga_animation'</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">...</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -63,7 +60,7 @@ and attaches animation playback attributes (<code>fps</code>, <code>loop</code>,
 
 
 <dl><dt id="arg-frames">frames<a class="anchor" aria-label="anchor" href="#arg-frames"></a></dt>
-<dd><p>A non-empty <code>list</code> of amiga_bitmap objects sharing identical
+<dd><p>A non-empty <code>list</code> of <code>amiga_bitmap</code> objects sharing identical
 dimensions (<code>nrow</code>, <code>ncol</code>), <code>depth</code>, and <code>mode</code>.</p></dd>
 
 
@@ -78,13 +75,13 @@ use <code>60</code> for NTSC), or a positive numeric vector with one entry per f
 
 
 <dt id="arg-compression">compression<a class="anchor" aria-label="anchor" href="#arg-compression"></a></dt>
-<dd><p>Integer IFF <code>ANIM</code> delta-compression operation code stored
+<dd><p>Character IFF <code>ANIM</code> delta-compression operation code stored
 on the object: <code>"none"</code> for uncompressed <code>BODY</code> frames or <code>"op5"</code> (default) for
 vertical byte delta (<code>DLTA</code>) encoding.</p></dd>
 
 
 <dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
-<dd><p>An amiga_animation object.</p></dd>
+<dd><p>An <code>amiga_animation</code> object.</p></dd>
 
 
 <dt id="arg-i">i<a class="anchor" aria-label="anchor" href="#arg-i"></a></dt>
@@ -92,7 +89,7 @@ vertical byte delta (<code>DLTA</code>) encoding.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>amiga_animation, amiga_bitmap, or <code>raster</code> objects to
+<dd><p><code>amiga_animation</code>, <code>amiga_bitmap</code>, or <code>raster</code> objects to
 concatenate (for <code>c.amiga_animation</code>), or additional arguments passed to
 or from other methods (for <code>print.amiga_animation</code>).</p></dd>
 
@@ -106,6 +103,14 @@ or from other methods (for <code>print.amiga_animation</code>).</p></dd>
     <div class="dont-index"><p><code><a href="as_amiga_animation.html">as_amiga_animation()</a></code>, <code><a href="as_amiga_bitmap.html">as_amiga_bitmap()</a></code>, <code><a href="as_iff.html">as_iff()</a></code></p></div>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">f1</span> <span class="op">&lt;-</span> <span class="fu"><a href="as_amiga_bitmap.html">as_amiga_bitmap</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#000000"</span>, <span class="st">"#FFFFFF"</span><span class="op">)</span>, <span class="fl">2</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">f2</span> <span class="op">&lt;-</span> <span class="fu"><a href="as_amiga_bitmap.html">as_amiga_bitmap</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#FFFFFF"</span>, <span class="st">"#000000"</span><span class="op">)</span>, <span class="fl">2</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">anim</span> <span class="op">&lt;-</span> <span class="fu">new_amiga_animation</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">f1</span>, <span class="va">f2</span><span class="op">)</span>, fps <span class="op">=</span> <span class="fl">25</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">anim2</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">anim</span>, <span class="va">f1</span><span class="op">)</span></span></span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

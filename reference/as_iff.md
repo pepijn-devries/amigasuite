@@ -1,7 +1,7 @@
 # Convert an Amiga Media Object to an IFF Container
 
-Encodes an amiga_sample, amiga_bitmap, or amiga_animation object into a
-validated amiga_raw IFF container (`FORM 8SVX`, `FORM 16SV`,
+Encodes an `amiga_sample`, `amiga_bitmap`, or `amiga_animation` object
+into a validated `amiga_raw` IFF container (`FORM 8SVX`, `FORM 16SV`,
 `FORM ILBM`, or `FORM ANIM`).
 
 ## Usage
@@ -18,7 +18,7 @@ as_iff(
   compression = c("byterun1", "none"),
   brush = FALSE,
   grab = c(0L, 0L),
-  transparent_color = 0L,
+  transparent_colour = 0L,
   ...
 )
 
@@ -43,8 +43,8 @@ as_iff(
 
 - compression:
 
-  Integer ILBM compression method (`"byterun1"` RLE, default; `"none"` =
-  uncompressed).
+  Character ILBM compression method (`"byterun1"` RLE, default; `"none"`
+  = uncompressed).
 
 - brush:
 
@@ -57,9 +57,9 @@ as_iff(
   Integer vector `c(x, y)` specifying the brush hotspot coordinate
   stored in the `GRAB` chunk when `brush = TRUE` (default `c(0L, 0L)`).
 
-- transparent_color:
+- transparent_colour:
 
-  Integer color index treated as transparent when `brush = TRUE`
+  Integer colour index treated as transparent when `brush = TRUE`
   (default `0L`).
 
 - body_compression:
@@ -70,9 +70,20 @@ as_iff(
 
 - video_standard:
 
-  Character vertical blanking standard used to convert `fps` to `ANHD`
-  `RelTime` jiffies: `"PAL"` (`50` Hz, default) or `"NTSC"` (`60` Hz).
+  Character vertical blanking standard used to convert `ANHD` `RelTime`
+  jiffies to frames per second when `fps` is `NULL`: `"PAL"` (`50` Hz,
+  default) or `"NTSC"` (`60` Hz).
 
 ## Value
 
 An S3 object inheriting from `"amiga_iff"` and `"amiga_raw"`.
+
+## Examples
+
+``` r
+mat <- matrix(c("#000000", "#FFFFFF"), 2, 2)
+bmp <- as_amiga_bitmap(mat, depth = 1L)
+ilbm <- as_iff(bmp)
+anim <- new_amiga_animation(list(bmp, bmp), fps = 25)
+anim_iff <- as_iff(anim)
+```

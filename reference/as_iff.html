@@ -11,7 +11,7 @@ or FORM ANIM)."><meta property="og:image" content="https://pepijn-devries.github
 
     <a class="navbar-brand me-2" href="../index.html">amigasuite</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9028</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9029</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -37,8 +37,8 @@ or FORM ANIM)."><meta property="og:image" content="https://pepijn-devries.github
     </div>
 
     <div class="ref-description section level2">
-    <p>Encodes an amiga_sample, amiga_bitmap, or amiga_animation object into a
-validated amiga_raw IFF container (<code>FORM 8SVX</code>, <code>FORM 16SV</code>, <code>FORM ILBM</code>,
+    <p>Encodes an <code>amiga_sample</code>, <code>amiga_bitmap</code>, or <code>amiga_animation</code> object into a
+validated <code>amiga_raw</code> IFF container (<code>FORM 8SVX</code>, <code>FORM 16SV</code>, <code>FORM ILBM</code>,
 or <code>FORM ANIM</code>).</p>
     </div>
 
@@ -55,7 +55,7 @@ or <code>FORM ANIM</code>).</p>
 <span>  compression <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"byterun1"</span>, <span class="st">"none"</span><span class="op">)</span>,</span>
 <span>  brush <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  grab <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0L</span>, <span class="fl">0L</span><span class="op">)</span>,</span>
-<span>  transparent_color <span class="op">=</span> <span class="fl">0L</span>,</span>
+<span>  transparent_colour <span class="op">=</span> <span class="fl">0L</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -81,7 +81,7 @@ or <code>FORM ANIM</code>).</p>
 
 
 <dt id="arg-compression">compression<a class="anchor" aria-label="anchor" href="#arg-compression"></a></dt>
-<dd><p>Integer ILBM compression method (<code>"byterun1"</code> RLE,
+<dd><p>Character ILBM compression method (<code>"byterun1"</code> RLE,
 default; <code>"none"</code> = uncompressed).</p></dd>
 
 
@@ -96,8 +96,8 @@ of a full-screen <code>CAMG</code> viewport.</p></dd>
 stored in the <code>GRAB</code> chunk when <code>brush = TRUE</code> (default <code>c(0L, 0L)</code>).</p></dd>
 
 
-<dt id="arg-transparent-color">transparent_color<a class="anchor" aria-label="anchor" href="#arg-transparent-color"></a></dt>
-<dd><p>Integer color index treated as transparent when
+<dt id="arg-transparent-colour">transparent_colour<a class="anchor" aria-label="anchor" href="#arg-transparent-colour"></a></dt>
+<dd><p>Integer colour index treated as transparent when
 <code>brush = TRUE</code> (default <code>0L</code>).</p></dd>
 
 
@@ -110,8 +110,8 @@ initial <code>BODY</code> (and all frames when animation <code>compression == "n
 
 <dt id="arg-video-standard">video_standard<a class="anchor" aria-label="anchor" href="#arg-video-standard"></a></dt>
 <dd><p>Character vertical blanking standard used to convert
-<code>fps</code> to <code>ANHD</code> <code>RelTime</code> jiffies: <code>"PAL"</code> (<code>50</code> Hz, default) or <code>"NTSC"</code>
-(<code>60</code> Hz).</p></dd>
+<code>ANHD</code> <code>RelTime</code> jiffies to frames per second when <code>fps</code> is <code>NULL</code>:
+<code>"PAL"</code> (<code>50</code> Hz, default) or <code>"NTSC"</code> (<code>60</code> Hz).</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -119,6 +119,15 @@ initial <code>BODY</code> (and all frames when animation <code>compression == "n
     <p>An S3 object inheriting from <code>"amiga_iff"</code> and <code>"amiga_raw"</code>.</p>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">mat</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"#000000"</span>, <span class="st">"#FFFFFF"</span><span class="op">)</span>, <span class="fl">2</span>, <span class="fl">2</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">bmp</span> <span class="op">&lt;-</span> <span class="fu"><a href="as_amiga_bitmap.html">as_amiga_bitmap</a></span><span class="op">(</span><span class="va">mat</span>, depth <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">ilbm</span> <span class="op">&lt;-</span> <span class="fu">as_iff</span><span class="op">(</span><span class="va">bmp</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">anim</span> <span class="op">&lt;-</span> <span class="fu"><a href="new_amiga_animation.html">new_amiga_animation</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">bmp</span>, <span class="va">bmp</span><span class="op">)</span>, fps <span class="op">=</span> <span class="fl">25</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">anim_iff</span> <span class="op">&lt;-</span> <span class="fu">as_iff</span><span class="op">(</span><span class="va">anim</span><span class="op">)</span></span></span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

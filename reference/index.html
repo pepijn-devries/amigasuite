@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">amigasuite</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9028</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9029</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -45,14 +45,21 @@
           <code><a href="amiga_glyphs-set.html">`amiga_glyphs&lt;-`()</a></code>
 
         </dt>
-        <dd>Write an amiga_glyphs collection back into a diskfont object</dd>
+        <dd>Write an <code>amiga_glyphs</code> Collection Back into a Diskfont Object</dd>
 
         <dt>
 
-          <code><a href="amiga_glyphs.html">amiga_glyphs()</a></code>
+          <code><a href="amiga_glyphs.html">amiga_glyphs()</a></code> <code><a href="amiga_glyphs.html">`[`(<i>&lt;amiga_glyphs&gt;</i>)</a></code> <code><a href="amiga_glyphs.html">`[[`(<i>&lt;amiga_glyphs&gt;</i>)</a></code> <code><a href="amiga_glyphs.html">`$`(<i>&lt;amiga_glyphs&gt;</i>)</a></code> <code><a href="amiga_glyphs.html">`[[&lt;-`(<i>&lt;amiga_glyphs&gt;</i>)</a></code> <code><a href="amiga_glyphs.html">`$&lt;-`(<i>&lt;amiga_glyphs&gt;</i>)</a></code> <code><a href="amiga_glyphs.html">`[&lt;-`(<i>&lt;amiga_glyphs&gt;</i>)</a></code>
 
         </dt>
-        <dd>Extract or construct an Amiga diskfont glyph collection</dd>
+        <dd>Extract or Construct an Amiga Diskfont Glyph Collection</dd>
+
+        <dt>
+
+          <code><a href="as.raster-amiga.html">as.raster(<i>&lt;amiga_bitmap&gt;</i>)</a></code> <code><a href="as.raster-amiga.html">as.raster(<i>&lt;amiga_raw&gt;</i>)</a></code> <code><a href="as.raster-amiga.html">as.raster(<i>&lt;amiga_animation&gt;</i>)</a></code> <code><a href="as.raster-amiga.html">as.raster(<i>&lt;amiga_iff_anim&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Coerce Amiga Objects to a Raster Object</dd>
 
         <dt>
 
@@ -66,7 +73,14 @@
           <code><a href="as_amiga_bitmap.html">as_amiga_bitmap()</a></code>
 
         </dt>
-        <dd>Coerce Objects to an Amiga Bitmap</dd>
+        <dd>Convert a Raster or Colour Matrix to an Amiga Bitmap</dd>
+
+        <dt>
+
+          <code><a href="as_amiga_sample.html">as_amiga_sample()</a></code>
+
+        </dt>
+        <dd>Coerce Objects to an Amiga Audio Sample</dd>
 
         <dt>
 
@@ -80,32 +94,32 @@
           <code><a href="cash-.amiga_raw.html">`$`(<i>&lt;amiga_raw&gt;</i>)</a></code>
 
         </dt>
-        <dd>Extract and interpret a chunk or field using <code>$</code></dd>
+        <dd>Extract and Interpret a Chunk or Field Using <code>$</code></dd>
 
         <dt>
 
           <code><a href="chunk_map.html">chunk_map()</a></code>
 
         </dt>
-        <dd>Extract the structural chunk map of an amiga_raw object</dd>
+        <dd>Extract the Structural Chunk Map of an <code>amiga_raw</code> Object</dd>
 
         <dt>
 
           <code><a href="interpret.html">interpret()</a></code>
 
         </dt>
-        <dd>Interpret a mapped chunk or field from an amiga_raw object</dd>
+        <dd>Interpret a Mapped Chunk or Field from an <code>amiga_raw</code> Object</dd>
 
         <dt>
 
           <code><a href="names.amiga_raw.html">names(<i>&lt;amiga_raw&gt;</i>)</a></code>
 
         </dt>
-        <dd>Top-level field and chunk names for tab-completion</dd>
+        <dd>Top-Level Field and Chunk Names for Tab-Completion</dd>
 
         <dt>
 
-          <code><a href="new_amiga_animation.html">new_amiga_animation()</a></code> <code><a href="new_amiga_animation.html">`[`(<i>&lt;amiga_animation&gt;</i>)</a></code> <code><a href="new_amiga_animation.html">c(<i>&lt;amiga_animation&gt;</i>)</a></code> <code><a href="new_amiga_animation.html">print(<i>&lt;amiga_animation&gt;</i>)</a></code>
+          <code><a href="new_amiga_animation.html">new_amiga_animation()</a></code> <code><a href="new_amiga_animation.html">`[`(<i>&lt;amiga_animation&gt;</i>)</a></code> <code><a href="new_amiga_animation.html">c(<i>&lt;amiga_animation&gt;</i>)</a></code>
 
         </dt>
         <dd>Construct an Amiga Animation Object</dd>
@@ -115,7 +129,7 @@
           <code><a href="new_amiga_basic.html">new_amiga_basic()</a></code>
 
         </dt>
-        <dd>Construct a Tokenized or Protected AmigaBASIC File Object</dd>
+        <dd>Construct a Tokenised or Protected AmigaBASIC File Object</dd>
 
         <dt>
 
@@ -126,45 +140,38 @@
 
         <dt>
 
-          <code><a href="new_amiga_sample.html">new_amiga_sample()</a></code>
+          <code><a href="new_amiga_sample.html">new_amiga_sample()</a></code> <code><a href="new_amiga_sample.html">summary(<i>&lt;amiga_sample&gt;</i>)</a></code>
 
         </dt>
-        <dd>Construct an Amiga audio sample object</dd>
+        <dd>Construct an Amiga Audio Sample Object</dd>
 
         <dt>
 
-          <code><a href="print.amiga_raw.html">print(<i>&lt;amiga_raw&gt;</i>)</a></code>
+          <code><a href="plot-amiga.html">plot(<i>&lt;amiga_raw&gt;</i>)</a></code> <code><a href="plot-amiga.html">plot(<i>&lt;amiga_bitmap&gt;</i>)</a></code> <code><a href="plot-amiga.html">plot(<i>&lt;amiga_sample&gt;</i>)</a></code>
 
         </dt>
-        <dd>Print a concise structural overview of an amiga_raw object</dd>
+        <dd>Plot an <code>amiga_raw</code> Object</dd>
 
         <dt>
 
-          <code><a href="print.amiga_struct_list.html">print(<i>&lt;amiga_struct_list&gt;</i>)</a></code>
+          <code><a href="print-amiga.html">print(<i>&lt;amiga_raw&gt;</i>)</a></code> <code><a href="print-amiga.html">print(<i>&lt;amiga_val&gt;</i>)</a></code> <code><a href="print-amiga.html">print(<i>&lt;amiga_struct_list&gt;</i>)</a></code> <code><a href="print-amiga.html">print(<i>&lt;amiga_animation&gt;</i>)</a></code> <code><a href="print-amiga.html">print(<i>&lt;amiga_bitmap&gt;</i>)</a></code> <code><a href="print-amiga.html">print(<i>&lt;amiga_sample&gt;</i>)</a></code> <code><a href="print-amiga.html">print(<i>&lt;amiga_glyphs&gt;</i>)</a></code>
 
         </dt>
-        <dd>Print an interpreted amiga_struct_list without cluttering attributes</dd>
+        <dd>Print Amiga Objects</dd>
 
         <dt>
 
-          <code><a href="print.amiga_val.html">print(<i>&lt;amiga_val&gt;</i>)</a></code>
+          <code><a href="quantise_palette.html">quantise_palette()</a></code>
 
         </dt>
-        <dd>Print an interpreted amiga_val without cluttering attributes</dd>
-
-        <dt>
-
-          <code><a href="quantize_palette.html">quantize_palette()</a></code>
-
-        </dt>
-        <dd>Quantize Colors from a Raster or Color Matrix</dd>
+        <dd>Quantise Colours from a Raster or Colour Matrix</dd>
 
         <dt>
 
           <code><a href="read_amiga_raw.html">read_amiga_raw()</a></code>
 
         </dt>
-        <dd>Read a classic Commodore Amiga file into an indexed raw object</dd>
+        <dd>Read a Classic Commodore Amiga File into an Indexed <code>raw</code> Object</dd>
 
         <dt>
 
@@ -178,7 +185,7 @@
           <code><a href="sub-sub-.amiga_raw.html">`[[`(<i>&lt;amiga_raw&gt;</i>)</a></code>
 
         </dt>
-        <dd>Extract and interpret a chunk or field by name or path</dd>
+        <dd>Extract and Interpret a Chunk or Field by Name or Path</dd>
 
         <dt>
 
@@ -192,14 +199,14 @@
           <code><a href="validate_amiga_raw.html">validate_amiga_raw()</a></code>
 
         </dt>
-        <dd>Validate structural invariants of an amiga_raw object</dd>
+        <dd>Validate Structural Invariants of an <code>amiga_raw</code> Object</dd>
 
         <dt>
 
           <code><a href="write_amiga_raw.html">write_amiga_raw()</a></code>
 
         </dt>
-        <dd>Write an amiga_raw object back to disk losslessly</dd>
+        <dd>Write an <code>amiga_raw</code> Object Back to Disk Losslessly</dd>
       </dl></div>
   </main></div>
 

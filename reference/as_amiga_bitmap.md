@@ -1,13 +1,14 @@
-# Coerce Objects to an Amiga Bitmap
+# Convert a Raster or Colour Matrix to an Amiga Bitmap
 
-Coerce Objects to an Amiga Bitmap
-
-Convert a Raster or Color Matrix to an Amiga Bitmap
+Convert a Raster or Colour Matrix to an Amiga Bitmap
 
 ## Usage
 
 ``` r
 as_amiga_bitmap(x, ...)
+
+# S3 method for class 'amiga_raw'
+as_amiga_bitmap(x, which = 1L, ...)
 
 # S3 method for class 'amiga_bitmap'
 as_amiga_bitmap(x, ...)
@@ -23,12 +24,12 @@ as_amiga_bitmap(
   palette = NULL,
   dither = c("none", "floyd-steinberg", "jjn", "stucki", "atkinson", "burkes", "sierra",
     "two-row-sierra", "sierra-lite"),
-  color_bits = 12L,
-  background = "#000000",
   pixel_aspect = 1,
   rescale = FALSE,
-  quantizer = c("auto", "median-cut", "kmeans", "ham-kmeans"),
+  colour_bits = 12L,
+  quantiser = c("auto", "median-cut", "kmeans", "ham-kmeans"),
   metric = c("sqrt-rgb", "lab", "rgb"),
+  background = "#000000",
   weight_power = 0,
   compression = c("none", "byterun1"),
   ...
@@ -39,13 +40,18 @@ as_amiga_bitmap(
 
 - x:
 
-  A `raster` object
-  ([`grDevices::as.raster()`](https://rdrr.io/r/grDevices/as.raster.html))
-  or matrix of R color strings.
+  Object to convert (`raster`, colour matrix, `amiga_bitmap`, or
+  `amiga_iff_ilbm`).
 
 - ...:
 
   Additional arguments passed to S3 methods.
+
+- which:
+
+  Integer index or character field name/path selecting which embedded
+  `amiga_bitmap` to extract when `x` is an `amiga_raw` object containing
+  multiple bitmaps (default `1L`).
 
 - depth:
 
@@ -58,8 +64,8 @@ as_amiga_bitmap(
 
 - palette:
 
-  Optional character vector of hex colors. If `NULL`, an optimal palette
-  is generated automatically.
+  Optional character vector of hex colours. If `NULL`, an optimal
+  palette is generated automatically.
 
 - dither:
 
@@ -67,42 +73,54 @@ as_amiga_bitmap(
   `"jjn"`, `"stucki"`, `"atkinson"`, `"burkes"`, `"sierra"`,
   `"two-row-sierra"`, or `"sierra-lite"`.
 
-- color_bits:
-
-  Hardware color precision (`12L` or `24L`).
-
-- background:
-
-  Background color used to flatten semi-transparent pixels.
-
 - pixel_aspect:
 
-  Target pixel height-to-width ratio (default `1.0`).
+  Numeric target pixel height-to-width ratio (default 1.0; e.g., 2.0 for
+  Amiga low-res non-interlaced screens).
 
 - rescale:
 
   Logical; if `TRUE` and `pixel_aspect != 1`, resample rows by
   `1 / pixel_aspect` so the image keeps its visual proportions.
 
-- quantizer:
+- colour_bits:
 
-  TODO.
+  Hardware colour precision: `12L` (OCS/ECS 4-bit/channel, default) or
+  `24L` (AGA 8-bit/channel).
+
+- quantiser:
+
+  Character palette quantisation algorithm: `"auto"` (default; selects
+  `"ham-kmeans"` for `"ham6"`/`"ham8"` modes and `"median-cut"`
+  otherwise),`"median-cut"`, `"kmeans"`, or `"ham-kmeans"`.
 
 - metric:
 
-  Perceptual color distance metric (default `"lab"` TODO options).
+  Character colour distance metric used during quantisation and
+  dithering: "sqrt-rgb"(default),"lab"(CIELAB), or"rgb".
+
+- background:
+
+  Background colour used to composite semi-transparent pixels before
+  quantisation (default `"#000000"`).
 
 - weight_power:
 
-  Frequency weighting exponent in `[0, 1]` for quantization.
+  Frequency weighting exponent in `[0, 1]` for quantisation.
 
 - compression:
 
-  Character compression flag stored on the bitmap (`"none"` or
-  `"byterun1"`).
+  Character compression mode stored on the bitmap ("none", default, or
+  "byterun1"), or corresponding integer code (0L/1L)
 
 ## Value
 
 An `amiga_bitmap` S3 object.
 
-An `amiga_bitmap` S3 object.
+## Examples
+
+``` r
+mat <- matrix(c("#000000", "#FF0000", "#00FF00", "#0000FF"), 2, 2)
+pal <- quantise_palette(mat, n_colours = 2L)
+bmp <- as_amiga_bitmap(mat, depth = 1L, palette = pal)
+```

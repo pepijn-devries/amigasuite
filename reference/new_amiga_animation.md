@@ -1,6 +1,6 @@
 # Construct an Amiga Animation Object
 
-Low-level constructor that validates a list of uniform amiga_bitmap
+Low-level constructor that validates a list of uniform `amiga_bitmap`
 frames and attaches animation playback attributes (`fps`, `loop`, and
 `compression`).
 
@@ -19,16 +19,13 @@ x[i]
 
 # S3 method for class 'amiga_animation'
 c(...)
-
-# S3 method for class 'amiga_animation'
-print(x, ...)
 ```
 
 ## Arguments
 
 - frames:
 
-  A non-empty `list` of amiga_bitmap objects sharing identical
+  A non-empty `list` of `amiga_bitmap` objects sharing identical
   dimensions (`nrow`, `ncol`), `depth`, and `mode`.
 
 - fps:
@@ -43,13 +40,13 @@ print(x, ...)
 
 - compression:
 
-  Integer IFF `ANIM` delta-compression operation code stored on the
+  Character IFF `ANIM` delta-compression operation code stored on the
   object: `"none"` for uncompressed `BODY` frames or `"op5"` (default)
   for vertical byte delta (`DLTA`) encoding.
 
 - x:
 
-  An amiga_animation object.
+  An `amiga_animation` object.
 
 - i:
 
@@ -57,9 +54,9 @@ print(x, ...)
 
 - ...:
 
-  amiga_animation, amiga_bitmap, or `raster` objects to concatenate (for
-  `c.amiga_animation`), or additional arguments passed to or from other
-  methods (for `print.amiga_animation`).
+  `amiga_animation`, `amiga_bitmap`, or `raster` objects to concatenate
+  (for `c.amiga_animation`), or additional arguments passed to or from
+  other methods (for `print.amiga_animation`).
 
 ## Value
 
@@ -70,3 +67,12 @@ An S3 object of class `c("amiga_animation", "list")`.
 [`as_amiga_animation()`](https://pepijn-devries.github.io/amigasuite/reference/as_amiga_animation.md),
 [`as_amiga_bitmap()`](https://pepijn-devries.github.io/amigasuite/reference/as_amiga_bitmap.md),
 [`as_iff()`](https://pepijn-devries.github.io/amigasuite/reference/as_iff.md)
+
+## Examples
+
+``` r
+f1 <- as_amiga_bitmap(matrix(c("#000000", "#FFFFFF"), 2, 2))
+f2 <- as_amiga_bitmap(matrix(c("#FFFFFF", "#000000"), 2, 2))
+anim <- new_amiga_animation(list(f1, f2), fps = 25)
+anim2 <- c(anim, f1)
+```

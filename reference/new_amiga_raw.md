@@ -1,6 +1,6 @@
-# Low-level constructor for amiga_raw objects
+# Low-level Constructor for `amiga_raw` Objects
 
-Low-level constructor for amiga_raw objects
+Low-level Constructor for `amiga_raw` Objects
 
 ## Usage
 
@@ -21,8 +21,10 @@ new_amiga_raw(x, chunk_map, file_type = "guess", source_path = NA_character_)
 
 - file_type:
 
-  Character scalar identifying the format (e.g. `"iff"`,
-  `"tracker-module"`). TODO default `"guess"`
+  Character scalar identifying the format (e.g., `"iff"`,
+  `"tracker-module"`, `"amiga-basic"`, `"amiga-basic-protected"`), or
+  `"guess"` (default) to detect the format automatically via magic
+  bytes.
 
 - source_path:
 

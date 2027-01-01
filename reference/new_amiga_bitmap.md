@@ -21,7 +21,7 @@ new_amiga_bitmap(
 
 - data:
 
-  Integer matrix of color index values (rows = height, cols = width).
+  Integer matrix of colour index values (rows = height, cols = width).
 
 - depth:
 
@@ -29,16 +29,17 @@ new_amiga_bitmap(
 
 - mode:
 
-  Character bitmap mode (e.g., `"indexed"`, `"ham6"`, `"ham8"`,
-  `"ehb"`).
+  Character bitmap mode (e.g., `"indexed"`, `"ham6"`, `"ham8"`, `"ehb"`,
+  `"direct"`).
 
 - palette:
 
-  Optional character vector of hex colors (e.g., `"#0055AA"`).
+  Optional character vector of hex colours (e.g., `"#0055AA"`).
 
 - pixel_aspect:
 
-  TODO
+  Numeric target pixel height-to-width ratio (default 1.0; e.g., 2.0 for
+  Amiga low-res non-interlaced screens).
 
 - plane_pick:
 
@@ -50,7 +51,8 @@ new_amiga_bitmap(
 
 - compression:
 
-  TODO
+  Character compression mode stored on the bitmap ("none", default, or
+  "byterun1"), or corresponding integer code (0L/1L)
 
 ## Value
 

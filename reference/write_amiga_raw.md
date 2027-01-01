@@ -1,6 +1,6 @@
-# Write an amiga_raw object back to disk losslessly
+# Write an `amiga_raw` Object Back to Disk Losslessly
 
-Write an amiga_raw object back to disk losslessly
+Write an `amiga_raw` Object Back to Disk Losslessly
 
 ## Usage
 
@@ -12,7 +12,7 @@ write_amiga_raw(x, path)
 
 - x:
 
-  An `"amiga_raw"` object.
+  An object inheriting from `"amiga_raw"`.
 
 - path:
 
@@ -23,3 +23,13 @@ write_amiga_raw(x, path)
 ## Value
 
 Returns `path` invisibly.
+
+## Examples
+
+``` r
+mod <- read_amiga_raw(system.file("example-files", "mod.intro", package = "amigasuite"))
+
+tmp <- tempfile(fileext = ".mod")
+write_amiga_raw(mod, tmp)
+unlink(tmp)
+```

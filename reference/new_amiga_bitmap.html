@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">amigasuite</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9028</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9029</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -55,7 +55,7 @@
 
 
 <dl><dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
-<dd><p>Integer matrix of color index values (rows = height, cols = width).</p></dd>
+<dd><p>Integer matrix of colour index values (rows = height, cols = width).</p></dd>
 
 
 <dt id="arg-depth">depth<a class="anchor" aria-label="anchor" href="#arg-depth"></a></dt>
@@ -63,15 +63,16 @@
 
 
 <dt id="arg-mode">mode<a class="anchor" aria-label="anchor" href="#arg-mode"></a></dt>
-<dd><p>Character bitmap mode (e.g., <code>"indexed"</code>, <code>"ham6"</code>, <code>"ham8"</code>, <code>"ehb"</code>).</p></dd>
+<dd><p>Character bitmap mode (e.g., <code>"indexed"</code>, <code>"ham6"</code>, <code>"ham8"</code>, <code>"ehb"</code>, <code>"direct"</code>).</p></dd>
 
 
 <dt id="arg-palette">palette<a class="anchor" aria-label="anchor" href="#arg-palette"></a></dt>
-<dd><p>Optional character vector of hex colors (e.g., <code>"#0055AA"</code>).</p></dd>
+<dd><p>Optional character vector of hex colours (e.g., <code>"#0055AA"</code>).</p></dd>
 
 
 <dt id="arg-pixel-aspect">pixel_aspect<a class="anchor" aria-label="anchor" href="#arg-pixel-aspect"></a></dt>
-<dd><p>TODO</p></dd>
+<dd><p>Numeric target pixel height-to-width ratio (default 1.0;
+e.g., 2.0 for Amiga low-res non-interlaced screens).</p></dd>
 
 
 <dt id="arg-plane-pick">plane_pick<a class="anchor" aria-label="anchor" href="#arg-plane-pick"></a></dt>
@@ -83,7 +84,8 @@
 
 
 <dt id="arg-compression">compression<a class="anchor" aria-label="anchor" href="#arg-compression"></a></dt>
-<dd><p>TODO</p></dd>
+<dd><p>Character compression mode stored on the bitmap ("none",
+default, or "byterun1"), or corresponding integer code (0L/1L)</p></dd>
 
 </dl></div>
     <div class="section level2">
