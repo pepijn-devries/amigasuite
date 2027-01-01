@@ -1,5 +1,3 @@
-# R/lookup.R
-
 parse_dependencies <- function(dep_str) {
   if (is.null(dep_str) || is.na(dep_str) || !nzchar(dep_str)) {
     return(character(0))
