@@ -80,6 +80,28 @@ quantise_palette <- function(x,
 as_amiga_bitmap <- function(x, ...) UseMethod("as_amiga_bitmap")
 
 #' @rdname as_amiga_bitmap
+#' @param which Integer index or character field name/path selecting which
+#'   embedded `amiga_bitmap` to extract when `x` is an `amiga_raw` object
+#'   containing multiple bitmaps (default `1L`).
+#' @export
+as_amiga_bitmap.amiga_raw <- function(x, which = 1L, ...) {
+  cmap <- chunk_map(x)
+  bmp_rows <- cmap[cmap$var_interpreter == "amiga_bitmap" & cmap$byte_length > 0L, , drop = FALSE]
+  if (nrow(bmp_rows) == 0L) {
+    stop(sprintf("Object of class '%s' does not contain an embedded bitmap.", class(x)[1L]), call. = FALSE)
+  }
+  idx <- as.integer(which)[1L]
+  if (is.na(idx) || idx < 1L || idx > nrow(bmp_rows)) {
+    stop(sprintf("'which' must be between 1 and %d.", nrow(bmp_rows)), call. = FALSE)
+  }
+  res <- interpret(x, bmp_rows$node_id[idx])
+  if (!inherits(res, "amiga_bitmap")) {
+    stop("Extracted field is not an 'amiga_bitmap' object.", call. = FALSE)
+  }
+  res
+}
+
+#' @rdname as_amiga_bitmap
 #' @export
 as_amiga_bitmap.amiga_bitmap <- function(x, ...) x
 

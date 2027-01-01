@@ -30,6 +30,11 @@ new_amiga_sample <- function(data,
                              volume = 1,
                              compression = c("none", "fibonacci", "exponential")) {
   compression <- match.arg(compression)
+  
+  if (is.raw(data)) {
+    stop("'data' is not integer as expected.", call. = FALSE)
+  }
+  
   bit_depth <- as.integer(bit_depth)
   if (!bit_depth %in% c(8L, 16L)) {
     stop("'bit_depth' must be 8 or 16.", call. = FALSE)
@@ -77,4 +82,71 @@ summary.amiga_sample <- function(object, ...) {
     compression = attr(object, "compression") %||% "none",
     range       = if (length(object) > 0L) range(object, na.rm = TRUE) else c(NA_integer_, NA_integer_)
   )
+}
+
+#' Coerce Objects to an Amiga Audio Sample
+#'
+#' Converts an `amiga_sample`, numeric/integer PCM vector or matrix, IFF audio
+#' container (`amiga_iff_8svx` or `amiga_iff_16sv`), or ProTracker module
+#' (`amiga_tracker_module`) into an `amiga_sample` object.
+#'
+#' @param x Object to convert (`amiga_sample`, numeric/integer vector or
+#'   1-/2-column matrix, `amiga_iff_8svx`, `amiga_iff_16sv`, or
+#'   `amiga_tracker_module`).
+#' @param which Integer 1-based sample slot index (`1` to `31`) to extract when
+#'   `x` is an `amiga_tracker_module` object. Defaults to `NULL`, which selects
+#'   the first non-empty sample slot (or `1L` if all slots are empty).
+#' @param ... Additional arguments passed to S3 methods (such as
+#'   [new_amiga_sample()] arguments for the default method).
+#' @returns An `amiga_sample` S3 object.
+#' @seealso [new_amiga_sample()], [as_iff()], [plot.amiga_raw()]
+#' @examples
+#' smp <- as_amiga_sample(c(0L, 64L, 127L, 0L, -128L, -64L), sample_rate = 8363)
+#' mod <- read_amiga_raw(system.file("example-files", "mod.intro", package = "amigasuite"))
+#' mod_smp <- as_amiga_sample(mod)
+#' @export
+as_amiga_sample <- function(x, ...) {
+  UseMethod("as_amiga_sample")
+}
+
+#' @rdname as_amiga_sample
+#' @export
+as_amiga_sample.amiga_sample <- function(x, ...) x
+
+#' @rdname as_amiga_sample
+#' @export
+as_amiga_sample.default <- function(x, ...) new_amiga_sample(x, ...)
+
+#' @rdname as_amiga_sample
+#' @export
+as_amiga_sample.amiga_iff_8svx <- function(x, ...) {
+  cm <- chunk_map(x)
+  interpret(x, cm$node_id[cm$chunk_type == "BODY" & cm$field_name == "Data"][1L])
+}
+
+#' @rdname as_amiga_sample
+#' @export
+as_amiga_sample.amiga_iff_16sv <- function(x, ...) {
+  cm <- chunk_map(x)
+  interpret(x, cm$node_id[cm$chunk_type == "BODY" & cm$field_name == "Data"][1L])
+}
+
+#' @rdname as_amiga_sample
+#' @export
+as_amiga_sample.amiga_tracker_module <- function(x, which = NULL, ...) {
+  cmap <- chunk_map(x)
+  smp_rows <- cmap[cmap$field_name == "Sample" & grepl("^root/Samples\\[", cmap$path), , drop = FALSE]
+  if (nrow(smp_rows) == 0L) {
+    stop("No 'Samples' entries found in tracker module.", call. = FALSE)
+  }
+  if (is.null(which)) {
+    non_empty <- base::which(smp_rows$byte_length > 0L)
+    idx <- if (length(non_empty) > 0L) non_empty[1L] else 1L
+  } else {
+    idx <- as.integer(which)[1L]
+    if (is.na(idx) || idx < 1L || idx > nrow(smp_rows)) {
+      stop(sprintf("'which' must be between 1 and %d.", nrow(smp_rows)), call. = FALSE)
+    }
+  }
+  interpret(x, smp_rows$node_id[idx])
 }

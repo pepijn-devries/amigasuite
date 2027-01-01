@@ -2,12 +2,15 @@
 % Please edit documentation in R/as_amiga_bitmap.R
 \name{as_amiga_bitmap}
 \alias{as_amiga_bitmap}
+\alias{as_amiga_bitmap.amiga_raw}
 \alias{as_amiga_bitmap.amiga_bitmap}
 \alias{as_amiga_bitmap.amiga_iff_ilbm}
 \alias{as_amiga_bitmap.default}
 \title{Convert a Raster or Colour Matrix to an Amiga Bitmap}
 \usage{
 as_amiga_bitmap(x, ...)
+
+\method{as_amiga_bitmap}{amiga_raw}(x, which = 1L, ...)
 
 \method{as_amiga_bitmap}{amiga_bitmap}(x, ...)
 
@@ -35,6 +38,10 @@ as_amiga_bitmap(x, ...)
 \item{x}{Object to convert (\code{raster}, colour matrix, \code{amiga_bitmap}, or \code{amiga_iff_ilbm}).}
 
 \item{...}{Additional arguments passed to S3 methods.}
+
+\item{which}{Integer index or character field name/path selecting which
+embedded \code{amiga_bitmap} to extract when \code{x} is an \code{amiga_raw} object
+containing multiple bitmaps (default \code{1L}).}
 
 \item{depth}{Integer bitplane depth (\code{1}–\code{8}, or \code{24} for \code{"direct"}).}
 
