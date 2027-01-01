@@ -410,6 +410,14 @@ SEXP cpp_decode_chunk(cpp11::raws raw_vec,
     writable::integers out(v.begin(), v.end());
     return attach_amiga_attrs(out, var_interpreter, len, is_variable_length);
   }
+  if (var_interpreter == "uint8_null") {
+    size_t n_elems = (len > 0 && off + len <= view.size && view.data[off + len - 1] == 0x00)
+    ? (len - 1)
+      : len;
+    auto v = amigasuite::Codec::decode_u8(view, off, n_elems);
+    writable::integers out(v.begin(), v.end());
+    return attach_amiga_attrs(out, var_interpreter, len, is_variable_length);
+  }
   if (var_interpreter == "int16") {
     auto v = amigasuite::Codec::decode_i16(view, off, len);
     writable::integers out(v.begin(), v.end());
@@ -1302,6 +1310,33 @@ SEXP cpp_encode_chunk(SEXP val,
       if (copy_len > 0) std::memcpy(RAW(out), s.data(), copy_len);
     }
     return out;
+  }
+  
+  if (amiga_type == "uint8_null") {
+    if (!Rf_isNumeric(val) && TYPEOF(val) != LGLSXP && TYPEOF(val) != RAWSXP) {
+      throw std::invalid_argument("Expected integer or raw vector for 'uint8_null'");
+    }
+    R_xlen_t n = Rf_xlength(val);
+    std::vector<uint8_t> bytes;
+    bytes.reserve(static_cast<size_t>(n) + 1);
+    if (TYPEOF(val) == RAWSXP) {
+      const uint8_t* p = reinterpret_cast<const uint8_t*>(RAW(val));
+      for (R_xlen_t i = 0; i < n; ++i) {
+        if (p[i] == 0x00) break;
+        bytes.push_back(p[i]);
+      }
+    } else {
+      cpp11::integers iv = cpp11::as_integers(val);
+      for (R_xlen_t i = 0; i < n; ++i) {
+        if (iv[i] == NA_INTEGER) {
+          throw std::invalid_argument("uint8_null cannot contain NA");
+        }
+        uint8_t b = check_bounds<uint8_t>(iv[i], 1, 255, "uint8_null");
+        bytes.push_back(b);
+      }
+    }
+    bytes.push_back(0x00);
+    return to_cpp11_raws(bytes);
   }
   
   // Integer types: coerce numeric/integer vector to double vector for uniform bounds checking

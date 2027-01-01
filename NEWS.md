@@ -1,3 +1,9 @@
+amigasuite v0.0.1.0001
+-------------
+
+* Better/New support for:
+  * bmap files
+
 amigasuite v0.0.1
 -------------
 

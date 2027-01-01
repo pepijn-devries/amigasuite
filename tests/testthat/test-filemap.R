@@ -7,7 +7,7 @@ test_that("All test files are fully mapped", {
                    "ball.shp", "r_logo.shp", "logo-32colour.iff",
                    "logo-ham6.iff", "AmigaFFH.font",
                    file.path("AmigaFFH", "8"),
-                   file.path("icons", "disk.info"))
+                   file.path("icons", "disk.info"), "dos-subset.bmap")
     )
   test_files$path[grepl("AmigaFFH", test_files$filename)] <-
     test_path(file.path("fixtures"))
