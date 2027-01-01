@@ -2,7 +2,8 @@
 % Please edit documentation in R/sample.R
 \name{new_amiga_sample}
 \alias{new_amiga_sample}
-\title{Construct an Amiga audio sample object}
+\alias{summary.amiga_sample}
+\title{Construct an Amiga Audio Sample Object}
 \usage{
 new_amiga_sample(
   data,
@@ -14,9 +15,11 @@ new_amiga_sample(
   volume = 1,
   compression = c("none", "fibonacci", "exponential")
 )
+
+\method{summary}{amiga_sample}(object, ...)
 }
 \arguments{
-\item{data}{An integer/numeric vector (mono) or 2-column matrix (stereo) of
+\item{data}{An integer/numeric vector (mono) or a 1- or 2-column matrix (mono/stereo) of
 signed PCM sample values (\verb{-128..127} for 8-bit, \verb{-32768..32767} for
 16-bit).}
 
@@ -34,6 +37,10 @@ signed PCM sample values (\verb{-128..127} for 8-bit, \verb{-32768..32767} for
 
 \item{compression}{Character compression scheme (\code{"none"}, \code{"fibonacci"}, or
 \code{"exponential"}).}
+
+\item{object}{An \code{amiga_sample} object}
+
+\item{...}{Ignored}
 }
 \value{
 An object of class \code{c("amiga_sample", "matrix", "array")}.
@@ -42,4 +49,11 @@ An object of class \code{c("amiga_sample", "matrix", "array")}.
 Creates an \code{amiga_sample} object holding signed 8-bit or 16-bit PCM waveform
 data (as a 1-column matrix for mono or 2-column matrix for stereo) along with
 playback rate, loop points, volume, and compression metadata.
+}
+\examples{
+smp <- new_amiga_sample(c(0L, 64L, 127L, 0L, -128L, -64L), sample_rate = 8363)
+summary(smp)
+}
+\seealso{
+\code{\link[=as_iff]{as_iff()}}, \code{\link[=read_amiga_raw]{read_amiga_raw()}}
 }

@@ -1,10 +1,10 @@
-#' Construct an Amiga audio sample object
+#' Construct an Amiga Audio Sample Object
 #'
 #' Creates an `amiga_sample` object holding signed 8-bit or 16-bit PCM waveform
 #' data (as a 1-column matrix for mono or 2-column matrix for stereo) along with
 #' playback rate, loop points, volume, and compression metadata.
 #'
-#' @param data An integer/numeric vector (mono) or 2-column matrix (stereo) of
+#' @param data An integer/numeric vector (mono) or a 1- or 2-column matrix (mono/stereo) of
 #'   signed PCM sample values (`-128..127` for 8-bit, `-32768..32767` for
 #'   16-bit).
 #' @param sample_rate Numeric playback frequency in Hz (default `8363`).
@@ -16,6 +16,10 @@
 #' @param compression Character compression scheme (`"none"`, `"fibonacci"`, or
 #'   `"exponential"`).
 #' @returns An object of class `c("amiga_sample", "matrix", "array")`.
+#' @seealso [as_iff()], [read_amiga_raw()]
+#' @examples
+#' smp <- new_amiga_sample(c(0L, 64L, 127L, 0L, -128L, -64L), sample_rate = 8363)
+#' summary(smp)
 #' @export
 new_amiga_sample <- function(data,
                              sample_rate = 8363,
@@ -54,6 +58,9 @@ new_amiga_sample <- function(data,
   )
 }
 
+#' @rdname new_amiga_sample
+#' @param object An `amiga_sample` object
+#' @param ... Ignored
 #' @export
 summary.amiga_sample <- function(object, ...) {
   rate <- attr(object, "sample_rate") %||% NA_real_
