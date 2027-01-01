@@ -11,7 +11,7 @@ resort.
 
 ``` r
 # S3 method for class 'amiga_raw'
-plot(x, ...)
+plot(x, asp = NULL, interpolate = FALSE, ...)
 
 # S3 method for class 'amiga_bitmap'
 plot(x, asp = attr(x, "pixel_aspect") %||% 1, interpolate = FALSE, ...)
@@ -26,14 +26,6 @@ plot(x, ...)
 
   An `amiga_raw` object.
 
-- ...:
-
-  Additional arguments passed to
-  [`as_amiga_bitmap()`](https://pepijn-devries.github.io/amigasuite/reference/as_amiga_bitmap.md),
-  [`as_amiga_sample()`](https://pepijn-devries.github.io/amigasuite/reference/as_amiga_sample.md),
-  or
-  [`graphics::plot.default()`](https://rdrr.io/r/graphics/plot.default.html).
-
 - asp:
 
   Numeric pixel aspect ratio (height-to-width) passed to
@@ -45,6 +37,14 @@ plot(x, ...)
   Logical; if `TRUE`, applies linear interpolation when rendering the
   raster image via
   [`graphics::rasterImage()`](https://rdrr.io/r/graphics/rasterImage.html).
+
+- ...:
+
+  Additional arguments passed to
+  [`as_amiga_bitmap()`](https://pepijn-devries.github.io/amigasuite/reference/as_amiga_bitmap.md),
+  [`as_amiga_sample()`](https://pepijn-devries.github.io/amigasuite/reference/as_amiga_sample.md),
+  or
+  [`graphics::plot.default()`](https://rdrr.io/r/graphics/plot.default.html).
 
 ## Value
 

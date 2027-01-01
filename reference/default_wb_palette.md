@@ -1,6 +1,6 @@
-# Default Amiga Workbench Palette \#TODO make this system data
+# Default Amiga Workbench Palette
 
-Default Amiga Workbench Palette \#TODO make this system data
+Default Amiga Workbench Palette
 
 ## Usage
 
