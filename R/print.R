@@ -1,12 +1,30 @@
-# R/print.R
-
-#' Print a concise structural overview of an amiga_raw object
+#' Print Amiga Objects
 #'
-#' @param x An `"amiga_raw"` object.
-#' @param tree TODO
-#' @param max_depth Maximum tree depth to display (default `2`).
-#' @param ... Unused; included for S3 generic compatibility.
+#' Displays concise, human-readable summaries of `amiga_raw`, `amiga_val`,
+#' `amiga_struct_list`, `amiga_animation`, `amiga_bitmap`, `amiga_sample`, and
+#' `amiga_glyphs` objects without cluttering attributes.
+#'
+#' @param x An `amiga_raw`, `amiga_val`, `amiga_struct_list`,
+#'   `amiga_animation`, `amiga_bitmap`, `amiga_sample`, or `amiga_glyphs`
+#'   object.
+#' @param tree Logical; if `TRUE`, prints an indented structural hierarchy of
+#'   mapped chunks and fields up to `max_depth` (default `FALSE`).
+#' @param max_depth Integer maximum tree depth to display when `tree = TRUE`
+#'   (default `2L`).
+#' @param max_items Integer maximum number of list entries to display before
+#'   truncating with a summary count (default `10L`).
+#' @param ... Additional arguments passed to underlying [base::print()]
+#'   methods.
 #' @returns Returns `x` invisibly.
+#' @examples
+#' mod <- read_amiga_raw(system.file("example-files", "mod.intro", package = "amigasuite"))
+#' print(mod, tree = TRUE, max_depth = 1L)
+#' print(mod$ModuleName)
+#' print(mod$Samples, max_items = 2L)
+#'
+#' smp <- new_amiga_sample(c(0L, 64L, 127L, 0L, -128L, -64L))
+#' print(smp)
+#' @rdname print-amiga
 #' @export
 print.amiga_raw <- function(x, tree = FALSE, max_depth = 2L, ...) {
   cmap <- attr(x, "chunk_map", exact = TRUE)
@@ -72,11 +90,7 @@ print_chunk_tree <- function(cmap, parent_id, depth, max_depth) {
   }
 }
 
-#' Print an interpreted amiga_val without cluttering attributes
-#'
-#' @param x An `"amiga_val"` object.
-#' @param ... Passed to `print()`.
-#' @returns Returns `x` invisibly.
+#' @rdname print-amiga
 #' @export
 print.amiga_val <- function(x, ...) {
   amiga_type <- attr(x, "amiga_type", exact = TRUE)
@@ -91,12 +105,7 @@ print.amiga_val <- function(x, ...) {
   invisible(x)
 }
 
-#' Print an interpreted amiga_struct_list without cluttering attributes
-#'
-#' @param x An `"amiga_struct_list"` object.
-#' @param max_items TODO
-#' @param ... Passed to `print()`.
-#' @returns Returns `x` invisibly.
+#' @rdname print-amiga
 #' @export
 print.amiga_struct_list <- function(x, max_items = 10L, ...) {
   n <- length(x)
@@ -127,7 +136,7 @@ print.amiga_struct_list <- function(x, max_items = 10L, ...) {
   invisible(x)
 }
 
-#' @rdname new_amiga_animation
+#' @rdname print-amiga
 #' @export
 print.amiga_animation <- function(x, ...) {
   n_frames <- length(x)
@@ -161,6 +170,7 @@ print.amiga_animation <- function(x, ...) {
   invisible(x)
 }
 
+#' @rdname print-amiga
 #' @export
 print.amiga_bitmap <- function(x, ...) {
   cat(sprintf(
@@ -171,6 +181,7 @@ print.amiga_bitmap <- function(x, ...) {
   invisible(x)
 }
 
+#' @rdname print-amiga
 #' @export
 print.amiga_sample <- function(x, ...) {
   n_samples <- nrow(x)
@@ -207,6 +218,7 @@ print.amiga_sample <- function(x, ...) {
   invisible(x)
 }
 
+#' @rdname print-amiga
 #' @export
 print.amiga_glyphs <- function(x, ...) {
   lo <- attr(x, "lo_char")
