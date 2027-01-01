@@ -2,7 +2,7 @@
 % Please edit documentation in R/constructors.R
 \name{validate_amiga_raw}
 \alias{validate_amiga_raw}
-\title{Validate structural invariants of an amiga_raw object}
+\title{Validate Structural Invariants of an \code{amiga_raw} Object}
 \usage{
 validate_amiga_raw(x)
 }
@@ -13,5 +13,9 @@ validate_amiga_raw(x)
 Returns \code{x} invisibly if valid; otherwise throws an informative error.
 }
 \description{
-Validate structural invariants of an amiga_raw object
+Validate Structural Invariants of an \code{amiga_raw} Object
+}
+\examples{
+mod <- read_amiga_raw(system.file("example-files", "mod.intro", package = "amigasuite"))
+validate_amiga_raw(mod)
 }

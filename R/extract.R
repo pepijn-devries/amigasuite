@@ -1,30 +1,37 @@
-# R/extract.R
-
-#' Extract and interpret a chunk or field by name or path
+#' Extract and Interpret a Chunk or Field by Name or Path
 #'
 #' @param x An `"amiga_raw"` object.
 #' @param i Character path/field name or integer `node_id`.
 #' @param ... Passed to `interpret()`.
-#' @return Decoded `"amiga_val"`, `data.frame`, or `list`.
+#' @returns Decoded `"amiga_val"`, `data.frame`, or `list`.
+#' @examples
+#' mod <- read_amiga_raw(system.file("example-files", "mod.intro", package = "amigasuite"))
+#' mod[["ModuleName"]]
 #' @export
 `[[.amiga_raw` <- function(x, i, ...) {
   interpret(x, target = i, ...)
 }
 
-#' Extract and interpret a chunk or field using `$`
+#' Extract and Interpret a Chunk or Field Using `$`
 #'
-#' @param x An `"amiga_raw"` object.
+#' @inheritParams `[[.amiga_raw`
 #' @param name Field or chunk name.
-#' @return Decoded `"amiga_val"`, `data.frame`, or `list`.
+#' @returns Decoded `"amiga_val"`, `data.frame`, or `list`.
+#' @examples
+#' mod <- read_amiga_raw(system.file("example-files", "mod.intro", package = "amigasuite"))
+#' mod$PatternOrderLength
 #' @export
 `$.amiga_raw` <- function(x, name) {
   interpret(x, target = name)
 }
 
-#' Top-level field and chunk names for tab-completion
+#' Top-Level Field and Chunk Names for Tab-Completion
 #'
-#' @param x An `"amiga_raw"` object.
-#' @return Character vector of top-level field names under `root`.
+#' @inheritParams `[[.amiga_raw`
+#' @returns Character vector of top-level field names under `root`.
+#' @examples
+#' mod <- read_amiga_raw(system.file("example-files", "mod.intro", package = "amigasuite"))
+#' names(mod)
 #' @export
 names.amiga_raw <- function(x) {
   cmap <- attr(x, "chunk_map", exact = TRUE)

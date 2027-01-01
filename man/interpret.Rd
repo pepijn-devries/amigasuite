@@ -2,7 +2,7 @@
 % Please edit documentation in R/interpret.R
 \name{interpret}
 \alias{interpret}
-\title{Interpret a mapped chunk or field from an amiga_raw object}
+\title{Interpret a Mapped Chunk or Field from an \code{amiga_raw} Object}
 \usage{
 interpret(x, target, simplify = TRUE, lookup = TRUE)
 }
@@ -10,7 +10,9 @@ interpret(x, target, simplify = TRUE, lookup = TRUE)
 \item{x}{An \code{"amiga_raw"} object.}
 
 \item{target}{Character path (e.g. \code{"root/ModuleName"}), unique field name
-(e.g. \code{"ModuleName"}), or integer \code{node_id} from \code{chunk_map(x)}.}
+(e.g. \code{"ModuleName"}), or integer \code{node_id} from \code{\link[=chunk_map]{chunk_map()}}.
+It also target accepts a \code{struct_list} group name (e.g. \code{"SampleInfo"} or
+\code{"root/SampleInfo"})}
 
 \item{simplify}{Logical; if \code{TRUE} (default), uniform \code{struct_list} containers
 (such as ProTracker \verb{SampleInfo[1..31]}) are simplified into a \code{data.frame}.}
@@ -20,7 +22,16 @@ interpret(x, target, simplify = TRUE, lookup = TRUE)
 }
 \value{
 A decoded \code{"amiga_val"} vector, \code{data.frame}, or \code{list}.
+Non-uniform or \code{simplify = FALSE} list groups return an \code{amiga_struct_list} object
 }
 \description{
-Interpret a mapped chunk or field from an amiga_raw object
+Interpret a Mapped Chunk or Field from an \code{amiga_raw} Object
+}
+\examples{
+mod <- read_amiga_raw(system.file("example-files", "mod.intro", package = "amigasuite"))
+interpret(mod, "ModuleName")
+head(interpret(mod, "SampleInfo"))
+}
+\seealso{
+\code{\link[=chunk_map]{chunk_map()}}, [\verb{[[.amiga_raw}], \code{\link{$.amiga_raw}}
 }

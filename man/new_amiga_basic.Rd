@@ -2,16 +2,16 @@
 % Please edit documentation in R/basic.R
 \name{new_amiga_basic}
 \alias{new_amiga_basic}
-\title{Construct a Tokenized or Protected AmigaBASIC File Object}
+\title{Construct a Tokenised or Protected AmigaBASIC File Object}
 \usage{
 new_amiga_basic(code = character(0), protected = FALSE)
 }
 \arguments{
 \item{code}{Character vector of AmigaBASIC source lines (e.g.
 \code{c('10 PRINT "HELLO"', '20 END')}). Lines containing embedded newlines are
-automatically split.}
+automatically split. Lines containing only blanks/whitespaces are stripped.}
 
-\item{protected}{Logical; if \code{TRUE}, encrypts the tokenized payload using the
+\item{protected}{Logical; if \code{TRUE}, encrypts the tokenised payload using the
 AmigaBASIC \verb{SAVE ...,P} stream cipher (\code{0xF4} header). Defaults to \code{FALSE}
 (\code{0xF5} header).}
 }
@@ -20,7 +20,17 @@ An \code{amiga_raw} object of type \code{"amiga-basic"} or
 \code{"amiga-basic-protected"}.
 }
 \description{
-Tokenizes a character vector of AmigaBASIC source lines into a validated
+Tokenises a character vector of AmigaBASIC source lines into a validated
 \code{amiga_raw} object (\code{file_type = "amiga-basic"} or
 \code{"amiga-basic-protected"} when \code{protected = TRUE}).
+}
+\examples{
+bas <- new_amiga_basic(c('10 PRINT "HELLO"', '20 END'))
+bas$Lines$Tokens
+
+prot <- new_amiga_basic(c('10 x = 42 : PRINT x', '20 END'), protected = TRUE)
+prot$ProtectedData$Lines$Tokens
+}
+\seealso{
+\code{\link[=new_amiga_raw]{new_amiga_raw()}}, \code{\link[=read_amiga_raw]{read_amiga_raw()}}, \code{\link[=write_amiga_raw]{write_amiga_raw()}}
 }

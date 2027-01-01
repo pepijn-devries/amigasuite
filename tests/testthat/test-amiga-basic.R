@@ -72,7 +72,7 @@ test_that("SymbolTable interns new variables and prunes removed ones", {
   expect_identical(bas$Lines$Tokens[25L], "FOR i% = 0 TO 7")
 })
 
-test_that("AmigaBASIC tokenizer handles syntax quirks and edge cases", {
+test_that("AmigaBASIC tokeniser handles syntax quirks and edge cases", {
   bas_path <- system.file("example-files", "demo.bas", package = "amigasuite")
   skip_if_not(file.exists(bas_path))
   

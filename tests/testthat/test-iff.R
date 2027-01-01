@@ -5,7 +5,6 @@ get_iff_body <- function(iff) {
 }
 
 test_that("as_iff round-trips bitmaps across display modes, compression, and brushes", {
-  set.seed(42L)
   pal_src <- sprintf("#%02X%02X%02X", sample(0:255, 64), sample(0:255, 64), sample(0:255, 64))
   pix <- matrix(sample(pal_src, 13L * 5L, replace = TRUE), nrow = 5L, ncol = 13L)
   
@@ -31,7 +30,7 @@ test_that("as_iff round-trips bitmaps across display modes, compression, and bru
   
   # Deluxe Paint IV brush mode with GRAB hotspot and TransparentColor
   bmp_brush <- as_amiga_bitmap(pix, depth = 3L, mode = "indexed")
-  iff_brush <- as_iff(bmp_brush, brush = TRUE, grab = c(4L, 2L), transparent_color = 3L)
+  iff_brush <- as_iff(bmp_brush, brush = TRUE, grab = c(4L, 2L), transparent_colour = 3L)
   cm_b <- chunk_map(iff_brush)
   expect_true("GRAB" %in% cm_b$chunk_type)
   expect_false("CAMG" %in% cm_b$chunk_type)

@@ -1,14 +1,16 @@
 # R/constructors.R
 
-#' Low-level constructor for amiga_raw objects
+#' Low-level Constructor for `amiga_raw` Objects
 #'
 #' @param x A `raw` vector containing the untouched file bytes.
 #' @param chunk_map A `data.frame` of byte offsets and lengths produced by `cpp_map_file()`.
-#' @param file_type Character scalar identifying the format (e.g. `"iff"`, `"tracker-module"`).
-#' TODO default `"guess"`
+#' @param file_type Character scalar identifying the format (e.g., `"iff"`,
+#'   `"tracker-module"`, `"amiga-basic"`, `"amiga-basic-protected"`),
+#'   or `"guess"` (default) to detect the format automatically via
+#'   magic bytes.
 #' @param source_path Optional character scalar recording the origin file path. It
-#' can also be a [adfExplorer::virtual_path()] referencing a virtual file.
-#' @return An S3 object of class `c("amiga_<type>", "amiga_raw")`.
+#'   can also be a [adfExplorer::virtual_path()] referencing a virtual file.
+#' @returns An S3 object of class `c("amiga_<type>", "amiga_raw")`.
 #' @keywords internal
 new_amiga_raw <- function(
     x, chunk_map, file_type = "guess", source_path = NA_character_) {
@@ -42,7 +44,7 @@ new_amiga_raw <- function(
   }
 }
 
-# Derives normalized S3 class hierarchy (including IFF FormType subtype if present)
+# Derives normaliSed S3 class hierarchy (including IFF FormType subtype if present)
 build_amiga_classes <- function(x, chunk_map, file_type) {
   norm_type <- gsub("[^a-z0-9]+", "_", tolower(file_type))
   base_cls <- paste0("amiga_", norm_type)
@@ -61,10 +63,13 @@ build_amiga_classes <- function(x, chunk_map, file_type) {
   c(base_cls, "amiga_raw")
 }
 
-#' Validate structural invariants of an amiga_raw object
+#' Validate Structural Invariants of an `amiga_raw` Object
 #'
 #' @param x An object inheriting from `"amiga_raw"`.
-#' @return Returns `x` invisibly if valid; otherwise throws an informative error.
+#' @returns Returns `x` invisibly if valid; otherwise throws an informative error.
+#' @examples
+#' mod <- read_amiga_raw(system.file("example-files", "mod.intro", package = "amigasuite"))
+#' validate_amiga_raw(mod)
 #' @export
 validate_amiga_raw <- function(x) {
   if (!inherits(x, "amiga_raw") || !is.raw(x)) {
@@ -99,14 +104,15 @@ validate_amiga_raw <- function(x) {
   invisible(x)
 }
 
-#' Read a classic Commodore Amiga file into an indexed raw object
+#' Read a Classic Commodore Amiga File into an Indexed `raw` Object
 #'
 #' @param path Path to the binary file. It can also be a
-#'   [adfExplorer::virtual_path()] referencing a virtual file.
-#' @param file_type Format identifier matching `.format_lib` (e.g., `"iff"`,
-#'   `"tracker-module"`, `"system-configuration"`, `"font-contents"`, `"diskfont"`).
-#'   TODO default `"guess"`
-#' @return A validated S3 object inheriting from `"amiga_raw"`.
+#'   [adfExplorer::virtual_path()] or [adfExplorer::adf_file_con()]
+#'   referencing a virtual file.
+#' @inheritParams new_amiga_raw
+#' @returns A validated S3 object inheriting from `"amiga_raw"`.
+#' @examples
+#' mod <- read_amiga_raw(system.file("example-files", "mod.intro", package = "amigasuite"))
 #' @export
 read_amiga_raw <- function(path, file_type = "guess") {
   raw_data <- 
@@ -123,12 +129,18 @@ read_amiga_raw <- function(path, file_type = "guess") {
   new_amiga_raw(raw_data, file_type = file_type, source_path = path)
 }
 
-#' Write an amiga_raw object back to disk losslessly
+#' Write an `amiga_raw` Object Back to Disk Losslessly
 #'
-#' @param x An `"amiga_raw"` object.
+#' @inheritParams validate_amiga_raw
 #' @param path Destination file path. It can also be a
 #'   [adfExplorer::virtual_path()] referencing a virtual file.
-#' @return Returns `path` invisibly.
+#' @returns Returns `path` invisibly.
+#' @examples
+#' mod <- read_amiga_raw(system.file("example-files", "mod.intro", package = "amigasuite"))
+#' 
+#' tmp <- tempfile(fileext = ".mod")
+#' write_amiga_raw(mod, tmp)
+#' unlink(tmp)
 #' @export
 write_amiga_raw <- function(x, path) {
   validate_amiga_raw(x)
@@ -145,10 +157,13 @@ write_amiga_raw <- function(x, path) {
   invisible(path)
 }
 
-#' Extract the structural chunk map of an amiga_raw object
+#' Extract the Structural Chunk Map of an `amiga_raw` Object
 #'
-#' @param x An `"amiga_raw"` object.
-#' @return A `data.frame` mapping byte offsets and lengths.
+#' @inheritParams validate_amiga_raw
+#' @returns A `data.frame` mapping byte offsets and lengths.
+#' @examples
+#' mod <- read_amiga_raw(system.file("example-files", "mod.intro", package = "amigasuite"))
+#' head(chunk_map(mod))
 #' @export
 chunk_map <- function(x) {
   validate_amiga_raw(x)

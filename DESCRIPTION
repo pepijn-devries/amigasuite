@@ -1,6 +1,6 @@
 Package: amigasuite
 Title: Tools for Reading and Interpreting Commodore Amiga File Formats
-Version: 0.0.0.9028
+Version: 0.0.0.9029
 Authors@R: 
     c(
       person(
@@ -35,3 +35,22 @@ Config/roxygen2/version: 8.1.0
 Config/testthat/edition: 3
 BugReports: https://pepijn-devries.github.io/amigasuite/issues
 URL: https://pepijn-devries.github.io/amigasuite/, https://github.com/pepijn-devries/amigasuite/
+Collate: 
+    'amigasuite-package.R'
+    'animation.R'
+    'bitmap.R'
+    'as_amiga_bitmap.R'
+    'as_iff.R'
+    'basic.R'
+    'constructors.R'
+    'cpp11.R'
+    'extract.R'
+    'glyphs.R'
+    'guess.R'
+    'interpret.R'
+    'lookup.R'
+    'plot.R'
+    'print.R'
+    'propagation.R'
+    'replacement.R'
+    'sample.R'

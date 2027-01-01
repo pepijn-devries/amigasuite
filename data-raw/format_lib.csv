@@ -219,14 +219,14 @@ diskfont,file_body,CharSpace,2,expr:tf_HiChar - tf_LoChar + 2,1,expr:tf_CharSpac
 diskfont,file_body,CharKern,2,expr:tf_HiChar - tf_LoChar + 2,1,expr:tf_CharKern,expr:32 + tf_CharKern,,int16,,,,Character kerning offsets,editable
 diskfont,file_body,CharData,expr:tf_Modulo * tf_YSize,1,1,,expr:32 + tf_CharData,,amiga_bitmap,field:tf_Modulo|field:tf_YSize|depth:1|layout:sequential|compression:none|pixel_aspect:2|stage:pre,,1-bit planar glyph strike bitmap,,editable
 diskfont,file_body,HunkTail,expr:endoffile,1,1,,expr:32 + CodeLongwords * 4,,raw,,,,HUNK_RELOC32 and HUNK_END blocks,editable
-amiga-basic,file_body,Magic,2,1,1,,,,raw,,,,File header (0xF5 0x00 = tokenized; 0xF4 0xC2 = protected),immutable
-amiga-basic,file_body,Lines,,expr:until_zero,1,,,amiga_basic_line,struct_list,,,Tokenized program lines ending at 0x00 terminator,,editable
-amiga-basic,file_body,Terminator,1,1,2,,,,uint8,,,,Zero byte (0x00) marking end of tokenized code section,derived
+amiga-basic,file_body,Magic,2,1,1,,,,raw,,,,File header (0xF5 0x00 = tokenised; 0xF4 0xC2 = protected),immutable
+amiga-basic,file_body,Lines,,expr:until_zero,1,,,amiga_basic_line,struct_list,,,Tokenised program lines ending at 0x00 terminator,,editable
+amiga-basic,file_body,Terminator,1,1,2,,,,uint8,,,,Zero byte (0x00) marking end of tokenised code section,derived
 amiga-basic,file_body,SymbolTable,expr:endoffile,1,1,,,,string_pascal,,,,Variable and label name table at end of file,derived
 amiga-basic,amiga_basic_line,LineLength,1,1,1,,,,uint8,,,Total byte length of encoded BASIC line including this byte,,derived
 amiga-basic,amiga_basic_line,Tokens,expr:LineLength - 1,1,1,,,,amiga_basic_tokens,table:BasicCode|field:SymbolTable|field:Tokens|stage:pre,,Encoded AmigaBASIC keywords and operands,,editable
 amiga-basic-protected,file_body,Magic,1,1,1,,,,raw,,,,Protected AmigaBASIC header (0xF4),immutable
-amiga-basic-protected,file_body,ProtectedData,expr:endoffile,1,1,,,,amiga_basic_protected,table:BasicCode|stage:pre,,Encrypted tokenized program lines and symbol table,,editable
+amiga-basic-protected,file_body,ProtectedData,expr:endoffile,1,1,,,,amiga_basic_protected,table:BasicCode|stage:pre,,Encrypted tokenised program lines and symbol table,,editable
 amiga-basic-shape,file_body,Reserved1,4,1,1,,,,uint32,,,,Reserved / initial X offset (0 in saved shape file),immutable
 amiga-basic-shape,file_body,Reserved2,4,1,1,,,,uint32,,,,Reserved / initial Y offset (0 in saved shape file),immutable
 amiga-basic-shape,file_body,Depth,4,1,1,,,,uint32,,,,Number of bitplanes,editable

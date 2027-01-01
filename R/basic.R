@@ -1,17 +1,24 @@
-#' Construct a Tokenized or Protected AmigaBASIC File Object
+#' Construct a Tokenised or Protected AmigaBASIC File Object
 #'
-#' Tokenizes a character vector of AmigaBASIC source lines into a validated
+#' Tokenises a character vector of AmigaBASIC source lines into a validated
 #' `amiga_raw` object (`file_type = "amiga-basic"` or
 #' `"amiga-basic-protected"` when `protected = TRUE`).
 #'
 #' @param code Character vector of AmigaBASIC source lines (e.g.
 #'   `c('10 PRINT "HELLO"', '20 END')`). Lines containing embedded newlines are
-#'   automatically split.
-#' @param protected Logical; if `TRUE`, encrypts the tokenized payload using the
+#'   automatically split. Lines containing only blanks/whitespaces are stripped.
+#' @param protected Logical; if `TRUE`, encrypts the tokenised payload using the
 #'   AmigaBASIC `SAVE ...,P` stream cipher (`0xF4` header). Defaults to `FALSE`
 #'   (`0xF5` header).
-#' @return An `amiga_raw` object of type `"amiga-basic"` or
+#' @returns An `amiga_raw` object of type `"amiga-basic"` or
 #'   `"amiga-basic-protected"`.
+#' @seealso [new_amiga_raw()], [read_amiga_raw()], [write_amiga_raw()]
+#' @examples
+#' bas <- new_amiga_basic(c('10 PRINT "HELLO"', '20 END'))
+#' bas$Lines$Tokens
+#'
+#' prot <- new_amiga_basic(c('10 x = 42 : PRINT x', '20 END'), protected = TRUE)
+#' prot$ProtectedData$Lines$Tokens
 #' @export
 new_amiga_basic <- function(code = character(0), protected = FALSE) {
   if (!is.character(code)) {

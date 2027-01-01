@@ -17,7 +17,14 @@ Returns \code{x} invisibly if valid; otherwise throws an informative error.
 }
 \description{
 Checks that \code{x} inherits from \code{"amiga_animation"}, contains at least one
-amiga_bitmap frame, and that all frames share identical dimensions, bit
-depth, display mode, and (for non-direct modes) color palettes, along with
+\code{amiga_bitmap} frame, and that all frames share identical dimensions, bit
+depth, display mode, and (for non-direct modes) colour palettes, along with
 valid playback attributes (\code{fps}, \code{loop}, and \code{compression}).
+}
+\examples{
+f1 <- as_amiga_bitmap(matrix(c("#000000", "#FFFFFF"), 2, 2))
+f2 <- as_amiga_bitmap(matrix(c("#FFFFFF", "#000000"), 2, 2))
+anim <- new_amiga_animation(list(f1, f2), fps = 25)
+anim2 <- c(anim, f1)
+validate_amiga_animation(anim2[1:2])
 }

@@ -1,15 +1,21 @@
-# R/interpret.R
-
-#' Interpret a mapped chunk or field from an amiga_raw object
+#' Interpret a Mapped Chunk or Field from an `amiga_raw` Object
 #'
 #' @param x An `"amiga_raw"` object.
 #' @param target Character path (e.g. `"root/ModuleName"`), unique field name
-#'   (e.g. `"ModuleName"`), or integer `node_id` from `chunk_map(x)`.
+#'   (e.g. `"ModuleName"`), or integer `node_id` from [chunk_map()].
+#'   It also target accepts a `struct_list` group name (e.g. `"SampleInfo"` or
+#'   `"root/SampleInfo"`)
 #' @param simplify Logical; if `TRUE` (default), uniform `struct_list` containers
 #'   (such as ProTracker `SampleInfo[1..31]`) are simplified into a `data.frame`.
 #' @param lookup Logical; if `TRUE` (default), integer codes are translated via
 #'   `.lookup_lib` when `interpret_dependencies` specifies a lookup table.
-#' @return A decoded `"amiga_val"` vector, `data.frame`, or `list`.
+#' @returns A decoded `"amiga_val"` vector, `data.frame`, or `list`.
+#' Non-uniform or `simplify = FALSE` list groups return an `amiga_struct_list` object
+#' @seealso [chunk_map()], [`[[.amiga_raw`], [`$.amiga_raw`]
+#' @examples
+#' mod <- read_amiga_raw(system.file("example-files", "mod.intro", package = "amigasuite"))
+#' interpret(mod, "ModuleName")
+#' head(interpret(mod, "SampleInfo"))
 #' @export
 interpret <- function(x, target, simplify = TRUE, lookup = TRUE) {
   validate_amiga_raw(x)
@@ -208,14 +214,7 @@ build_decode_context <- function(x, cmap, node_row, rule, deps) {
   if (length(wanted) > 0L) {
     raw_bytes <- as.raw(x)
     fields <- stats::setNames(vector("list", length(wanted)), wanted)
-    # Helper to collect ancestor node_ids of node_row (from closest parent up to root)
-    ancestors <- integer(0)
-    curr_pid <- node_row$parent_id
-    while (!is.na(curr_pid) && curr_pid > 0L) {
-      ancestors <- c(ancestors, curr_pid)
-      curr_pid <- cmap$parent_id[cmap$node_id == curr_pid][1L]
-    }
-    
+
     # Extract current 1-based list index from node_row$path (e.g. "root/Samples[3]/Sample" -> 3)
     idx_match <- regmatches(node_row$path, regexpr("\\[[0-9]+\\]", node_row$path))
     cur_idx <- if (length(idx_match) == 1L) as.integer(gsub("\\[|\\]", "", idx_match)) else NA_integer_

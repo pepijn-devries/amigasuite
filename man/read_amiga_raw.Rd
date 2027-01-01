@@ -2,21 +2,26 @@
 % Please edit documentation in R/constructors.R
 \name{read_amiga_raw}
 \alias{read_amiga_raw}
-\title{Read a classic Commodore Amiga file into an indexed raw object}
+\title{Read a Classic Commodore Amiga File into an Indexed \code{raw} Object}
 \usage{
 read_amiga_raw(path, file_type = "guess")
 }
 \arguments{
 \item{path}{Path to the binary file. It can also be a
-\code{\link[adfExplorer:virtual_path]{adfExplorer::virtual_path()}} referencing a virtual file.}
+\code{\link[adfExplorer:virtual_path]{adfExplorer::virtual_path()}} or \code{\link[adfExplorer:adf_file_con]{adfExplorer::adf_file_con()}}
+referencing a virtual file.}
 
-\item{file_type}{Format identifier matching \code{.format_lib} (e.g., \code{"iff"},
-\code{"tracker-module"}, \code{"system-configuration"}, \code{"font-contents"}, \code{"diskfont"}).
-TODO default \code{"guess"}}
+\item{file_type}{Character scalar identifying the format (e.g., \code{"iff"},
+\code{"tracker-module"}, \code{"amiga-basic"}, \code{"amiga-basic-protected"}),
+or \code{"guess"} (default) to detect the format automatically via
+magic bytes.}
 }
 \value{
 A validated S3 object inheriting from \code{"amiga_raw"}.
 }
 \description{
-Read a classic Commodore Amiga file into an indexed raw object
+Read a Classic Commodore Amiga File into an Indexed \code{raw} Object
+}
+\examples{
+mod <- read_amiga_raw(system.file("example-files", "mod.intro", package = "amigasuite"))
 }

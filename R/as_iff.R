@@ -1,12 +1,20 @@
 #' Convert an Amiga Media Object to an IFF Container
 #'
-#' Encodes an amiga_sample, amiga_bitmap, or amiga_animation object into a
-#' validated amiga_raw IFF container (`FORM 8SVX`, `FORM 16SV`, `FORM ILBM`,
+#' Encodes an `amiga_sample`, `amiga_bitmap`, or `amiga_animation` object into a
+#' validated `amiga_raw` IFF container (`FORM 8SVX`, `FORM 16SV`, `FORM ILBM`,
 #' or `FORM ANIM`).
 #'
 #' @param x Object to convert.
+#' @inheritParams as_amiga_animation
 #' @param ... Additional arguments passed to S3 methods.
-#' @return An S3 object inheriting from `"amiga_iff"` and `"amiga_raw"`.
+#' @returns An S3 object inheriting from `"amiga_iff"` and `"amiga_raw"`.
+#' @examples
+#' mat <- matrix(c("#000000", "#FFFFFF"), 2, 2)
+#' bmp <- as_amiga_bitmap(mat, depth = 1L)
+#' ilbm <- as_iff(bmp)
+#' anim <- new_amiga_animation(list(bmp, bmp), fps = 25)
+#' anim_iff <- as_iff(anim)
+#' @include animation.R
 #' @export
 as_iff <- function(x, ...) {
   UseMethod("as_iff")
@@ -96,7 +104,7 @@ aspect_to_pair <- function(asp) {
 }
 
 build_ilbm_chunks <- function(x, compression = c("byterun1", "none"), brush = FALSE,
-                              grab = c(0L, 0L), transparent_color = 0L) {
+                              grab = c(0L, 0L), transparent_colour = 0L) {
   w <- ncol(x)
   h <- nrow(x)
   depth <- as.integer(attr(x, "depth", exact = TRUE) %||% 1L)
@@ -114,7 +122,7 @@ build_ilbm_chunks <- function(x, compression = c("byterun1", "none"), brush = FA
     is_brush,
     reverse_lookup("mskHasTransparentColor", "BMHD:Masking", mode = "singular"),
     reverse_lookup("mskNone", "BMHD:Masking", mode = "singular"))
-  trans_col <- if (is_brush) as.integer(transparent_color) else 0L
+  trans_col <- if (is_brush) as.integer(transparent_colour) else 0L
   
   bmhd <- build_schema_chunk("BMHD", list(
     Width            = w,
@@ -168,24 +176,24 @@ build_ilbm_chunks <- function(x, compression = c("byterun1", "none"), brush = FA
 }
 
 #' @rdname as_iff
-#' @param compression Integer ILBM compression method (`"byterun1"` RLE,
+#' @param compression Character ILBM compression method (`"byterun1"` RLE,
 #'   default; `"none"` = uncompressed).
 #' @param brush Logical; if `TRUE`, formats the `ILBM` as a Deluxe Paint brush
 #'   with `Masking = 2` (`TransparentColor`) and a `GRAB` hotspot chunk instead
 #'   of a full-screen `CAMG` viewport.
 #' @param grab Integer vector `c(x, y)` specifying the brush hotspot coordinate
 #'   stored in the `GRAB` chunk when `brush = TRUE` (default `c(0L, 0L)`).
-#' @param transparent_color Integer color index treated as transparent when
+#' @param transparent_colour Integer colour index treated as transparent when
 #'   `brush = TRUE` (default `0L`).
 #' @export
 as_iff.amiga_bitmap <- function(x, compression = c("byterun1", "none"), brush = FALSE,
-                                grab = c(0L, 0L), transparent_color = 0L, ...) {
+                                grab = c(0L, 0L), transparent_colour = 0L, ...) {
   chunks <- build_ilbm_chunks(
     x,
-    compression       = compression,
-    brush             = brush,
-    grab              = grab,
-    transparent_color = transparent_color
+    compression        = compression,
+    brush              = brush,
+    grab               = grab,
+    transparent_colour = transparent_colour
   )
   new_amiga_raw(wrap_iff_form("ILBM", chunks), file_type = "iff")
 }
@@ -210,9 +218,6 @@ build_anhd_chunk <- function(operation, w, h, rel_time = 1L, interleave = 0L) {
 #'   initial `BODY` (and all frames when animation `compression == "none"`):
 #'   `"byterun1"` (ByteRun1 PackBits RLE, default) or `"none"`
 #'   (uncompressed).
-#' @param video_standard Character vertical blanking standard used to convert
-#'   `fps` to `ANHD` `RelTime` jiffies: `"PAL"` (`50` Hz, default) or `"NTSC"`
-#'   (`60` Hz).
 #' @export
 as_iff.amiga_animation <- function(
     x,

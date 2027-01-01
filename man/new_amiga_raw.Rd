@@ -2,7 +2,7 @@
 % Please edit documentation in R/constructors.R
 \name{new_amiga_raw}
 \alias{new_amiga_raw}
-\title{Low-level constructor for amiga_raw objects}
+\title{Low-level Constructor for \code{amiga_raw} Objects}
 \usage{
 new_amiga_raw(x, chunk_map, file_type = "guess", source_path = NA_character_)
 }
@@ -11,8 +11,10 @@ new_amiga_raw(x, chunk_map, file_type = "guess", source_path = NA_character_)
 
 \item{chunk_map}{A \code{data.frame} of byte offsets and lengths produced by \code{cpp_map_file()}.}
 
-\item{file_type}{Character scalar identifying the format (e.g. \code{"iff"}, \code{"tracker-module"}).
-TODO default \code{"guess"}}
+\item{file_type}{Character scalar identifying the format (e.g., \code{"iff"},
+\code{"tracker-module"}, \code{"amiga-basic"}, \code{"amiga-basic-protected"}),
+or \code{"guess"} (default) to detect the format automatically via
+magic bytes.}
 
 \item{source_path}{Optional character scalar recording the origin file path. It
 can also be a \code{\link[adfExplorer:virtual_path]{adfExplorer::virtual_path()}} referencing a virtual file.}
@@ -21,6 +23,6 @@ can also be a \code{\link[adfExplorer:virtual_path]{adfExplorer::virtual_path()}
 An S3 object of class \code{c("amiga_<type>", "amiga_raw")}.
 }
 \description{
-Low-level constructor for amiga_raw objects
+Low-level Constructor for \code{amiga_raw} Objects
 }
 \keyword{internal}

@@ -70,15 +70,15 @@ test_that("as_amiga_bitmap snapshots pixel output across all modes and color met
   expect_identical(dim(bmp_full), c(256L, 320L))
 })
 
-test_that("as_amiga_bitmap snapshots quantizers, weight_power, and dithering kernels", {
+test_that("as_amiga_bitmap snapshots quantisers, weight_power, and dithering kernels", {
   beeeater <- load_beeeater()
   crop <- beeeater
   res2 <- list()
   
-  # 1. All quantizer algorithms + weight_power settings
+  # 1. All quantiser algorithms + weight_power settings
   for (q in c("auto", "median-cut", "kmeans", "ham-kmeans")) {
     for (wp in c(0, 0.5)) {
-      bmp <- as_amiga_bitmap(crop, mode = "indexed", depth = 4L, quantizer = q, weight_power = wp)
+      bmp <- as_amiga_bitmap(crop, mode = "indexed", depth = 4L, quantiser = q, weight_power = wp)
       inspect_bitmap(bmp, paste(q, wp))
       
       rst <- as.matrix(grDevices::as.raster(bmp))
@@ -139,20 +139,20 @@ test_that("as_amiga_bitmap handles custom palettes, alpha flattening, rescaling,
   }
   
   # Input validation errors
-  expect_error(quantize_palette(crop, color_bits = 16L), "color_bits")
-  expect_error(quantize_palette(crop, weight_power = 1.5), "weight_power")
+  expect_error(quantise_palette(crop, colour_bits = 16L), "colour_bits")
+  expect_error(quantise_palette(crop, weight_power = 1.5), "weight_power")
   expect_error(as_amiga_bitmap(crop, palette = "not-a-hex"), "invalid color name")
 })
 
-test_that("quantize_palette covers exact fast-path and quantizer options", {
+test_that("quantise_palette covers exact fast-path and quantiser options", {
   few_cols <- matrix(c("#FF0000", "#00FF00", "#0000FF", "#FFFF00"), nrow = 2L, ncol = 2L)
-  pal_exact <- quantize_palette(few_cols, n_colors = 16L)
+  pal_exact <- quantise_palette(few_cols, n_colours = 16L)
   expect_length(pal_exact, 4L)
   expect_setequal(pal_exact, c("#FF0000", "#00FF00", "#0000FF", "#FFFF00"))
   
   grad <- outer(0:15, 0:15, function(r, g) sprintf("#%02X%02X88", r * 17L, g * 17L))
-  pal_mc <- quantize_palette(grad, n_colors = 8L, quantizer = "median-cut", metric = "sqrt-rgb")
-  pal_km <- quantize_palette(grad, n_colors = 8L, quantizer = "kmeans", metric = "lab", weight_power = 0.5)
+  pal_mc <- quantise_palette(grad, n_colours = 8L, quantiser = "median-cut", metric = "sqrt-rgb")
+  pal_km <- quantise_palette(grad, n_colours = 8L, quantiser = "kmeans", metric = "lab", weight_power = 0.5)
   expect_length(pal_mc, 8L)
   expect_length(pal_km, 8L)
 })

@@ -2,7 +2,7 @@
 % Please edit documentation in R/glyphs.R
 \name{amiga_glyphs<-}
 \alias{amiga_glyphs<-}
-\title{Write an amiga_glyphs collection back into a diskfont object}
+\title{Write an \code{amiga_glyphs} Collection Back into a Diskfont Object}
 \usage{
 amiga_glyphs(x) <- value
 }

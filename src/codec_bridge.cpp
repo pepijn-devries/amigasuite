@@ -1022,7 +1022,7 @@ SEXP cpp_encode_chunk(SEXP val,
     if (Rf_inherits(val, "amiga_raw") && TYPEOF(val) == RAWSXP) {
       size_t n = static_cast<size_t>(Rf_xlength(val));
       if (n < 1 || RAW(val)[0] != 0xF5) {
-        throw std::invalid_argument("Expected tokenized 'amiga-basic' object starting with 0xF5");
+        throw std::invalid_argument("Expected tokenised 'amiga-basic' object starting with 0xF5");
       }
       auto enc = amigasuite::Codec::crypt_amiga_basic(
         reinterpret_cast<const uint8_t*>(RAW(val)) + 1, n - 1, false
