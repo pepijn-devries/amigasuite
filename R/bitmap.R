@@ -45,12 +45,13 @@ new_amiga_bitmap <- function(data,
   )
 }
 
-#' Default Amiga Workbench Palette #TODO make this system data
+#' Default Amiga Workbench Palette
 #' @param depth Integer bitplane depth.
 #' @returns Character vector of hex RGB strings.
 #' @keywords internal
 default_wb_palette <- function(depth) {
   # Standard Workbench 1.x (colours 0-3) + OS 2.x/3.x MagicWB-style top pens (4-7)
+  #TODO make this system data
   wb_colours <- c(
     "#0055AA", # 0: Workbench Blue (OS 1.x) / Grey in OS 2.0+
     "#FFFFFF", # 1: White

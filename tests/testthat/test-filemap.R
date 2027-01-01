@@ -4,7 +4,7 @@ test_that("All test files are fully mapped", {
     data.frame(
       path = system.file("example-files", package = "amigasuite"),
       filename = c("system-configuration", "mod.intro", "demo.bas",
-                   "ball.shp", "r_logo.shp", "logo-32color.iff",
+                   "ball.shp", "r_logo.shp", "logo-32colour.iff",
                    "logo-ham6.iff", "AmigaFFH.font",
                    file.path("AmigaFFH", "8"),
                    file.path("icons", "disk.info"))

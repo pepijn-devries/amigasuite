@@ -57,7 +57,7 @@ test_that("as_iff round-trips bitmaps across display modes, compression, and bru
 })
 
 test_that("bundled example ILBM files parse and decode accurately", {
-  p32 <- system.file("example-files", "logo-32color.iff", package = "amigasuite")
+  p32 <- system.file("example-files", "logo-32colour.iff", package = "amigasuite")
   pham <- system.file("example-files", "logo-ham6.iff", package = "amigasuite")
 
   iff32 <- read_amiga_raw(p32)
