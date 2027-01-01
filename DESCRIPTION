@@ -50,6 +50,7 @@ Collate:
     'guess.R'
     'interpret.R'
     'lookup.R'
+    'module_tracker.R'
     'plot.R'
     'print.R'
     'propagation.R'
