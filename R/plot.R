@@ -90,14 +90,13 @@ as.raster.amiga_iff_anim <- function(x, frame = 1L, ...) {
 #' plot(mod)
 #' @export
 plot.amiga_raw <- function(x, asp = NULL, interpolate = FALSE, ...) {
-  asp <- asp %||% attr(bmp, "pixel_aspect") %||% 1.0
   bmp <- tryCatch(as_amiga_bitmap(x, ...), error = function(e) NULL)
   if (inherits(bmp, "amiga_bitmap")) {
-    return(plot.amiga_bitmap(bmp, asp = NULL, interpolate = FALSE))
+    return(plot.amiga_bitmap(bmp, asp = asp %||% attr(bmp, "pixel_aspect") %||% 1.0, interpolate = interpolate))
   }
   smp <- tryCatch(as_amiga_sample(x, ...), error = function(e) NULL)
   if (inherits(smp, "amiga_sample")) {
-    return(plot.amiga_sample(smp, asp = NULL, interpolate = FALSE))
+    return(plot.amiga_sample(smp, ...))
   }
   bytes <- as.integer(as.raw(x))
   graphics::plot(
@@ -107,7 +106,7 @@ plot.amiga_raw <- function(x, asp = NULL, interpolate = FALSE, ...) {
     xlab = "Byte offset",
     ylab = "Byte value (0-255)",
     main = attr(x, "file_type") %||% class(x)[1L],
-    asp  = NULL, interpolate = FALSE,
+    asp = asp,
     ...
   )
   invisible(x)
