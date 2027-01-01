@@ -15,7 +15,7 @@
 #' bmp <- as_amiga_bitmap(mat, depth = 2L)
 #' rst <- as.raster(bmp)
 #'
-#' ilbm <- read_amiga_raw(system.file("example-files", "logo-32color.iff", package = "amigasuite"))
+#' ilbm <- read_amiga_raw(system.file("example-files", "logo-32colour.iff", package = "amigasuite"))
 #' ilbm_rst <- as.raster(ilbm)
 #'
 #' anim <- new_amiga_animation(list(bmp, bmp), fps = 25)
@@ -89,14 +89,15 @@ as.raster.amiga_iff_anim <- function(x, frame = 1L, ...) {
 #' mod <- read_amiga_raw(system.file("example-files", "mod.intro", package = "amigasuite"))
 #' plot(mod)
 #' @export
-plot.amiga_raw <- function(x, ...) {
+plot.amiga_raw <- function(x, asp = NULL, interpolate = FALSE, ...) {
+  asp <- asp %||% attr(bmp, "pixel_aspect") %||% 1.0
   bmp <- tryCatch(as_amiga_bitmap(x, ...), error = function(e) NULL)
   if (inherits(bmp, "amiga_bitmap")) {
-    return(plot.amiga_bitmap(bmp))
+    return(plot.amiga_bitmap(bmp, asp = NULL, interpolate = FALSE))
   }
   smp <- tryCatch(as_amiga_sample(x, ...), error = function(e) NULL)
   if (inherits(smp, "amiga_sample")) {
-    return(plot.amiga_sample(smp))
+    return(plot.amiga_sample(smp, asp = NULL, interpolate = FALSE))
   }
   bytes <- as.integer(as.raw(x))
   graphics::plot(
@@ -106,6 +107,7 @@ plot.amiga_raw <- function(x, ...) {
     xlab = "Byte offset",
     ylab = "Byte value (0-255)",
     main = attr(x, "file_type") %||% class(x)[1L],
+    asp  = NULL, interpolate = FALSE,
     ...
   )
   invisible(x)
@@ -121,7 +123,9 @@ plot.amiga_bitmap <- function(x, asp = attr(x, "pixel_aspect") %||% 1.0,
   graphics::plot.window(
     xlim = c(0, ncol(x)),
     ylim = c(0, nrow(x)),
-    asp  = asp
+    asp  = asp,
+    xaxs = "i",
+    yaxs = "i"
   )
   graphics::rasterImage(
     grDevices::as.raster(x), 0, 0, ncol(x), nrow(x),

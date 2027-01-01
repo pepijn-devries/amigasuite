@@ -6,7 +6,7 @@
 \alias{plot.amiga_sample}
 \title{Plot an \code{amiga_raw} Object}
 \usage{
-\method{plot}{amiga_raw}(x, ...)
+\method{plot}{amiga_raw}(x, asp = NULL, interpolate = FALSE, ...)
 
 \method{plot}{amiga_bitmap}(x, asp = attr(x, "pixel_aspect") \%||\% 1, interpolate = FALSE, ...)
 
@@ -15,14 +15,14 @@
 \arguments{
 \item{x}{An \code{amiga_raw} object.}
 
-\item{...}{Additional arguments passed to \code{\link[=as_amiga_bitmap]{as_amiga_bitmap()}},
-\code{\link[=as_amiga_sample]{as_amiga_sample()}}, or \code{\link[graphics:plot.default]{graphics::plot.default()}}.}
-
 \item{asp}{Numeric pixel aspect ratio (height-to-width) passed to
 \code{\link[graphics:plot.window]{graphics::plot.window()}}. Defaults to \code{attr(x, "pixel_aspect")} or \code{1.0}.}
 
 \item{interpolate}{Logical; if \code{TRUE}, applies linear interpolation when
 rendering the raster image via \code{\link[graphics:rasterImage]{graphics::rasterImage()}}.}
+
+\item{...}{Additional arguments passed to \code{\link[=as_amiga_bitmap]{as_amiga_bitmap()}},
+\code{\link[=as_amiga_sample]{as_amiga_sample()}}, or \code{\link[graphics:plot.default]{graphics::plot.default()}}.}
 }
 \value{
 Returns \code{x} invisibly.

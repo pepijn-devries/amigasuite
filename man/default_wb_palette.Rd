@@ -2,7 +2,7 @@
 % Please edit documentation in R/bitmap.R
 \name{default_wb_palette}
 \alias{default_wb_palette}
-\title{Default Amiga Workbench Palette #TODO make this system data}
+\title{Default Amiga Workbench Palette}
 \usage{
 default_wb_palette(depth)
 }
@@ -13,6 +13,6 @@ default_wb_palette(depth)
 Character vector of hex RGB strings.
 }
 \description{
-Default Amiga Workbench Palette #TODO make this system data
+Default Amiga Workbench Palette
 }
 \keyword{internal}
