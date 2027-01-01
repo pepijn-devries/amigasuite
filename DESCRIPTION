@@ -40,6 +40,7 @@ Collate:
     'animation.R'
     'bitmap.R'
     'as_amiga_bitmap.R'
+    'as_basic_shape.R'
     'as_iff.R'
     'basic.R'
     'constructors.R'
