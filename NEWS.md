@@ -1,4 +1,4 @@
-amigasuite v0.0.1.0001
+amigasuite v0.0.1.0002
 -------------
 
 * Better/New support for:
