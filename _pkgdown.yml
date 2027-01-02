@@ -1,6 +1,76 @@
 url: https://pepijn-devries.github.io/amigasuite/
 template:
   bootstrap: 5
+reference:
+  - title: Reading, Writing & File Inspection
+    desc: Core functions for loading, validating, mapping, inspecting, and saving raw Amiga files.
+    contents:
+      - read_amiga_raw
+      - write_amiga_raw
+      - validate_amiga_raw
+      - chunk_map
+      - interpret
+      - starts_with("Extract")
+      - starts_with("Replace")
+      - starts_with("print.")
+      - $.amiga_raw
+      - "[[.amiga_raw"
+      - names.amiga_raw
+
+  - title: Media Objects
+    desc: Generic planar bitmaps, colour palettes, multi-frame animations, and PCM audio samples.
+    contents:
+      - new_amiga_bitmap
+      - as_amiga_bitmap
+      - slice_amiga_bitmap
+      - quantise_palette
+      - new_amiga_animation
+      - as_amiga_animation
+      - validate_amiga_animation
+      - new_amiga_sample
+      - as_amiga_sample
+
+  - title: Visualisation & Raster Conversion
+    desc: Plotting Amiga media objects and converting them to standard R raster graphics.
+    contents:
+      - starts_with("plot.")
+      - starts_with("as.raster")
+
+  - title: Fonts
+    desc: Amiga bitmap diskfonts, font contents indexes, and character glyph collections.
+    contents:
+      - new_diskfont
+      - new_font_contents
+      - amiga_glyphs
+      - amiga_glyphs<-
+
+  - title: Module Trackers
+    desc: ProTracker, SoundTracker, and FastTracker module files.
+    contents:
+      - new_tracker_module
+
+  - title: IFF Files
+    desc: Interchange File Format (IFF) containers for graphics, audio, animations, and text.
+    contents:
+      - as_iff
+
+  - title: Amiga BASIC
+    desc: AmigaBASIC tokenised scripts, library BMAP files, and Bob/VSprite shapes.
+    contents:
+      - new_amiga_basic
+      - as_amiga_basic_shape
+
+  - title: Workbench Icons
+    desc: Workbench `.info` icon files and Intuition highlight states.
+    contents:
+      - new_workbench_icon
+      - as_workbench_icon
+
+  - title: System Files & Package Overview
+    desc: Workbench system configuration preferences and package documentation.
+    contents:
+      - new_system_configuration
+      - amigasuite-package
 authors:
   Pepijn de Vries:
     href: https://github.com/pepijn-devries/
