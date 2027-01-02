@@ -22,9 +22,10 @@ amiga-basic-shape,exclude,min_size,,26,0,Minimum 26-byte AmigaBASIC PUT/GET shap
 amiga-basic-shape,exclude,bytes_eq,0,0x0000000000000000,0,Reserved1 and Reserved2 (offsets 0..7) are zero in saved shapes
 amiga-basic-shape,score,min_size,,26,15,Baseline score for headerless AmigaBASIC shape files
 amiga-basic-shape,score,filename_regex,,(?i)\.shp$,30,Common AmigaBASIC shape file extension
-amiga-basic-bmap,exclude,min_size,,4,0,Minimum size for a single BMAP entry + 0x00 terminator
-amiga-basic-bmap,exclude,tail_bytes_eq,,0x00,0,BMAP files always end with a 0x00 terminator byte
-amiga-basic-bmap,score,min_size,,4,10,Low baseline score for headerless BMAP files
+amiga-basic-bmap,exclude,min_size,,5,0,Minimum size for a 1-char function name + null + 2-byte LVO + 0x00 register terminator
+amiga-basic-bmap,exclude,max_val,0,122,0,First byte must be <= 'z' (0x7A)
+amiga-basic-bmap,exclude,tail_bytes_eq,,0x00,0,BMAP files always end with the 0x00 register list terminator of the final entry
+amiga-basic-bmap,score,min_size,,5,10,Low baseline score for headerless BMAP files
 amiga-basic-bmap,score,filename_regex,,(?i)\.bmap$,50,Standard AmigaBASIC library map (.bmap) extension
 amiga-basic-protected,match,hex,0,F4,100,"Protected tokenised AmigaBASIC program (SAVE ...,P)"
 workbench-icon,exclude,min_size,,78,0,Minimum 78-byte DiskObject header size for Workbench .info files

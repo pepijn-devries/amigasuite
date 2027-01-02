@@ -114,3 +114,109 @@ test_that("tracker-module rejects invalid pattern or sample values", {
   bad_pat2$sample[1L] <- 99L
   expect_error(mod$Patterns[[1L]]$Pattern <- bad_pat2)
 })
+
+test_that("new_tracker_module creates valid default 31-sample ProTracker module", {
+  mod <- new_tracker_module(name = "AMIGA SUITE TEST", n_patterns = 2L)
+  
+  expect_s3_class(mod, "amiga_raw")
+  expect_identical(attr(mod, "file_type"), "tracker-module")
+  expect_equal(as.character(mod$ModuleName), "AMIGA SUITE TEST")
+  expect_equal(nrow(mod$SampleInfo), 31L)
+  expect_equal(as.integer(mod$PatternOrderLength), 2L)
+  expect_equal(as.integer(mod$PatternOrder)[1:2], c(0L, 1L))
+  expect_equal(as.character(mod$TrackerFlag), "M.K.")
+  expect_equal(length(mod$Patterns), 2L)
+  
+  # Each 4-channel pattern has 64 rows * 4 channels = 256 cells
+  pat1 <- mod$Patterns[[1]]$Pattern
+  expect_s3_class(pat1, "data.frame")
+  expect_equal(nrow(pat1), 256L)
+  
+  # Round-trip write and auto-detected read
+  tmp_mod <- tempfile(fileext = ".mod")
+  on.exit(unlink(tmp_mod), add = TRUE)
+  write_amiga_raw(mod, tmp_mod)
+  
+  mod_reloaded <- read_amiga_raw(tmp_mod)
+  expect_identical(attr(mod_reloaded, "file_type"), "tracker-module")
+  expect_equal(as.character(mod_reloaded$ModuleName), "AMIGA SUITE TEST")
+  expect_equal(length(mod_reloaded$Patterns), 2L)
+})
+
+test_that("new_tracker_module supports multi-channel tracker_flag options", {
+  mod8 <- new_tracker_module(name = "OCTACHANNEL", n_patterns = 1L, tracker_flag = "8CHN")
+  
+  expect_equal(as.character(mod8$TrackerFlag), "8CHN")
+  expect_equal(length(mod8$Patterns), 1L)
+  # 64 rows * 8 channels = 512 cells
+  expect_equal(nrow(mod8$Patterns[[1]]$Pattern), 512L)
+  
+  mod6 <- new_tracker_module(name = "SIXCHANNEL", n_patterns = 1L, tracker_flag = "6CHN")
+  expect_equal(as.character(mod6$TrackerFlag), "6CHN")
+  expect_equal(nrow(mod6$Patterns[[1]]$Pattern), 384L)
+})
+
+test_that("new_tracker_module creates 15-sample SoundTracker module when tracker_flag is NULL", {
+  mod15 <- new_tracker_module(name = "SOUNDTRACKER", n_patterns = 1L, tracker_flag = NULL)
+  
+  expect_identical(attr(mod15, "file_type"), "tracker-module")
+  expect_equal(as.character(mod15$ModuleName), "SOUNDTRACKER")
+  expect_equal(nrow(mod15$SampleInfo), 15L)
+  expect_equal(length(mod15$Patterns), 1L)
+  expect_equal(nrow(mod15$Patterns[[1]]$Pattern), 256L)
+})
+
+test_that("new_tracker_module embeds amiga_sample audio and loop metadata", {
+  # Create a 100-byte 8-bit PCM sample with loop metadata
+  pcm_mat <- matrix(as.integer(round(sin(seq(0, 2 * pi, length.out = 100)) * 120)), ncol = 1L)
+  smp <- new_amiga_sample(
+    pcm_mat,
+    sample_rate = 8287,
+    bit_depth = 8L,
+    loop = TRUE,
+    loop_start = 20L,
+    loop_length = 80L,
+    volume = 0.75
+  )
+  
+  mod <- new_tracker_module(
+    name = "WITH SAMPLE",
+    samples = list(lead = smp),
+    n_patterns = 1L
+  )
+  
+  info1 <- mod$SampleInfo[1L, ]
+  expect_equal(as.character(info1$Name), "lead")
+  expect_equal(as.integer(info1$Length), 50L)      # 100 bytes / 2
+  expect_equal(as.integer(info1$Volume), 48L)      # 0.75 * 64
+  expect_equal(as.integer(info1$Wloopstart), 10L)  # 20 bytes / 2
+  expect_equal(as.integer(info1$Wloopend), 40L)    # 80 bytes / 2
+
+  # Verify embedded sample decodes cleanly from mod$Samples[[1]]
+  decoded_smp <- mod$Samples[[1]]$Sample
+  expect_s3_class(decoded_smp, "amiga_sample")
+  expect_equal(nrow(decoded_smp), 100L)
+})
+
+test_that("new_tracker_module validates arguments properly", {
+  expect_error(
+    new_tracker_module(tracker_flag = "INVALID"),
+    "should be one of"
+  )
+  expect_error(
+    new_tracker_module(samples = vector("list", 32L)),
+    "At most 31 samples"
+  )
+  expect_error(
+    new_tracker_module(samples = vector("list", 16L), tracker_flag = NULL),
+    "At most 15 samples"
+  )
+  expect_error(
+    new_tracker_module(n_patterns = 0L),
+    "between 1 and 64"
+  )
+  expect_error(
+    new_tracker_module(n_patterns = 2L, pattern_order = c(0L, 5L)),
+    "between 0 and"
+  )
+})

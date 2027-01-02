@@ -1,6 +1,6 @@
 Package: amigasuite
 Title: Tools for Reading and Interpreting Commodore Amiga File Formats
-Version: 0.0.1
+Version: 0.0.1.0002
 Authors@R: 
     c(
       person(
@@ -40,17 +40,22 @@ Collate:
     'animation.R'
     'bitmap.R'
     'as_amiga_bitmap.R'
+    'as_basic_shape.R'
     'as_iff.R'
     'basic.R'
     'constructors.R'
     'cpp11.R'
-    'extract.R'
     'glyphs.R'
+    'diskfont.R'
+    'extract.R'
     'guess.R'
+    'icon.R'
     'interpret.R'
     'lookup.R'
+    'module_tracker.R'
     'plot.R'
     'print.R'
     'propagation.R'
     'replacement.R'
     'sample.R'
+    'sys_config.R'

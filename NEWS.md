@@ -1,3 +1,16 @@
+amigasuite v0.0.1.0002
+-------------
+
+* Better/New support for:
+  * bmap files
+* Added constructors and/or coercion methods for:
+  * AmigaBASIC shape objects
+  * Module Tracker files
+  * Workbench icons
+  * System-configuration files
+  * IFF objects from characters
+  * Diskfonts
+
 amigasuite v0.0.1
 -------------
 

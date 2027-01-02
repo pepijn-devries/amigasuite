@@ -99,3 +99,27 @@ test_that("system-configuration edits string_null and palette0 fields cleanly", 
   sc$WBColors <- pal
   expect_identical(as.character(sc$WBColors)[1L], "#112233")
 })
+
+test_that("new_system_configuration builds a valid 232-byte default Preferences object", {
+  cfg <- new_system_configuration()
+  
+  expect_s3_class(cfg, c("amiga_system_configuration", "amiga_raw"))
+  expect_identical(attr(cfg, "file_type"), "system-configuration")
+  expect_identical(length(as.raw(cfg)), 232L)
+  expect_no_error(validate_amiga_raw(cfg))
+})
+
+test_that("new_system_configuration applies named overrides and rejects unnamed arguments", {
+  cfg <- new_system_configuration(
+    BaudRate = "BAUD_19200",
+    LaceWB = "LACE",
+    FontHeight = 9L
+  )
+  
+  expect_identical(as.character(cfg$BaudRate), "BAUD_19200")
+  expect_identical(as.character(cfg$LaceWB), "LACE")
+  expect_identical(as.integer(cfg$FontHeight), 9L)
+  expect_identical(length(as.raw(cfg)), 232L)
+  
+  expect_error(new_system_configuration("BAUD_19200"), "must be named")
+})

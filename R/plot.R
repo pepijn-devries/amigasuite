@@ -10,6 +10,7 @@
 #' @returns A `raster` object.
 #' @importFrom grDevices as.raster
 #' @rdname as.raster-amiga
+#' @name as.raster
 #' @examples
 #' mat <- matrix(c("#0055AA", "#FFFFFF", "#000000", "#FF8800"), 2, 2)
 #' bmp <- as_amiga_bitmap(mat, depth = 2L)
@@ -19,7 +20,7 @@
 #' ilbm_rst <- as.raster(ilbm)
 #'
 #' anim <- new_amiga_animation(list(bmp, bmp), fps = 25)
-#' frame1_rst <- as.raster(anim, frame = 1L)
+#' frame1_rst <- as.raster(anim, which = 1L)
 #' @export
 as.raster.amiga_bitmap <- function(x, ...) {
   mode <- attr(x, "mode") %||% "indexed"
@@ -44,22 +45,15 @@ as.raster.amiga_raw <- function(x, ...) {
 }
 
 #' @rdname as.raster-amiga
-#' @param frame Integer 1-based frame index to extract from an animation
-#'   (default `1L`).
 #' @export
-as.raster.amiga_animation <- function(x, frame = 1L, ...) {
-  validate_amiga_animation(x)
-  idx <- as.integer(frame)[1L]
-  if (is.na(idx) || idx < 1L || idx > length(x)) {
-    stop(sprintf("`frame` must be between 1 and %d.", length(x)), call. = FALSE)
-  }
-  as.raster.amiga_bitmap(x[[idx]], ...)
-}
-
-#' @rdname as.raster-amiga
-#' @export
-as.raster.amiga_iff_anim <- function(x, frame = 1L, ...) {
-  as.raster.amiga_animation(as_amiga_animation(x), frame = frame, ...)
+as.raster.amiga_animation <- function(x, ...) {
+  grDevices::as.raster(as_amiga_bitmap(x, ...))
+  # validate_amiga_animation(x) #TODO
+  # idx <- as.integer(which)[1L]
+  # if (is.na(idx) || idx < 1L || idx > length(x)) {
+  #   stop(sprintf("`which` must be between 1 and %d.", length(x)), call. = FALSE)
+  # }
+  # as.raster.amiga_bitmap(x[[idx]], ...)
 }
 
 #' Plot an `amiga_raw` Object

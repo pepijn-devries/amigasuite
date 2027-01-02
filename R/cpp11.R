@@ -32,6 +32,10 @@ cpp_compress_byterun1 <- function(data, row_bytes) {
   .Call(`_amigasuite_cpp_compress_byterun1`, data, row_bytes)
 }
 
+cpp_backfill_icon <- function(mat, nrow, ncol, bg_val, fill_val) {
+  .Call(`_amigasuite_cpp_backfill_icon`, mat, nrow, ncol, bg_val, fill_val)
+}
+
 cpp_map_file <- function(raw_vec, file_type, rules_df) {
   .Call(`_amigasuite_cpp_map_file`, raw_vec, file_type, rules_df)
 }

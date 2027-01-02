@@ -3,8 +3,11 @@
 \name{as_amiga_bitmap}
 \alias{as_amiga_bitmap}
 \alias{as_amiga_bitmap.amiga_raw}
+\alias{as_amiga_bitmap.amiga_workbench_icon}
 \alias{as_amiga_bitmap.amiga_bitmap}
 \alias{as_amiga_bitmap.amiga_iff_ilbm}
+\alias{as_amiga_bitmap.amiga_animation}
+\alias{as_amiga_bitmap.amiga_iff_anim}
 \alias{as_amiga_bitmap.default}
 \title{Convert a Raster or Colour Matrix to an Amiga Bitmap}
 \usage{
@@ -12,9 +15,15 @@ as_amiga_bitmap(x, ...)
 
 \method{as_amiga_bitmap}{amiga_raw}(x, which = 1L, ...)
 
+\method{as_amiga_bitmap}{amiga_workbench_icon}(x, which = c("normal", "selected"), ...)
+
 \method{as_amiga_bitmap}{amiga_bitmap}(x, ...)
 
 \method{as_amiga_bitmap}{amiga_iff_ilbm}(x, ...)
+
+\method{as_amiga_bitmap}{amiga_animation}(x, which = 1L, ...)
+
+\method{as_amiga_bitmap}{amiga_iff_anim}(x, which = 1L, ...)
 
 \method{as_amiga_bitmap}{default}(
   x,
@@ -39,9 +48,10 @@ as_amiga_bitmap(x, ...)
 
 \item{...}{Additional arguments passed to S3 methods.}
 
-\item{which}{Integer index or character field name/path selecting which
-embedded \code{amiga_bitmap} to extract when \code{x} is an \code{amiga_raw} object
-containing multiple bitmaps (default \code{1L}).}
+\item{which}{For \code{amiga_workbench_icon} objects, either \code{"normal"} (or \code{1L},
+default) for the unselected icon image, or \code{"selected"} (or \code{2L}) for
+the highlighted/selected state rendered according to the gadget flags
+(\code{TWO_IMAGE_MODE}, \code{BACKFILL_MODE}, or colour complement).}
 
 \item{depth}{Integer bitplane depth (\code{1}–\code{8}, or \code{24} for \code{"direct"}).}
 

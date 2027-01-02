@@ -325,6 +325,22 @@ global,DisplayModes,693317,4294967295,DBLPALHIRESDPF2LACE_KEY,
 global,DisplayModes,694272,4294967295,DBLPALHIRESHAM_KEY,
 global,DisplayModes,694276,4294967295,DBLPALHIRESHAMFF_KEY,
 global,DisplayModes,694277,4294967295,DBLPALHIRESHAMLACE_KEY,
+bmap_entry,Registers,1,255,D0,Motorola 68k data register D0
+bmap_entry,Registers,2,255,D1,Motorola 68k data register D1
+bmap_entry,Registers,3,255,D2,Motorola 68k data register D2
+bmap_entry,Registers,4,255,D3,Motorola 68k data register D3
+bmap_entry,Registers,5,255,D4,Motorola 68k data register D4
+bmap_entry,Registers,6,255,D5,Motorola 68k data register D5
+bmap_entry,Registers,7,255,D6,Motorola 68k data register D6
+bmap_entry,Registers,8,255,D7,Motorola 68k data register D7
+bmap_entry,Registers,9,255,A0,Motorola 68k address register A0
+bmap_entry,Registers,10,255,A1,Motorola 68k address register A1
+bmap_entry,Registers,11,255,A2,Motorola 68k address register A2
+bmap_entry,Registers,12,255,A3,Motorola 68k address register A3
+bmap_entry,Registers,13,255,A4,Motorola 68k address register A4
+bmap_entry,Registers,14,255,A5,Motorola 68k address register A5
+bmap_entry,Registers,15,255,A6,Motorola 68k address register A6
+bmap_entry,Registers,16,255,A7,Motorola 68k stack pointer register A7
 BMHD,Compression,0,255,cmpNone,
 BMHD,Compression,1,255,cmpByteRun1,
 BMHD,Compression,2,255,cmpUnknown,

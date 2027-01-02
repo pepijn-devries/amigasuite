@@ -150,10 +150,5 @@ reverse_lookup <- function(val, table_name, mode = "singular") {
   if (mode %in% c("flags", "multiple")) {
     return(Reduce(u32_or, as.numeric(sub$lookup_value[idx]), init = 0))
   }
-  
-  out <- sub$lookup_value[idx]
-  if (identical(mode, "singular") && length(out) != 1L) {
-    stop(sprintf("Expected a single value for '%s', got %d.", table_name, length(out)), call. = FALSE)
-  }
-  out
+  sub$lookup_value[idx]
 }

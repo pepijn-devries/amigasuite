@@ -270,6 +270,16 @@ test_that("IFF LIST/PROP/CAT containers, stencil masks, odd-byte padding, and er
   expect_error(validate_amiga_animation(bad_anim_loop), "loop")
   bad_anim_comp <- structure(list(bmp), fps = 50, loop = TRUE, compression = "bad", class = c("amiga_animation", "list"))
   expect_error(validate_amiga_animation(bad_anim_comp), "compression")
+  # Character coercion to FORM FTXT (odd-byte padding, collapse, metadata chunks, validation)
+  ftxt <- as_iff(c("First", "Second"), chunk_type = "CHRS", collapse = TRUE)
+  expect_identical(as.character(ftxt$FormType), "FTXT")
+  expect_identical(as.character(ftxt$Chunks[[1L]]$ChunkData$Text), "First\nSecond")
+  expect_equal(length(as.raw(ftxt)) %% 2L, 0L)
+  
+  auth_iff <- as_iff("Author Name", chunk_type = "AUTH", form_type = "FTXT")
+  expect_identical(as.character(auth_iff$Chunks[[1L]]$ChunkID), "AUTH")
+  expect_error(as_iff("Text", form_type = "NOPE"), "valid IFF FormTypes")
+  expect_error(as_iff(c("Valid", NA_character_)), "cannot contain NA")
 })
 
 test_that("in-place iff_body replacement and Fibonacci 8SVX encoding work", {
