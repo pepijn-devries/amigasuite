@@ -148,9 +148,14 @@ write_amiga_raw <- function(x, path) {
     if (!requireNamespace("adfExplorer", quietly = TRUE)) {
       stop("Writing to a virtual path requires package 'adfExplorer'.", call. = FALSE)
     }
-    con <- if (inherits(path, "adf_file_con")) path else adfExplorer::adf_file_con(path, writable = TRUE)
-    if (!inherits(path, "adf_file_con")) on.exit(close(con), add = TRUE)
-    adfExplorer::writeBin(as.raw(x), con = con)
+    is_vp <- inherits(path, "virtual_path")
+    con <- if (is_vp) adfExplorer::adf_file_con(path, writable = TRUE) else path
+    if (is_vp) on.exit(try(close(con), silent = TRUE), add = TRUE)
+    adfExplorer::writeBin(as.raw(x), con)
+    if (is_vp) {
+      close(con)
+      on.exit(NULL)
+    }
   } else {
     writeBin(as.raw(x), con = path)
   }

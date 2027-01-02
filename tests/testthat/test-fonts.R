@@ -163,3 +163,65 @@ test_that("amiga_glyphs list constructor, [<- replacement, and strike resizing w
   expect_gt(as.integer(fnt$tf_Modulo), old_mod)
   expect_identical(as.matrix(amiga_glyphs(fnt)[["A"]]), as.matrix(glyphs[["A"]]))
 })
+
+test_that("new_diskfont builds blank, proportional, and pre-populated fonts", {
+  fnt <- new_diskfont(name = "demo", x_size = 8L, y_size = 8L, lo_char = 65L, hi_char = 67L)
+  expect_identical(attr(fnt, "file_type"), "diskfont")
+  expect_identical(as.integer(fnt$tf_Modulo), 2L)
+  expect_length(amiga_glyphs(fnt), 4L)
+  
+  prop <- new_diskfont(name = "prop", x_size = 6L, y_size = 8L, proportional = TRUE)
+  expect_true(all(c("CharSpace", "CharKern") %in% chunk_map(prop)$field_name))
+  
+  m_a <- matrix(c(0, 1, 1, 0, 1, 0, 0, 1), nrow = 4L, ncol = 2L)
+  fnt_g <- new_diskfont(x_size = 2L, y_size = 4L, lo_char = 65L, hi_char = 66L, glyphs = list(A = m_a))
+  expect_equal(as.matrix(amiga_glyphs(fnt_g)[["A"]]), matrix(as.integer(m_a), 4L, 2L), ignore_attr = TRUE)
+  
+  expect_error(new_diskfont(x_size = 0L))
+  expect_error(new_diskfont(baseline = 8L, y_size = 8L))
+})
+
+test_that("new_font_contents indexes local directories and virtual_path devices", {
+  fdir <- file.path(tempdir(), "mytype")
+  dir.create(fdir, showWarnings = FALSE)
+  on.exit(unlink(fdir, recursive = TRUE), add = TRUE)
+  
+  write_amiga_raw(new_diskfont("mytype", y_size = 11L), file.path(fdir, "11"))
+  write_amiga_raw(new_diskfont("mytype", y_size = 7L), file.path(fdir, "7"))
+  writeLines("ignore", file.path(fdir, "readme.txt"))
+  
+  fc <- new_font_contents(fdir, file_id = "TFCH_ID")
+  expect_identical(attr(fc, "file_type"), "font-contents")
+  expect_identical(as.integer(fc$fch_NumEntries), 2L)
+  expect_identical(vapply(fc$Entries, function(r) as.integer(r$fc_YSize), 0L), c(7L, 11L))
+  expect_identical(vapply(fc$Entries, function(r) as.character(r$fc_FileName), ""), c("mytype/7", "mytype/11"))
+  
+  empty_dir <- file.path(tempdir(), "nofonts")
+  dir.create(empty_dir, showWarnings = FALSE)
+  on.exit(unlink(empty_dir, recursive = TRUE), add = TRUE)
+  expect_error(new_font_contents(empty_dir), "No valid")
+  
+  skip_if_not_installed("adfExplorer")
+  skip_if_not_installed("adfExplorer")
+  adf_src <- system.file("example.adz", package = "adfExplorer")
+  skip_if_not(nzchar(adf_src) && file.exists(adf_src))
+  
+  skip_if_not_installed("adfExplorer")
+  tmp_adf <- tempfile(fileext = ".adf")
+  on.exit(unlink(tmp_adf), add = TRUE)
+  dev <- adfExplorer::create_adf_device(tmp_adf, write_protected = FALSE) |>
+    adfExplorer::prepare_adf_device()
+  on.exit(close(dev), add = TRUE)
+  
+  dev <- dev |>
+    adfExplorer::make_adf_dir("FONTS") |>
+    adfExplorer::make_adf_dir("FONTS/demo")
+  write_amiga_raw(new_diskfont("demo", y_size = 8L), adfExplorer::virtual_path(dev, "DF0:FONTS/demo/8"))
+  write_amiga_raw(new_diskfont("demo", y_size = 10L), adfExplorer::virtual_path(dev, "DF0:FONTS/demo/10"))
+  
+  vp <- adfExplorer::virtual_path(dev, "DF0:FONTS/demo")
+  fc_vp <- new_font_contents(vp)
+  expect_identical(attr(fc_vp, "file_type"), "font-contents")
+  expect_identical(as.integer(fc_vp$fch_NumEntries), 2L)
+  expect_identical(vapply(fc_vp$Entries, function(r) as.character(r$fc_FileName), ""), c("demo/8", "demo/10"))
+})

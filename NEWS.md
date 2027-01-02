@@ -9,6 +9,7 @@ amigasuite v0.0.1.0001
   * Workbench icons
   * System-configuration files
   * IFF objects from characters
+  * Diskfonts
 
 amigasuite v0.0.1
 -------------
