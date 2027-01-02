@@ -6,6 +6,7 @@ amigasuite v0.0.1.0001
 * Added constructors for:
   * AmigaBASIC shape objects
   * Module Tracker files
+  * Workbench icons
 
 amigasuite v0.0.1
 -------------
