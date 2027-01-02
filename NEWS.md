@@ -7,6 +7,7 @@ amigasuite v0.0.1.0001
   * AmigaBASIC shape objects
   * Module Tracker files
   * Workbench icons
+  * System-configuration files
 
 amigasuite v0.0.1
 -------------

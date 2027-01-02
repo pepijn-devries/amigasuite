@@ -41,13 +41,13 @@ as_workbench_icon(x, ...)
 )
 }
 \arguments{
-\item{x}{An \link{amiga_bitmap} object representing the normal (unselected) icon
+\item{x}{An \code{amiga_bitmap} object representing the normal (unselected) icon
 image, or an object coercible via \code{\link[=as_amiga_bitmap]{as_amiga_bitmap()}}.}
 
 \item{...}{Additional arguments passed to \code{\link[=as_amiga_bitmap]{as_amiga_bitmap()}} when \code{x} or
 \code{selected_image} is not already an \code{amiga_bitmap}.}
 
-\item{selected_image}{Optional \link{amiga_bitmap} (or coercible object)
+\item{selected_image}{Optional \code{amiga_bitmap} (or coercible object)
 representing the selected (clicked) icon state. Defaults to \code{NULL}.}
 
 \item{mode}{Character string specifying the Intuition gadget highlight mode:
@@ -83,10 +83,10 @@ Defaults to \code{NULL}, which encodes \code{0x80000000} (\code{NO_ICON_POSITION
 \code{"OS1.x"}.}
 }
 \value{
-An \link{amiga_raw} object with \code{file_type = "workbench-icon"}.
+An \code{amiga_raw} object with \code{file_type = "workbench-icon"}.
 }
 \description{
-Converts an \link{amiga_bitmap} (or any object coercible via \code{\link[=as_amiga_bitmap]{as_amiga_bitmap()}},
+Converts an \code{amiga_bitmap} (or any object coercible via \code{\link[=as_amiga_bitmap]{as_amiga_bitmap()}},
 such as a matrix or \code{raster}) into a binary Amiga Workbench icon file
 (\code{file_type = "workbench-icon"}). Supports single-image (\code{IMAGE_MODE}),
 backfill (\code{BACKFILL_MODE}), and two-state selected-image (\code{TWO_IMAGE_MODE})

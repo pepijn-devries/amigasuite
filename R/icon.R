@@ -1,15 +1,15 @@
 #' Coerce an Object to a Workbench Icon
 #'
-#' Converts an [amiga_bitmap] (or any object coercible via [as_amiga_bitmap()],
+#' Converts an `amiga_bitmap` (or any object coercible via [as_amiga_bitmap()],
 #' such as a matrix or `raster`) into a binary Amiga Workbench icon file
 #' (`file_type = "workbench-icon"`). Supports single-image (`IMAGE_MODE`),
 #' backfill (`BACKFILL_MODE`), and two-state selected-image (`TWO_IMAGE_MODE`)
 #' highlight modes across OS 1.x and OS 2.0+ revisions, along with `ToolTypes`,
 #' `DefaultTool`, and `DrawerData` metadata.
 #'
-#' @param x An [amiga_bitmap] object representing the normal (unselected) icon
+#' @param x An `amiga_bitmap` object representing the normal (unselected) icon
 #'   image, or an object coercible via [as_amiga_bitmap()].
-#' @param selected_image Optional [amiga_bitmap] (or coercible object)
+#' @param selected_image Optional `amiga_bitmap` (or coercible object)
 #'   representing the selected (clicked) icon state. Defaults to `NULL`.
 #' @param mode Character string specifying the Intuition gadget highlight mode:
 #'   `"auto"` (default; selects `"TWO_IMAGE_MODE"` when `selected_image` is
@@ -37,7 +37,7 @@
 #' @param ... Additional arguments passed to [as_amiga_bitmap()] when `x` or
 #'   `selected_image` is not already an `amiga_bitmap`.
 #'
-#' @return An [amiga_raw] object with `file_type = "workbench-icon"`.
+#' @return An `amiga_raw` object with `file_type = "workbench-icon"`.
 #' @seealso [new_workbench_icon()], [as_amiga_bitmap()], [read_amiga_raw()],
 #'   [write_amiga_raw()]
 #' @examples
