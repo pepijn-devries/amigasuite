@@ -47,6 +47,8 @@ matrices coercible via \code{\link[=as_amiga_bitmap]{as_amiga_bitmap()}}) used t
 characters immediately upon creation. List names must match characters
 within \code{lo_char..hi_char} (or \code{".notdef"}), and each glyph must have height
 \code{y_size}. Defaults to \code{NULL} (all glyphs initialised as blank).}
+
+\item{...}{Ignored.}
 }
 \value{
 An \code{amiga_raw} object with \code{file_type = "diskfont"}.

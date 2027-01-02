@@ -51,6 +51,7 @@ encode_format_struct <- function(ftype, ctype, fields = list()) {
 #'   characters immediately upon creation. List names must match characters
 #'   within `lo_char..hi_char` (or `".notdef"`), and each glyph must have height
 #'   `y_size`. Defaults to `NULL` (all glyphs initialised as blank).
+#' @param ... Ignored.
 #' @returns An `amiga_raw` object with `file_type = "diskfont"`.
 #' @seealso [amiga_glyphs()], [amiga_glyphs<-()], [read_amiga_raw()],
 #'   [write_amiga_raw()]
