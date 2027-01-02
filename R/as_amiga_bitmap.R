@@ -102,6 +102,55 @@ as_amiga_bitmap.amiga_raw <- function(x, which = 1L, ...) {
 }
 
 #' @rdname as_amiga_bitmap
+#' @param which For `amiga_workbench_icon` objects, either `"normal"` (or `1L`,
+#'   default) for the unselected icon image, or `"selected"` (or `2L`) for
+#'   the highlighted/selected state rendered according to the gadget flags
+#'   (`TWO_IMAGE_MODE`, `BACKFILL_MODE`, or colour complement).
+#' @export
+as_amiga_bitmap.amiga_workbench_icon <- function(x, which = c("normal", "selected"), ...) {
+  if (is.numeric(which)) {
+    idx <- as.integer(which)[1L]
+    if (is.na(idx) || !idx %in% c(1L, 2L)) {
+      stop("'which' must be \"normal\" (1) or \"selected\" (2).", call. = FALSE)
+    }
+    state <- if (idx == 1L) "normal" else "selected"
+  } else {
+    state <- match.arg(which)
+  }
+  
+  if (identical(state, "normal")) {
+    return(x$FirstImageData)
+  }
+  
+  raw_flags <- attr(x$Gadget$Flags, "raw_value")
+  f_bits <- if (!is.null(raw_flags)) {
+    if (is.raw(raw_flags)) {
+      bitwOr(bitwShiftL(as.integer(raw_flags[1L]), 8L), as.integer(raw_flags[2L]))
+    } else {
+      as.integer(raw_flags[1L])
+    }
+  } else {
+    0L
+  }
+  
+  # TWO_IMAGE_MODE (0x0002) with an embedded SecondImage
+  if (bitwAnd(f_bits, 2L) != 0L && as.numeric(x$Gadget$SelectRenderPtr) != 0) {
+    return(x$SecondImageData)
+  }
+  
+  bmp <- x$FirstImageData
+  if (bitwAnd(f_bits, 1L) != 0L) {
+    # BACKFILL_MODE (0x0001): 4-connected flood-fill of transparent (0) outer border
+    bmp[] <- cpp_backfill_icon(as.integer(bmp), nrow(bmp), ncol(bmp), bg_val = 0L, fill_val = 1L)
+  } else {
+    # Complement mode (GFLG_GADGHCOMP): invert colour indices across palette
+    n_cols <- 2L^as.integer(attr(bmp, "depth") %||% 1L)
+    bmp[] <- (n_cols - 1L) - as.integer(bmp)
+  }
+  bmp
+}
+
+#' @rdname as_amiga_bitmap
 #' @export
 as_amiga_bitmap.amiga_bitmap <- function(x, ...) x
 
@@ -112,6 +161,23 @@ as_amiga_bitmap.amiga_iff_ilbm <- function(x, ...) {
   hit <- rows$node_id[rows$chunk_type == "BODY" & rows$field_name == "Data"]
   if (length(hit) == 0L) stop("No BODY chunk found in ILBM object.", call. = FALSE)
   interpret(x, hit[1L])
+}
+
+#' @rdname as_amiga_bitmap
+#' @export
+as_amiga_bitmap.amiga_animation <- function(x, which = 1L, ...) {
+  validate_amiga_animation(x)
+  idx <- as.integer(which)[1L]
+  if (is.na(idx) || idx < 1L || idx > length(x)) {
+    stop(sprintf("'which' must be between 1 and %d.", length(x)), call. = FALSE)
+  }
+  x[[idx]]
+}
+
+#' @rdname as_amiga_bitmap
+#' @export
+as_amiga_bitmap.amiga_iff_anim <- function(x, which = 1L, ...) {
+  as_amiga_bitmap.amiga_animation(as_amiga_animation(x), which = which, ...)
 }
 
 #' @rdname as_amiga_bitmap

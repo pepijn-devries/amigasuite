@@ -61,6 +61,13 @@ extern "C" SEXP _amigasuite_cpp_compress_byterun1(SEXP data, SEXP row_bytes) {
     return cpp11::as_sexp(cpp_compress_byterun1(cpp11::as_cpp<cpp11::decay_t<cpp11::raws>>(data), cpp11::as_cpp<cpp11::decay_t<int>>(row_bytes)));
   END_CPP11
 }
+// codec_bridge.cpp
+cpp11::integers cpp_backfill_icon(cpp11::integers mat, int nrow, int ncol, int bg_val, int fill_val);
+extern "C" SEXP _amigasuite_cpp_backfill_icon(SEXP mat, SEXP nrow, SEXP ncol, SEXP bg_val, SEXP fill_val) {
+  BEGIN_CPP11
+    return cpp11::as_sexp(cpp_backfill_icon(cpp11::as_cpp<cpp11::decay_t<cpp11::integers>>(mat), cpp11::as_cpp<cpp11::decay_t<int>>(nrow), cpp11::as_cpp<cpp11::decay_t<int>>(ncol), cpp11::as_cpp<cpp11::decay_t<int>>(bg_val), cpp11::as_cpp<cpp11::decay_t<int>>(fill_val)));
+  END_CPP11
+}
 // map_file.cpp
 cpp11::data_frame cpp_map_file(cpp11::raws raw_vec, std::string file_type, cpp11::data_frame rules_df);
 extern "C" SEXP _amigasuite_cpp_map_file(SEXP raw_vec, SEXP file_type, SEXP rules_df) {
@@ -71,6 +78,7 @@ extern "C" SEXP _amigasuite_cpp_map_file(SEXP raw_vec, SEXP file_type, SEXP rule
 
 extern "C" {
 static const R_CallMethodDef CallEntries[] = {
+    {"_amigasuite_cpp_backfill_icon",     (DL_FUNC) &_amigasuite_cpp_backfill_icon,     5},
     {"_amigasuite_cpp_compress_byterun1", (DL_FUNC) &_amigasuite_cpp_compress_byterun1, 2},
     {"_amigasuite_cpp_decode_chunk",      (DL_FUNC) &_amigasuite_cpp_decode_chunk,      6},
     {"_amigasuite_cpp_decode_planar",     (DL_FUNC) &_amigasuite_cpp_decode_planar,     7},

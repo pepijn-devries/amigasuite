@@ -2,14 +2,14 @@
 #'
 #' Constructs a blank or pre-populated Amiga ProTracker (31-sample) or
 #' SoundTracker (15-sample) module (`file_type = "tracker-module"`). The
-#' returned [amiga_raw] object contains valid header, pattern order, empty
+#' returned `amiga_raw` object contains valid header, pattern order, empty
 #' 64-row pattern tables, and sample descriptors ready for in-place editing
 #' or export via [write_amiga_raw()].
 #'
 #' @param name Character string giving the module title (truncated or padded
 #'   with null bytes to 20 characters). Defaults to `""`.
 #' @param samples Optional list of up to 31 (ProTracker) or 15 (SoundTracker)
-#'   [amiga_sample] objects (or objects coercible via [as_amiga_sample()]).
+#'   `amiga_sample` objects (or objects coercible via [as_amiga_sample()]).
 #'   Unfilled slots are initialised as silent zero-length samples. Defaults to
 #'   `list()`.
 #' @param sample_names Optional character vector of sample names matching
@@ -26,7 +26,7 @@
 #'   modules, or `NULL` to create a 15-sample SoundTracker module without a
 #'   signature tag. Defaults to `"M.K."`.
 #'
-#' @return An [amiga_raw] object with `file_type = "tracker-module"`.
+#' @returns An `amiga_raw` object with `file_type = "tracker-module"`.
 #' @seealso [as_amiga_sample()], [read_amiga_raw()], [write_amiga_raw()]
 #' @examples
 #' mod <- new_tracker_module(name = "AMIGA SUITE DEMO", n_patterns = 2L)

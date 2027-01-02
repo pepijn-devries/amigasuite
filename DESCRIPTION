@@ -48,6 +48,7 @@ Collate:
     'extract.R'
     'glyphs.R'
     'guess.R'
+    'icon.R'
     'interpret.R'
     'lookup.R'
     'module_tracker.R'

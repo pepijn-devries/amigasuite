@@ -19,7 +19,7 @@ new_tracker_module(
 with null bytes to 20 characters). Defaults to \code{""}.}
 
 \item{samples}{Optional list of up to 31 (ProTracker) or 15 (SoundTracker)
-\link{amiga_sample} objects (or objects coercible via \code{\link[=as_amiga_sample]{as_amiga_sample()}}).
+\code{amiga_sample} objects (or objects coercible via \code{\link[=as_amiga_sample]{as_amiga_sample()}}).
 Unfilled slots are initialised as silent zero-length samples. Defaults to
 \code{list()}.}
 
@@ -41,12 +41,12 @@ modules, or \code{NULL} to create a 15-sample SoundTracker module without a
 signature tag. Defaults to \code{"M.K."}.}
 }
 \value{
-An \link{amiga_raw} object with \code{file_type = "tracker-module"}.
+An \code{amiga_raw} object with \code{file_type = "tracker-module"}.
 }
 \description{
 Constructs a blank or pre-populated Amiga ProTracker (31-sample) or
 SoundTracker (15-sample) module (\code{file_type = "tracker-module"}). The
-returned \link{amiga_raw} object contains valid header, pattern order, empty
+returned \code{amiga_raw} object contains valid header, pattern order, empty
 64-row pattern tables, and sample descriptors ready for in-place editing
 or export via \code{\link[=write_amiga_raw]{write_amiga_raw()}}.
 }

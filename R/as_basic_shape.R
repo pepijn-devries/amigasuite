@@ -29,7 +29,7 @@
 #' @param ... Additional arguments passed to [as_amiga_bitmap()] when `x` is
 #'   not already an `amiga_bitmap`.
 #'
-#' @return An `amiga_raw` object with `file_type = "amiga-basic-shape"`.
+#' @returns An `amiga_raw` object with `file_type = "amiga-basic-shape"`.
 #' @seealso [as_amiga_bitmap()], [read_amiga_raw()], [write_amiga_raw()]
 #' @examples
 #' mat <- matrix(c(

@@ -22,12 +22,12 @@ test_that("as.raster covers indexed, EHB, HAM, direct, raw, and animation object
   # 4. Animation frame extraction and out-of-range error
   bmp2 <- as_amiga_bitmap(matrix(c("#FF8800", "#000000", "#FFFFFF", "#0055AA"), 2, 2), depth = 2L)
   anim <- new_amiga_animation(list(bmp, bmp2), fps = 25)
-  expect_s3_class(as.raster(anim, frame = 2L), "raster")
-  expect_error(as.raster(anim, frame = 0L), "between 1 and 2")
-  expect_error(as.raster(anim, frame = 3L), "between 1 and 2")
+  expect_s3_class(as.raster(anim, which = 2L), "raster")
+  expect_error(as.raster(anim, which = 0L), "between 1 and 2")
+  expect_error(as.raster(anim, which = 3L), "between 1 and 2")
   
   anim_iff <- as_iff(anim)
-  expect_s3_class(as.raster(anim_iff, frame = 1L), "raster")
+  expect_s3_class(as.raster(anim_iff, which = 1L), "raster")
 })
 
 test_that("plot covers bitmap, sample (mono/stereo/unrated), and raw fallback branches", {
