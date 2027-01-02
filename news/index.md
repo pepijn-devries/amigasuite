@@ -1,7 +1,9 @@
 # Changelog
 
-## amigasuite v0.0.1.0002
+## amigasuite v0.0.1.0003
 
+- Structured reference page
+- Added favicon
 - Better/New support for:
   - bmap files
 - Added constructors and/or coercion methods for:

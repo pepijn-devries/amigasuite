@@ -77,6 +77,10 @@ new_diskfont(
   `".notdef"`), and each glyph must have height `y_size`. Defaults to
   `NULL` (all glyphs initialised as blank).
 
+- ...:
+
+  Ignored.
+
 ## Value
 
 An `amiga_raw` object with `file_type = "diskfont"`.
