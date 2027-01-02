@@ -5,6 +5,7 @@
 \alias{as_iff.amiga_sample}
 \alias{as_iff.amiga_bitmap}
 \alias{as_iff.amiga_animation}
+\alias{as_iff.character}
 \title{Convert an Amiga Media Object to an IFF Container}
 \usage{
 as_iff(x, ...)
@@ -24,6 +25,14 @@ as_iff(x, ...)
   x,
   body_compression = c("byterun1", "none"),
   video_standard = c("PAL", "NTSC"),
+  ...
+)
+
+\method{as_iff}{character}(
+  x,
+  chunk_type = c("CHRS", "NAME", "AUTH", "(c) ", "ANNO"),
+  form_type = "FTXT",
+  collapse = FALSE,
   ...
 )
 }
@@ -53,6 +62,22 @@ initial \code{BODY} (and all frames when animation \code{compression == "none"})
 \item{video_standard}{Character vertical blanking standard used to convert
 \code{ANHD} \code{RelTime} jiffies to frames per second when \code{fps} is \code{NULL}:
 \code{"PAL"} (\code{50} Hz, default) or \code{"NTSC"} (\code{60} Hz).}
+
+\item{chunk_type}{Character string specifying the 4-character IFF text chunk
+identifier when \code{x} is a character vector: one of \code{"CHRS"} (default,
+character stream inside \verb{FORM FTXT}), \code{"NAME"} (work/document title),
+\code{"AUTH"} (author name), \code{"(c) "} (copyright notice), or \code{"ANNO"}
+(annotation/comment). Multiple elements in \code{x} are written as sequential
+chunks of \code{chunk_type} (or joined with newlines when \code{collapse = TRUE}).}
+
+\item{form_type}{Character string specifying a valid 4-character IFF \code{FORM}
+subtype registered in \code{.lookup_lib} (\code{FormType}, such as \code{"FTXT"},
+\code{"ILBM"}, \code{"8SVX"}, \code{"16SV"}, \code{"ANIM"}, \code{"SMUS"}, or \code{"PREF"}). Defaults
+to \code{"FTXT"} (Amiga IFF Formatted Text).}
+
+\item{collapse}{Logical; if \code{TRUE} and \code{length(x) > 1L}, collapses \code{x} into
+a single chunk separated by \code{"\\n"} rather than emitting one chunk per
+element. Defaults to \code{FALSE}.}
 }
 \value{
 An S3 object inheriting from \code{"amiga_iff"} and \code{"amiga_raw"}.

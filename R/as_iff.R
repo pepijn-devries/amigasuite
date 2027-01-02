@@ -294,3 +294,62 @@ as_iff.amiga_animation <- function(
 
   new_amiga_raw(wrap_iff_form("ANIM", sub_forms), file_type = "iff")
 }
+
+#' @rdname as_iff
+#' @param chunk_type Character string specifying the 4-character IFF text chunk
+#'   identifier when `x` is a character vector: one of `"CHRS"` (default,
+#'   character stream inside `FORM FTXT`), `"NAME"` (work/document title),
+#'   `"AUTH"` (author name), `"(c) "` (copyright notice), or `"ANNO"`
+#'   (annotation/comment). Multiple elements in `x` are written as sequential
+#'   chunks of `chunk_type` (or joined with newlines when `collapse = TRUE`).
+#' @param form_type Character string specifying a valid 4-character IFF `FORM`
+#'   subtype registered in `.lookup_lib` (`FormType`, such as `"FTXT"`,
+#'   `"ILBM"`, `"8SVX"`, `"16SV"`, `"ANIM"`, `"SMUS"`, or `"PREF"`). Defaults
+#'   to `"FTXT"` (Amiga IFF Formatted Text).
+#' @param collapse Logical; if `TRUE` and `length(x) > 1L`, collapses `x` into
+#'   a single chunk separated by `"\n"` rather than emitting one chunk per
+#'   element. Defaults to `FALSE`.
+#' @export
+as_iff.character <- function(x,
+                             chunk_type = c("CHRS", "NAME", "AUTH", "(c) ", "ANNO"),
+                             form_type = "FTXT",
+                             collapse = FALSE,
+                             ...) {
+  chunk_type <- match.arg(chunk_type)
+  
+  iff_fmt <- .format_lib[.format_lib$file_type == "iff", , drop = FALSE]
+  dep_forms <- unlist(
+    regmatches(iff_fmt$interpret_dependencies, gregexpr("(?<=FormType:)[^|,]+", iff_fmt$interpret_dependencies, perl = TRUE)),
+    use.names = FALSE
+  )
+  guess_row <- .guess_lib[.guess_lib$file_type == "iff" & .guess_lib$check_type == "bytes_in" & .guess_lib$offset == 8L, , drop = FALSE]
+  guess_forms <- if (nrow(guess_row) > 0L) trimws(unlist(strsplit(as.character(guess_row$pattern[1L]), ",", fixed = TRUE))) else character(0)
+  
+  valid_forms <- unique(c("FTXT", dep_forms, guess_forms))
+  if (!is.character(form_type) || length(form_type) != 1L || !(form_type %in% valid_forms)) {
+    stop(
+      sprintf(
+        "`form_type` must be one of the valid IFF FormTypes: %s.",
+        paste(sprintf("\"%s\"", valid_forms), collapse = ", ")
+      ),
+      call. = FALSE
+    )
+  }
+  
+  if (length(x) == 0L) {
+    x <- ""
+  }
+  if (anyNA(x)) {
+    stop("`x` cannot contain NA values.", call. = FALSE)
+  }
+  if (isTRUE(collapse) && length(x) > 1L) {
+    x <- paste(x, collapse = "\n")
+  }
+  
+  chunks <- lapply(x, function(txt) {
+    payload <- cpp_encode_chunk(txt, "string_ascii", NA_real_, NULL)
+    wrap_iff_chunk(chunk_type, payload)
+  })
+  
+  new_amiga_raw(wrap_iff_form(form_type, chunks), file_type = "iff")
+}
