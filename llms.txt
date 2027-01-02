@@ -62,11 +62,13 @@ plot(iff_obj, interpolate = TRUE)
 - [`as.raster(`*`<amiga_bitmap>`*`)`](https://pepijn-devries.github.io/amigasuite/reference/as.raster-amiga.md)
   [`as.raster(`*`<amiga_raw>`*`)`](https://pepijn-devries.github.io/amigasuite/reference/as.raster-amiga.md)
   [`as.raster(`*`<amiga_animation>`*`)`](https://pepijn-devries.github.io/amigasuite/reference/as.raster-amiga.md)
-  [`as.raster(`*`<amiga_iff_anim>`*`)`](https://pepijn-devries.github.io/amigasuite/reference/as.raster-amiga.md)
   : Coerce Amiga Objects to a Raster Object
 
 - [`as_amiga_animation()`](https://pepijn-devries.github.io/amigasuite/reference/as_amiga_animation.md)
   : Coerce Objects to an Amiga Animation
+
+- [`as_amiga_basic_shape()`](https://pepijn-devries.github.io/amigasuite/reference/as_amiga_basic_shape.md)
+  : Coerce an Object to an AmigaBASIC Shape
 
 - [`as_amiga_bitmap()`](https://pepijn-devries.github.io/amigasuite/reference/as_amiga_bitmap.md)
   : Convert a Raster or Colour Matrix to an Amiga Bitmap
@@ -76,6 +78,9 @@ plot(iff_obj, interpolate = TRUE)
 
 - [`as_iff()`](https://pepijn-devries.github.io/amigasuite/reference/as_iff.md)
   : Convert an Amiga Media Object to an IFF Container
+
+- [`as_workbench_icon()`](https://pepijn-devries.github.io/amigasuite/reference/as_workbench_icon.md)
+  : Coerce an Object to a Workbench Icon
 
 - [`` `$`( ``*`<amiga_raw>`*`)`](https://pepijn-devries.github.io/amigasuite/reference/cash-.amiga_raw.md)
   :
@@ -109,6 +114,21 @@ plot(iff_obj, interpolate = TRUE)
 - [`new_amiga_sample()`](https://pepijn-devries.github.io/amigasuite/reference/new_amiga_sample.md)
   [`summary(`*`<amiga_sample>`*`)`](https://pepijn-devries.github.io/amigasuite/reference/new_amiga_sample.md)
   : Construct an Amiga Audio Sample Object
+
+- [`new_diskfont()`](https://pepijn-devries.github.io/amigasuite/reference/new_diskfont.md)
+  : Create a New Blank Amiga Bitmap Diskfont
+
+- [`new_font_contents()`](https://pepijn-devries.github.io/amigasuite/reference/new_font_contents.md)
+  : Create a New Amiga Font Contents Index File
+
+- [`new_system_configuration()`](https://pepijn-devries.github.io/amigasuite/reference/new_system_configuration.md)
+  : Create a New Amiga System Configuration
+
+- [`new_tracker_module()`](https://pepijn-devries.github.io/amigasuite/reference/new_tracker_module.md)
+  : Create a New ProTracker or SoundTracker Module
+
+- [`new_workbench_icon()`](https://pepijn-devries.github.io/amigasuite/reference/new_workbench_icon.md)
+  : Create a New Workbench Icon Using Default Artwork
 
 - [`plot(`*`<amiga_raw>`*`)`](https://pepijn-devries.github.io/amigasuite/reference/plot-amiga.md)
   [`plot(`*`<amiga_bitmap>`*`)`](https://pepijn-devries.github.io/amigasuite/reference/plot-amiga.md)

@@ -29,6 +29,15 @@ as_iff(
   video_standard = c("PAL", "NTSC"),
   ...
 )
+
+# S3 method for class 'character'
+as_iff(
+  x,
+  chunk_type = c("CHRS", "NAME", "AUTH", "(c) ", "ANNO"),
+  form_type = "FTXT",
+  collapse = FALSE,
+  ...
+)
 ```
 
 ## Arguments
@@ -73,6 +82,29 @@ as_iff(
   Character vertical blanking standard used to convert `ANHD` `RelTime`
   jiffies to frames per second when `fps` is `NULL`: `"PAL"` (`50` Hz,
   default) or `"NTSC"` (`60` Hz).
+
+- chunk_type:
+
+  Character string specifying the 4-character IFF text chunk identifier
+  when `x` is a character vector: one of `"CHRS"` (default, character
+  stream inside `FORM FTXT`), `"NAME"` (work/document title), `"AUTH"`
+  (author name), `"(c) "` (copyright notice), or `"ANNO"`
+  (annotation/comment). Multiple elements in `x` are written as
+  sequential chunks of `chunk_type` (or joined with newlines when
+  `collapse = TRUE`).
+
+- form_type:
+
+  Character string specifying a valid 4-character IFF `FORM` subtype
+  registered in `.lookup_lib` (`FormType`, such as `"FTXT"`, `"ILBM"`,
+  `"8SVX"`, `"16SV"`, `"ANIM"`, `"SMUS"`, or `"PREF"`). Defaults to
+  `"FTXT"` (Amiga IFF Formatted Text).
+
+- collapse:
+
+  Logical; if `TRUE` and `length(x) > 1L`, collapses `x` into a single
+  chunk separated by `"\n"` rather than emitting one chunk per element.
+  Defaults to `FALSE`.
 
 ## Value
 

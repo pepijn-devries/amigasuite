@@ -10,11 +10,20 @@ as_amiga_bitmap(x, ...)
 # S3 method for class 'amiga_raw'
 as_amiga_bitmap(x, which = 1L, ...)
 
+# S3 method for class 'amiga_workbench_icon'
+as_amiga_bitmap(x, which = c("normal", "selected"), ...)
+
 # S3 method for class 'amiga_bitmap'
 as_amiga_bitmap(x, ...)
 
 # S3 method for class 'amiga_iff_ilbm'
 as_amiga_bitmap(x, ...)
+
+# S3 method for class 'amiga_animation'
+as_amiga_bitmap(x, which = 1L, ...)
+
+# S3 method for class 'amiga_iff_anim'
+as_amiga_bitmap(x, which = 1L, ...)
 
 # Default S3 method
 as_amiga_bitmap(
@@ -49,9 +58,10 @@ as_amiga_bitmap(
 
 - which:
 
-  Integer index or character field name/path selecting which embedded
-  `amiga_bitmap` to extract when `x` is an `amiga_raw` object containing
-  multiple bitmaps (default `1L`).
+  For `amiga_workbench_icon` objects, either `"normal"` (or `1L`,
+  default) for the unselected icon image, or `"selected"` (or `2L`) for
+  the highlighted/selected state rendered according to the gadget flags
+  (`TWO_IMAGE_MODE`, `BACKFILL_MODE`, or colour complement).
 
 - depth:
 

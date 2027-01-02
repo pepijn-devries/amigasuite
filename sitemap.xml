@@ -10,9 +10,11 @@
 <url><loc>https://pepijn-devries.github.io/amigasuite/reference/amigasuite-package.html</loc></url>
 <url><loc>https://pepijn-devries.github.io/amigasuite/reference/as.raster-amiga.html</loc></url>
 <url><loc>https://pepijn-devries.github.io/amigasuite/reference/as_amiga_animation.html</loc></url>
+<url><loc>https://pepijn-devries.github.io/amigasuite/reference/as_amiga_basic_shape.html</loc></url>
 <url><loc>https://pepijn-devries.github.io/amigasuite/reference/as_amiga_bitmap.html</loc></url>
 <url><loc>https://pepijn-devries.github.io/amigasuite/reference/as_amiga_sample.html</loc></url>
 <url><loc>https://pepijn-devries.github.io/amigasuite/reference/as_iff.html</loc></url>
+<url><loc>https://pepijn-devries.github.io/amigasuite/reference/as_workbench_icon.html</loc></url>
 <url><loc>https://pepijn-devries.github.io/amigasuite/reference/cash-.amiga_raw.html</loc></url>
 <url><loc>https://pepijn-devries.github.io/amigasuite/reference/chunk_map.html</loc></url>
 <url><loc>https://pepijn-devries.github.io/amigasuite/reference/default_wb_palette.html</loc></url>
@@ -24,6 +26,11 @@
 <url><loc>https://pepijn-devries.github.io/amigasuite/reference/new_amiga_bitmap.html</loc></url>
 <url><loc>https://pepijn-devries.github.io/amigasuite/reference/new_amiga_raw.html</loc></url>
 <url><loc>https://pepijn-devries.github.io/amigasuite/reference/new_amiga_sample.html</loc></url>
+<url><loc>https://pepijn-devries.github.io/amigasuite/reference/new_diskfont.html</loc></url>
+<url><loc>https://pepijn-devries.github.io/amigasuite/reference/new_font_contents.html</loc></url>
+<url><loc>https://pepijn-devries.github.io/amigasuite/reference/new_system_configuration.html</loc></url>
+<url><loc>https://pepijn-devries.github.io/amigasuite/reference/new_tracker_module.html</loc></url>
+<url><loc>https://pepijn-devries.github.io/amigasuite/reference/new_workbench_icon.html</loc></url>
 <url><loc>https://pepijn-devries.github.io/amigasuite/reference/plot-amiga.html</loc></url>
 <url><loc>https://pepijn-devries.github.io/amigasuite/reference/print-amiga.html</loc></url>
 <url><loc>https://pepijn-devries.github.io/amigasuite/reference/quantise_palette.html</loc></url>

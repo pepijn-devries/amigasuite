@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">amigasuite</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.1.0002</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -43,11 +43,20 @@
 <span><span class="co"># S3 method for class 'amiga_raw'</span></span>
 <span><span class="fu">as_amiga_bitmap</span><span class="op">(</span><span class="va">x</span>, which <span class="op">=</span> <span class="fl">1L</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
+<span><span class="co"># S3 method for class 'amiga_workbench_icon'</span></span>
+<span><span class="fu">as_amiga_bitmap</span><span class="op">(</span><span class="va">x</span>, which <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"normal"</span>, <span class="st">"selected"</span><span class="op">)</span>, <span class="va">...</span><span class="op">)</span></span>
+<span></span>
 <span><span class="co"># S3 method for class 'amiga_bitmap'</span></span>
 <span><span class="fu">as_amiga_bitmap</span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'amiga_iff_ilbm'</span></span>
 <span><span class="fu">as_amiga_bitmap</span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'amiga_animation'</span></span>
+<span><span class="fu">as_amiga_bitmap</span><span class="op">(</span><span class="va">x</span>, which <span class="op">=</span> <span class="fl">1L</span>, <span class="va">...</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'amiga_iff_anim'</span></span>
+<span><span class="fu">as_amiga_bitmap</span><span class="op">(</span><span class="va">x</span>, which <span class="op">=</span> <span class="fl">1L</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Default S3 method</span></span>
 <span><span class="fu">as_amiga_bitmap</span><span class="op">(</span></span>
@@ -82,9 +91,10 @@
 
 
 <dt id="arg-which">which<a class="anchor" aria-label="anchor" href="#arg-which"></a></dt>
-<dd><p>Integer index or character field name/path selecting which
-embedded <code>amiga_bitmap</code> to extract when <code>x</code> is an <code>amiga_raw</code> object
-containing multiple bitmaps (default <code>1L</code>).</p></dd>
+<dd><p>For <code>amiga_workbench_icon</code> objects, either <code>"normal"</code> (or <code>1L</code>,
+default) for the unselected icon image, or <code>"selected"</code> (or <code>2L</code>) for
+the highlighted/selected state rendered according to the gadget flags
+(<code>TWO_IMAGE_MODE</code>, <code>BACKFILL_MODE</code>, or colour complement).</p></dd>
 
 
 <dt id="arg-depth">depth<a class="anchor" aria-label="anchor" href="#arg-depth"></a></dt>

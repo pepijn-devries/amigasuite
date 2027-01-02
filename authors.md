@@ -13,13 +13,13 @@ Source:
 [`DESCRIPTION`](https://github.com/pepijn-devries/amigasuite/blob/main/DESCRIPTION)
 
 de Vries P (2027). *amigasuite: Tools for Reading and Interpreting
-Commodore Amiga File Formats*. R package version 0.0.1,
+Commodore Amiga File Formats*. R package version 0.0.1.0002,
 <https://pepijn-devries.github.io/amigasuite/>.
 
     @Manual{,
       title = {amigasuite: Tools for Reading and Interpreting Commodore Amiga File Formats},
       author = {Pepijn {de Vries}},
       year = {2027},
-      note = {R package version 0.0.1},
+      note = {R package version 0.0.1.0002},
       url = {https://pepijn-devries.github.io/amigasuite/},
     }

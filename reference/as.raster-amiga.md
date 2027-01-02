@@ -14,10 +14,7 @@ as.raster(x, ...)
 as.raster(x, ...)
 
 # S3 method for class 'amiga_animation'
-as.raster(x, frame = 1L, ...)
-
-# S3 method for class 'amiga_iff_anim'
-as.raster(x, frame = 1L, ...)
+as.raster(x, ...)
 ```
 
 ## Arguments
@@ -30,11 +27,6 @@ as.raster(x, frame = 1L, ...)
 - ...:
 
   Additional arguments passed to methods.
-
-- frame:
-
-  Integer 1-based frame index to extract from an animation (default
-  `1L`).
 
 ## Value
 
@@ -51,5 +43,5 @@ ilbm <- read_amiga_raw(system.file("example-files", "logo-32colour.iff", package
 ilbm_rst <- as.raster(ilbm)
 
 anim <- new_amiga_animation(list(bmp, bmp), fps = 25)
-frame1_rst <- as.raster(anim, frame = 1L)
+frame1_rst <- as.raster(anim, which = 1L)
 ```

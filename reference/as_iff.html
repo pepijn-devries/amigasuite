@@ -11,7 +11,7 @@ or FORM ANIM)."><meta property="og:image" content="https://pepijn-devries.github
 
     <a class="navbar-brand me-2" href="../index.html">amigasuite</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.1.0002</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -65,6 +65,15 @@ or <code>FORM ANIM</code>).</p>
 <span>  body_compression <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"byterun1"</span>, <span class="st">"none"</span><span class="op">)</span>,</span>
 <span>  video_standard <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"PAL"</span>, <span class="st">"NTSC"</span><span class="op">)</span>,</span>
 <span>  <span class="va">...</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'character'</span></span>
+<span><span class="fu">as_iff</span><span class="op">(</span></span>
+<span>  <span class="va">x</span>,</span>
+<span>  chunk_type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"CHRS"</span>, <span class="st">"NAME"</span>, <span class="st">"AUTH"</span>, <span class="st">"(c) "</span>, <span class="st">"ANNO"</span><span class="op">)</span>,</span>
+<span>  form_type <span class="op">=</span> <span class="st">"FTXT"</span>,</span>
+<span>  collapse <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -112,6 +121,28 @@ initial <code>BODY</code> (and all frames when animation <code>compression == "n
 <dd><p>Character vertical blanking standard used to convert
 <code>ANHD</code> <code>RelTime</code> jiffies to frames per second when <code>fps</code> is <code>NULL</code>:
 <code>"PAL"</code> (<code>50</code> Hz, default) or <code>"NTSC"</code> (<code>60</code> Hz).</p></dd>
+
+
+<dt id="arg-chunk-type">chunk_type<a class="anchor" aria-label="anchor" href="#arg-chunk-type"></a></dt>
+<dd><p>Character string specifying the 4-character IFF text chunk
+identifier when <code>x</code> is a character vector: one of <code>"CHRS"</code> (default,
+character stream inside <code>FORM FTXT</code>), <code>"NAME"</code> (work/document title),
+<code>"AUTH"</code> (author name), <code>"(c) "</code> (copyright notice), or <code>"ANNO"</code>
+(annotation/comment). Multiple elements in <code>x</code> are written as sequential
+chunks of <code>chunk_type</code> (or joined with newlines when <code>collapse = TRUE</code>).</p></dd>
+
+
+<dt id="arg-form-type">form_type<a class="anchor" aria-label="anchor" href="#arg-form-type"></a></dt>
+<dd><p>Character string specifying a valid 4-character IFF <code>FORM</code>
+subtype registered in <code>.lookup_lib</code> (<code>FormType</code>, such as <code>"FTXT"</code>,
+<code>"ILBM"</code>, <code>"8SVX"</code>, <code>"16SV"</code>, <code>"ANIM"</code>, <code>"SMUS"</code>, or <code>"PREF"</code>). Defaults
+to <code>"FTXT"</code> (Amiga IFF Formatted Text).</p></dd>
+
+
+<dt id="arg-collapse">collapse<a class="anchor" aria-label="anchor" href="#arg-collapse"></a></dt>
+<dd><p>Logical; if <code>TRUE</code> and <code>length(x) &gt; 1L</code>, collapses <code>x</code> into
+a single chunk separated by <code>"\n"</code> rather than emitting one chunk per
+element. Defaults to <code>FALSE</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
