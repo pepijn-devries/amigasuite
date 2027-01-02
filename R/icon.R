@@ -1,17 +1,20 @@
 #' Coerce an Object to a Workbench Icon
 #'
-#' Converts an `amiga_bitmap` (or any object coercible via [as_amiga_bitmap()],
+#' Converts an [amiga_bitmap] (or any object coercible via [as_amiga_bitmap()],
 #' such as a matrix or `raster`) into a binary Amiga Workbench icon file
-#' (`file_type = "workbench-icon"`). Supports single-image (`IMAGE_MODE`) and
-#' two-state selected-image (`TWO_IMAGE_MODE`) icons across OS 1.x and OS 2.0+
-#' revisions, along with `ToolTypes`, `DefaultTool`, and `DrawerData` metadata.
+#' (`file_type = "workbench-icon"`). Supports single-image (`IMAGE_MODE`),
+#' backfill (`BACKFILL_MODE`), and two-state selected-image (`TWO_IMAGE_MODE`)
+#' highlight modes across OS 1.x and OS 2.0+ revisions, along with `ToolTypes`,
+#' `DefaultTool`, and `DrawerData` metadata.
 #'
-#' @param x An `amiga_bitmap` object representing the normal (unselected) icon
+#' @param x An [amiga_bitmap] object representing the normal (unselected) icon
 #'   image, or an object coercible via [as_amiga_bitmap()].
-#' @param selected_image Optional `amiga_bitmap` (or coercible object)
-#'   representing the selected (clicked) icon state. When supplied, `Flags` is
-#'   set to `TWO_IMAGE_MODE`; when `NULL` (default), `Flags` is set to
-#'   `IMAGE_MODE`.
+#' @param selected_image Optional [amiga_bitmap] (or coercible object)
+#'   representing the selected (clicked) icon state. Defaults to `NULL`.
+#' @param mode Character string specifying the Intuition gadget highlight mode:
+#'   `"auto"` (default; selects `"TWO_IMAGE_MODE"` when `selected_image` is
+#'   supplied and `"BACKFILL_MODE"` otherwise), `"BACKFILL_MODE"`,
+#'   `"TWO_IMAGE_MODE"`, or `"IMAGE_MODE"` (colour-complement highlight).
 #' @param type Character string specifying the Workbench icon type: one of
 #'   `"WBTOOL"` (default), `"WBPROJECT"`, `"WBDRAWER"`, `"WBDISK"`,
 #'   `"WBGARBAGE"`, `"WBDEVICE"`, `"WBKICK"`, or `"WBAPPICON"`.
@@ -34,8 +37,9 @@
 #' @param ... Additional arguments passed to [as_amiga_bitmap()] when `x` or
 #'   `selected_image` is not already an `amiga_bitmap`.
 #'
-#' @returns An `amiga_raw` object with `file_type = "workbench-icon"`.
-#' @seealso [as_amiga_bitmap()], [read_amiga_raw()], [write_amiga_raw()]
+#' @return An [amiga_raw] object with `file_type = "workbench-icon"`.
+#' @seealso [new_workbench_icon()], [as_amiga_bitmap()], [read_amiga_raw()],
+#'   [write_amiga_raw()]
 #' @examples
 #' mat <- matrix(c(
 #'   "#0055AA", "#0055AA", "#0055AA", "#0055AA",
@@ -45,7 +49,7 @@
 #' ), nrow = 4, ncol = 4, byrow = TRUE)
 #'
 #' bmp <- as_amiga_bitmap(mat, depth = 2L)
-#' icon <- as_workbench_icon(bmp, type = "WBTOOL", tool_types = "DONOTWAIT")
+#' icon <- as_workbench_icon(bmp, mode = "BACKFILL_MODE", type = "WBTOOL")
 #' print(icon)
 #'
 #' @export
@@ -57,6 +61,7 @@ as_workbench_icon <- function(x, ...) {
 #' @export
 as_workbench_icon.default <- function(x,
                                       selected_image = NULL,
+                                      mode = c("auto", "BACKFILL_MODE", "TWO_IMAGE_MODE", "IMAGE_MODE"),
                                       type = c(
                                         "WBTOOL", "WBPROJECT", "WBDRAWER",
                                         "WBDISK", "WBGARBAGE", "WBDEVICE",
@@ -74,6 +79,7 @@ as_workbench_icon.default <- function(x,
   as_workbench_icon.amiga_bitmap(
     bmp,
     selected_image = selected_image,
+    mode = mode,
     type = type,
     default_tool = default_tool,
     tool_types = tool_types,
@@ -90,6 +96,7 @@ as_workbench_icon.default <- function(x,
 #' @export
 as_workbench_icon.amiga_bitmap <- function(x,
                                            selected_image = NULL,
+                                           mode = c("auto", "BACKFILL_MODE", "TWO_IMAGE_MODE", "IMAGE_MODE"),
                                            type = c(
                                              "WBTOOL", "WBPROJECT", "WBDRAWER",
                                              "WBDISK", "WBGARBAGE", "WBDEVICE",
@@ -103,11 +110,16 @@ as_workbench_icon.amiga_bitmap <- function(x,
                                            current_y = NULL,
                                            revision = c("OS2.x", "OS1.x"),
                                            ...) {
+  mode <- match.arg(mode)
   type <- match.arg(type)
   revision <- match.arg(revision)
   
   type_code <- as.integer(reverse_lookup(type, "icon_header:ic_Type", mode = "singular"))
   rev_code <- as.integer(reverse_lookup(revision, "icon_gadget:ga_UserData", mode = "singular"))
+  
+  if (identical(mode, "auto")) {
+    mode <- if (!is.null(selected_image)) "TWO_IMAGE_MODE" else "BACKFILL_MODE"
+  }
   
   encode_icon_image <- function(bmp) {
     dims <- dim(bmp)
@@ -158,9 +170,11 @@ as_workbench_icon.amiga_bitmap <- function(x,
   
   img1 <- encode_icon_image(x)
   
-  has_img2 <- !is.null(selected_image)
+  has_img2 <- identical(mode, "TWO_IMAGE_MODE") || !is.null(selected_image)
   if (has_img2) {
-    bmp2 <- if (inherits(selected_image, "amiga_bitmap")) {
+    bmp2 <- if (is.null(selected_image)) {
+      x
+    } else if (inherits(selected_image, "amiga_bitmap")) {
       selected_image
     } else {
       as_amiga_bitmap(selected_image, ...)
@@ -170,8 +184,13 @@ as_workbench_icon.amiga_bitmap <- function(x,
     img2 <- NULL
   }
   
-  # Gadget Flags: 0x0004 = IMAGE_MODE (1 image), 0x0002 = TWO_IMAGE_MODE (2 images)
-  ga_flags <- if (has_img2) 2L else 4L
+  # Gadget Flags: 0x0004 = IMAGE_MODE, 0x0001 = BACKFILL_MODE, 0x0002 = TWO_IMAGE_MODE
+  ga_flags <- switch(
+    mode,
+    BACKFILL_MODE  = 5L, # 0x0001 | 0x0004
+    TWO_IMAGE_MODE = 6L, # 0x0002 | 0x0004
+    IMAGE_MODE     = 4L  # 0x0004 (complement highlight)
+  )
   select_ptr <- if (has_img2) 1 else 0
   
   # 44-byte Intuition Gadget structure
@@ -198,11 +217,12 @@ as_workbench_icon.amiga_bitmap <- function(x,
   has_drawer_data <- type %in% c("WBDISK", "WBDRAWER", "WBGARBAGE")
   has_tool_window <- !is.null(tool_window) && nzchar(tool_window)
   
-  # NO_ICON_POSITION = 0x80000000 (-2147483648)
+  # NO_ICON_POSITION = 0x80000000
   cx <- if (is.null(current_x)) -2147483648 else as.numeric(current_x)
   cy <- if (is.null(current_y)) -2147483648 else as.numeric(current_y)
   
   # 78-byte DiskObject header
+  
   header_raw <- c(
     cpp_encode_chunk(0xE310L, "uint16", 2, context = NULL),                         # Magic
     cpp_encode_chunk(1L, "uint16", 2, context = NULL),                              # Version

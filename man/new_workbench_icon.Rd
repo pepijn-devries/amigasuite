@@ -28,6 +28,10 @@ override the default selected-state icon artwork. Defaults to \code{NULL}
 \item{...}{
   Arguments passed on to \code{\link{as_workbench_icon}}
   \describe{
+    \item{\code{mode}}{Character string specifying the Intuition gadget highlight mode:
+\code{"auto"} (default; selects \code{"TWO_IMAGE_MODE"} when \code{selected_image} is
+supplied and \code{"BACKFILL_MODE"} otherwise), \code{"BACKFILL_MODE"},
+\code{"TWO_IMAGE_MODE"}, or \code{"IMAGE_MODE"} (colour-complement highlight).}
     \item{\code{default_tool}}{Optional character string specifying the path to the
 default application used to open a \code{"WBPROJECT"} icon (for example,
 \code{"SYS:Utilities/MultiView"}). Defaults to \code{NULL}.}

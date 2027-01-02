@@ -11,6 +11,7 @@ as_workbench_icon(x, ...)
 \method{as_workbench_icon}{default}(
   x,
   selected_image = NULL,
+  mode = c("auto", "BACKFILL_MODE", "TWO_IMAGE_MODE", "IMAGE_MODE"),
   type = c("WBTOOL", "WBPROJECT", "WBDRAWER", "WBDISK", "WBGARBAGE", "WBDEVICE",
     "WBKICK", "WBAPPICON"),
   default_tool = NULL,
@@ -26,6 +27,7 @@ as_workbench_icon(x, ...)
 \method{as_workbench_icon}{amiga_bitmap}(
   x,
   selected_image = NULL,
+  mode = c("auto", "BACKFILL_MODE", "TWO_IMAGE_MODE", "IMAGE_MODE"),
   type = c("WBTOOL", "WBPROJECT", "WBDRAWER", "WBDISK", "WBGARBAGE", "WBDEVICE",
     "WBKICK", "WBAPPICON"),
   default_tool = NULL,
@@ -39,16 +41,19 @@ as_workbench_icon(x, ...)
 )
 }
 \arguments{
-\item{x}{An \code{amiga_bitmap} object representing the normal (unselected) icon
+\item{x}{An \link{amiga_bitmap} object representing the normal (unselected) icon
 image, or an object coercible via \code{\link[=as_amiga_bitmap]{as_amiga_bitmap()}}.}
 
 \item{...}{Additional arguments passed to \code{\link[=as_amiga_bitmap]{as_amiga_bitmap()}} when \code{x} or
 \code{selected_image} is not already an \code{amiga_bitmap}.}
 
-\item{selected_image}{Optional \code{amiga_bitmap} (or coercible object)
-representing the selected (clicked) icon state. When supplied, \code{Flags} is
-set to \code{TWO_IMAGE_MODE}; when \code{NULL} (default), \code{Flags} is set to
-\code{IMAGE_MODE}.}
+\item{selected_image}{Optional \link{amiga_bitmap} (or coercible object)
+representing the selected (clicked) icon state. Defaults to \code{NULL}.}
+
+\item{mode}{Character string specifying the Intuition gadget highlight mode:
+\code{"auto"} (default; selects \code{"TWO_IMAGE_MODE"} when \code{selected_image} is
+supplied and \code{"BACKFILL_MODE"} otherwise), \code{"BACKFILL_MODE"},
+\code{"TWO_IMAGE_MODE"}, or \code{"IMAGE_MODE"} (colour-complement highlight).}
 
 \item{type}{Character string specifying the Workbench icon type: one of
 \code{"WBTOOL"} (default), \code{"WBPROJECT"}, \code{"WBDRAWER"}, \code{"WBDISK"},
@@ -78,14 +83,15 @@ Defaults to \code{NULL}, which encodes \code{0x80000000} (\code{NO_ICON_POSITION
 \code{"OS1.x"}.}
 }
 \value{
-An \code{amiga_raw} object with \code{file_type = "workbench-icon"}.
+An \link{amiga_raw} object with \code{file_type = "workbench-icon"}.
 }
 \description{
-Converts an \code{amiga_bitmap} (or any object coercible via \code{\link[=as_amiga_bitmap]{as_amiga_bitmap()}},
+Converts an \link{amiga_bitmap} (or any object coercible via \code{\link[=as_amiga_bitmap]{as_amiga_bitmap()}},
 such as a matrix or \code{raster}) into a binary Amiga Workbench icon file
-(\code{file_type = "workbench-icon"}). Supports single-image (\code{IMAGE_MODE}) and
-two-state selected-image (\code{TWO_IMAGE_MODE}) icons across OS 1.x and OS 2.0+
-revisions, along with \code{ToolTypes}, \code{DefaultTool}, and \code{DrawerData} metadata.
+(\code{file_type = "workbench-icon"}). Supports single-image (\code{IMAGE_MODE}),
+backfill (\code{BACKFILL_MODE}), and two-state selected-image (\code{TWO_IMAGE_MODE})
+highlight modes across OS 1.x and OS 2.0+ revisions, along with \code{ToolTypes},
+\code{DefaultTool}, and \code{DrawerData} metadata.
 }
 \examples{
 mat <- matrix(c(
@@ -96,10 +102,11 @@ mat <- matrix(c(
 ), nrow = 4, ncol = 4, byrow = TRUE)
 
 bmp <- as_amiga_bitmap(mat, depth = 2L)
-icon <- as_workbench_icon(bmp, type = "WBTOOL", tool_types = "DONOTWAIT")
+icon <- as_workbench_icon(bmp, mode = "BACKFILL_MODE", type = "WBTOOL")
 print(icon)
 
 }
 \seealso{
-\code{\link[=as_amiga_bitmap]{as_amiga_bitmap()}}, \code{\link[=read_amiga_raw]{read_amiga_raw()}}, \code{\link[=write_amiga_raw]{write_amiga_raw()}}
+\code{\link[=new_workbench_icon]{new_workbench_icon()}}, \code{\link[=as_amiga_bitmap]{as_amiga_bitmap()}}, \code{\link[=read_amiga_raw]{read_amiga_raw()}},
+\code{\link[=write_amiga_raw]{write_amiga_raw()}}
 }
